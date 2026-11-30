@@ -1,0 +1,3 @@
+# Font package locks verify original bytes, including upstream license line endings.
+# Do not normalize these immutable, checksummed assets between Windows and Linux.
+public/fonts/clip-typography/** -text
