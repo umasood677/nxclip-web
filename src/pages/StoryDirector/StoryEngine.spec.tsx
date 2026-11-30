@@ -17,7 +17,7 @@ test('cinematic home contains the required section order and three distinct shar
  for(const mode of ['original','product','image'])assert.ok(html.includes(`?mode=${mode}`));
  assert.match(html,/muted=""/);assert.match(html,/loop=""/);assert.match(html,/cinematic-poster-v1.jpg/);assert.match(html,/Play cinematic banner/);
  assert.match(html,/Illustrative concept reel/);for(const label of ['Shots','Scenes','Story','Animation'])assert.ok(html.includes(label));
- assert.match(html,/h-64/); // Shared live composer shows a matching skeleton until owner-bound context loads.
+ assert.match(html,/Start a story with AI assistance/);assert.match(html,/id="story-start-idea"/);assert.doesNotMatch(html,/Unified Story Composer|Creative control|Story Composer tools|Custom Direction/);
 });
 test('Original Story keeps references optional and retains contextual Director tools',()=>{
  const html=render('original',{...input,idea:'A documentary about morning light.'});
