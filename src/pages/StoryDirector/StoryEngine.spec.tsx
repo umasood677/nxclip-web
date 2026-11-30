@@ -27,7 +27,7 @@ test('Original Story keeps references optional and retains contextual Director t
 });
 test('Product Story requires a product visual as well as its creative idea',()=>{
  const noImage=render('product',{...input,idea:'A product story.'});assert.match(noImage,/Your product. Your story./);
- assert.match(noImage,/<button[^>]*disabled=""[^>]*>[^]*?Develop My Story/);
+ assert.match(noImage,/<button[^>]*disabled=""[^>]*>[^]*?Create Story/);
  const withImage=render('product',{...input,idea:'A product story.',sources:[image.reference]},[image]);
  assert.match(withImage,/Your product/);assert.match(withImage,/Owned reference/);assert.match(withImage,/Selected story references/);
 });
@@ -35,5 +35,5 @@ test('Image to Story permits image-only input and offers explicit multimodal sug
  const html=render('image',{...input,sources:[image.reference]},[image]);
  assert.match(html,/Find the story in your image/);assert.match(html,/Creative idea · optional/);assert.match(html,/AI Director/);
  assert.doesNotMatch(html,/<button[^>]*sd-develop-action[^>]*disabled/);
- assert.match(html,/Review the estimate/);
+ assert.match(html,/Approve the estimate/);
 });

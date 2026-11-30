@@ -31,3 +31,10 @@ test('malformed or inaccessible browser drafts cannot break the composer',()=>{
  const storage=memory();storage.setItem('nxclip.story-composer.current.v1',JSON.stringify({owner:'owner',at:Date.now(),input:{sources:[]}}));assert.equal(readComposerDraft('owner',storage),undefined);
  const denied={getItem:()=>{throw Error('denied');}};assert.equal(readComposerDraft('owner',denied),undefined);assert.deepEqual(readComposerSources('owner',denied),[]);
 });
+
+
+test('AI-filled fields are distinguished from custom user settings',()=>{
+ const input={...initialComposerInput(),title:'AI title',motionDirection:'AI motion',objective:'AI objective',audience:'AI audience'};
+ input.context={...composerContext(input,'original'),inferredFields:['title','motionDirection','objective','audience']};assert.equal(customDirectionCount(input),0);
+ input.context.inferredFields=['motionDirection','objective','audience'];assert.equal(customDirectionCount(input),1);
+});
