@@ -19,7 +19,7 @@ export interface StoryPlanningQuote {
 }
 export interface ExecuteStoryDirector extends StoryDirectorRequest { approvedQuoteHash:string; allowPaidPlanning:boolean; maximumCostUsd:number }
 export interface DirectorModelPlan {
-  creativeInput?:Partial<Pick<StoryCreativeInput,'title'|'motionDirection'|'style'|'objective'|'audience'>>;
+  creativeInput?:Partial<Pick<StoryCreativeInput,'idea'|'title'|'motionDirection'|'style'|'objective'|'audience'>>;
   title:string; narrative:Narrative; continuity:CreativeContinuity;
   characters:MasterStoryDraft['bible']['characters']; locations:MasterStoryDraft['bible']['locations'];
   scenes:Array<{title:string;intent:string;emotion:string;environment:string;audioIntent:string;transitionIntent:string;
@@ -86,7 +86,7 @@ export function compileDirectorPlan(raw:unknown,request:StoryDirectorRequest,lim
 }
 
 function validateDirectorDefaults(raw:unknown):asserts raw is NonNullable<DirectorModelPlan['creativeInput']> {
- if(!raw||typeof raw!=='object'||Array.isArray(raw)||Object.entries(raw).some(([key,value])=>!['title','motionDirection','style','objective','audience'].includes(key)||typeof value!=='string'||value.length>12000))throw Error('Invalid generated creative settings');
+ if(!raw||typeof raw!=='object'||Array.isArray(raw)||Object.entries(raw).some(([key,value])=>!['idea','title','motionDirection','style','objective','audience'].includes(key)||typeof value!=='string'||value.length>12000))throw Error('Invalid generated creative settings');
 }
 export function directorInputDefaults(raw:unknown,input:StoryCreativeInput,doc:MasterStoryDraft,limits:StoryReleaseLimits):StoryCreativeInput {
  const suggestion=(raw as DirectorModelPlan)?.creativeInput??{};validateDirectorDefaults(suggestion);
@@ -94,6 +94,7 @@ export function directorInputDefaults(raw:unknown,input:StoryCreativeInput,doc:M
  const values={title:doc.title,motionDirection:suggestion.motionDirection||doc.shots.map(q=>q.cinematography.motion).filter(Boolean).join(' · ').slice(0,12000),style:doc.bible.continuity.style,objective:doc.narrative.objective,audience:suggestion.audience||''};
  const filled={...structuredClone(input)};const inferredFields:NonNullable<StoryCreativeInput['context']>['inferredFields']=[];
  for(const key of ['title','motionDirection','style','objective','audience'] as const)if(!supplied(key)){filled[key]=values[key];if(values[key])inferredFields.push(key);}
+ if(input.context?.creativeControl==='ai-assisted'&&suggestion.idea?.trim()){filled.idea=suggestion.idea;if(filled.idea!==input.idea)inferredFields.push('idea');}
  filled.context={creationMode:'original',creativeControl:'ai-assisted',originalIdea:input.idea,referenceRoles:[],additionalRestrictions:[],...input.context,inferredFields};
  return validateCreativeInput(filled,limits);
 }

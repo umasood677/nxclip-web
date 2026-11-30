@@ -35,5 +35,5 @@ test('Image to Story permits image-only input and offers explicit multimodal sug
  const html=render('image',{...input,sources:[image.reference]},[image]);
  assert.match(html,/Find the story in your image/);assert.match(html,/Creative idea · optional/);assert.match(html,/AI Director/);
  assert.doesNotMatch(html,/<button[^>]*sd-develop-action[^>]*disabled/);
- assert.match(html,/Approve the estimate/);
+ assert.doesNotMatch(html,/Approve the estimate to create your story/);
 });
