@@ -136,7 +136,8 @@ export function validateMasterStory(input: unknown, ownerId: string, limits: Sto
   requireValue(['beauty', 'single', 'documentary', 'original'].includes(doc.example) && ['user', 'heuristic', 'ai'].includes(doc.origin), 'Unsupported story origin');
   if(doc.example === 'original') requireValue(!!doc.input,'Original creative input is required');
   if(doc.input) {
-    keys(doc.input,['title','idea','motionDirection','durationFrames','aspect','style','objective','audience','sources','protectedCopy','identityConstraints']);
+    keys(doc.input,['title','idea','motionDirection','durationFrames','aspect','style','objective','audience','sources','protectedCopy','identityConstraints'],['context']);
+    validateComposerContext(doc.input);
     for(const k of ['title','idea','motionDirection','aspect','style','objective','audience'] as const) string(doc.input[k]);
     strings(doc.input.protectedCopy);strings(doc.input.identityConstraints);
     requireValue(doc.input.idea.trim() && Number.isSafeInteger(doc.input.durationFrames) && doc.input.durationFrames > 0 && doc.input.durationFrames <= limits.maxDurationFrames,'Invalid original input duration or idea');
