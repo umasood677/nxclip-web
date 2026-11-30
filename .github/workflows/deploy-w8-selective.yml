@@ -40,10 +40,10 @@ jobs:
       W8_RELEASE_MAINTAINERS: ${{ vars.W8_RELEASE_MAINTAINERS || '[]' }}
       OPERATION: build_publish
       RELEASE_ID: ${{ inputs.release_id }}
-      SOURCE_SHA: e7549504caf56c9fbabc96796ad263886c185c6e
+      SOURCE_SHA: f3c753a990dc231462e93fd0602d25fa1cabc3e4
       RELEASE_POLICY: ${{ github.workspace }}/workflow/tools/release/w8-release-policy.json
       RELEASE_SERVICES: nxclip-web
-      AUTOMATION_SHA: 598ab9519c5b03be32cedf2ae9433d196de19cb8
+      AUTOMATION_SHA: cf3a7560271dc157f9c0c5f57e9a7002bc86045b
       AUTOMATION_ROOT: ${{ github.workspace }}/automation
       SOURCE_ROOT: ${{ github.workspace }}/application
       GH_TOKEN: ${{ github.token }}
@@ -67,7 +67,7 @@ jobs:
       - name: Checkout exact approved application source
         uses: actions/checkout@v4
         with:
-          ref: e7549504caf56c9fbabc96796ad263886c185c6e
+          ref: f3c753a990dc231462e93fd0602d25fa1cabc3e4
           path: application
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -78,7 +78,7 @@ jobs:
       - name: Verify approved frontend source builds
         if: inputs.mode == 'deploy'
         working-directory: application
-        run: npm ci && npm run build
+        run: npm ci && npx tsc --noEmit && npm test && npm run build
       - name: Authenticate using existing repository deployment credential
         uses: google-github-actions/auth@v2
         with:
