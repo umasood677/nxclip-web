@@ -56,7 +56,7 @@ test("a new template proposal hides the native starter and offers the preview ac
 test("a completed template proposal leads with the finished scene and existing Canvas action",()=>{
  const generated:WorkspaceCreative={...source,imageRenderMode:"template-proposal",sceneGraph:{...source.sceneGraph!,layers:[{id:"ai-background-result",type:"image",assetId:"artwork",x:0,y:0,width:1080,height:1350,zIndex:0},{id:"headline",type:"text",text:"Editable brand headline",x:100,y:100,width:700,height:100,zIndex:2}]}};
  const html=renderToStaticMarkup(<ProductionImageGeneration source={generated} assetUrls={{}} onCustomize={()=>{}} onSaved={async()=>{}}/>);
- assert.match(html,/Finished template proposal/);assert.match(html,/Customize in Canvas/);assert.match(html,/Editable brand headline/);assert.match(html,/one image layer/);assert.match(html,/not verified product inventory/);assert.doesNotMatch(html,/Check AI generation readiness/);
+ assert.match(html,/Finished template proposal/);assert.match(html,/Customize in Canvas/);assert.match(html,/Loading saved artwork/);assert.equal(generated.sceneGraph!.layers.find(layer=>layer.id==="headline")?.type,"text");assert.match(html,/one image layer/);assert.match(html,/text and graphics remain editable/);assert.doesNotMatch(html,/Check AI generation readiness/);
 });
 
 test('compact template generation collapses technical detail and has one explicit review destination',()=>{

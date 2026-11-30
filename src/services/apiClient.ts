@@ -1,3 +1,4 @@
+import type {ClipOutputAspect} from '@/lib/storyCore/contracts/clip-video';
 import axios from "axios";
 import type { ClipCoachResult, CoachMode } from '../pages/ClipEditor/ClipCoachPanel';
 import { apiGatewayInstance } from "./api/interceptors";
@@ -5,7 +6,7 @@ import { safeLocalStorage, safeSessionStorage } from "../lib/safeStorage";
 import { measureImageFile } from "../lib/imageDimensions";
 import { isSourceUpload } from "../lib/isReferenceAsset";
 import { STORAGE_KEYS, GATEWAY_CONFIG } from "../constants";
-import { getRefreshToken, clearPersistedUser } from "./auth/authService";
+import { getAccessToken, getRefreshToken, clearPersistedUser } from "./auth/authService";
 import { isAdStudioAnimatedEnabled } from "../pages/AdStudio/lib/adStudioAnimatedFlag";
 
 function requireAdStudioAnimatedEnabled(): void {
@@ -257,7 +258,7 @@ async function performApiRequest<T = any>(
   // Only reads may be answered from cache. Replaying an earlier response for a
   // failed mutation reports success for work the server never did, so a broken
   // refine or publish looks like it quietly did nothing.
-  const isReplayable = method === "GET";
+  const isReplayable = method === "GET" && options.cache !== "no-store";
 
   // A retained-generation status read is safe to repeat and must never be
   // blocked by a failed mutation in the same broad API family.  It is the
@@ -1203,6 +1204,11 @@ export const identityApi = {
 // ==========================================
 
 export interface ContentDto {
+  failureReason?: string | null;
+  animationExecution?:{phase:string;canResume:boolean;canDiscard?:boolean;hasStarted?:boolean;blockingClipId?:string;blockingCanDiscard?:boolean;blockingUnavailable?:boolean};
+  clipDraftHash?:string;
+  mimeType?:string;
+  clipExportReady?:boolean;
   promptContext?: import("../pages/ImageStudio/lib/imagePromptContext").ImagePromptContext;
   id: string;
   userId: string;
@@ -1281,6 +1287,7 @@ export interface ContentDto {
     transcriptWords?: Array<{ word: string; startMs: number; endMs: number }>;
     polishPrompt?: string;
     animate?: {
+      cameraMotion?:import('@/lib/storyCore/contracts/camera-motion').CameraMotionPreset;
       mode?: "ken_burns" | "i2v" | string;
       durationSec?: number;
       motionPrompt?: string;
@@ -1314,6 +1321,39 @@ export interface ContentDto {
 }
 
 export const contentApi = {
+  storyDirector: {
+    productionGet:(id:string)=>performApiRequest<import('@/lib/storyCore/contracts/production').StoryProductionWorkspace|null>(`/content/story-director/stories/${id}/production`,{cache:'no-store'}),
+    productionCommand:<T=import('@/lib/storyCore/contracts/production').StoryProductionWorkspace>(id:string,action:string,body:unknown)=>performApiRequest<T>(`/content/story-director/stories/${id}/production/${action}`,{method:'POST',body:JSON.stringify(body)}),
+    readiness: () => performApiRequest<{ownerId:string;available:boolean;migrationRequired:boolean;activationRequired:boolean;limits:import('@/lib/storyCore/contracts/planning').StoryReleaseLimits}>('/content/story-director/readiness',{cache:'no-store'}),
+    sources: () => performApiRequest<Array<{id:string;title:string;mediaType:string;mediaPath?:string;reference:import('@/lib/storyCore/contracts/model').StoryReference}>>('/content/story-director/sources',{cache:'no-store'}),
+    list: () => performApiRequest<Array<{id:string;title:string;version:number;project_id:string;created_at?:string;aspect?:string;duration_frames?:number;thumbnail_content_id?:string;phase?:string}>>('/content/story-director/stories',{cache:'no-store'}),
+    get: (id:string) => performApiRequest<{document:import('@/lib/storyCore/contracts/planning').MasterStoryDraft;contentHash:string;version:number;approval:{approvalId:string;contentHash:string;version:number}|null}>(`/content/story-director/stories/${id}`,{cache:'no-store'}),
+    save: (body:unknown) => performApiRequest<{document:import('@/lib/storyCore/contracts/planning').MasterStoryDraft;contentHash:string;version:number}>('/content/story-director/stories/save',{method:'POST',body:JSON.stringify(body)}),
+    approve: (id:string,version:number,expectedHash:string) => performApiRequest<{approvalId:string;contentHash:string;version:number}>(`/content/story-director/stories/${id}/approve`,{method:'POST',body:JSON.stringify({version,expectedHash})}),
+    quote: (body:import('@/lib/storyCore/contracts/director').StoryDirectorRequest) => performApiRequest<import('@/lib/storyCore/contracts/director').StoryPlanningQuote>('/content/story-director/quote',{method:'POST',body:JSON.stringify(body)}),
+    execute: (body:import('@/lib/storyCore/contracts/director').ExecuteStoryDirector) => performApiRequest<{documents:import('@/lib/storyCore/contracts/planning').MasterStoryDraft[];inputProposal?:import('@/lib/storyCore/contracts/planning').StoryCreativeInput;baseInputHash?:string;baseHash:string|null;jobId:string;usageReconciliation:boolean}>('/content/story-director/execute',{method:'POST',body:JSON.stringify(body)}),
+    status: (body:{projectId:string;requestId:string}) => performApiRequest<{status:string;result:{documents:import('@/lib/storyCore/contracts/planning').MasterStoryDraft[];inputProposal?:import('@/lib/storyCore/contracts/planning').StoryCreativeInput;baseInputHash?:string;baseHash:string|null}|null;requiresReview:boolean}>('/content/story-director/status',{method:'POST',body:JSON.stringify(body)}),
+  },
+  discardAnimation:async(id:string):Promise<{discarded:true}>=>performApiRequest(`/content/${id}/discard-animation`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({confirmDiscard:true})}),
+  getVideoWorkspaceRequest:async(requestId:string):Promise<ContentDto|null>=>performApiRequest(`/content/video-requests/${encodeURIComponent(requestId)}`,{method:'GET',cache:'no-store'}),
+  appendClipProjectSources:async(id:string,body:{requestId:string;expectedDraftHash:string;sourceContentIds:string[]}):Promise<ContentDto>=>
+    performApiRequest(`/content/${id}/clip-project-sources`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}),
+  listClipProjects:async(options:{limit?:number;offset?:number;status?:string;scope?:'footage'}={}):Promise<ContentDto[]>=>{const query=new URLSearchParams({limit:String(options.limit??24),offset:String(options.offset??0)});if(options.status)query.set('status',options.status);if(options.scope)query.set('scope',options.scope);return performApiRequest(`/content/clip-projects?${query}`,{method:'GET',cache:'no-store'});},
+  createClipProject: async (body:{requestId:string;sourceContentIds:string[];aspect:ClipOutputAspect;title?:string}):Promise<ContentDto> =>
+    performApiRequest('/content/clip-projects',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}),
+  getClipStudioCapabilities: async (): Promise<{
+    outputFormatsSelectable?:boolean;
+    textToVideo: boolean;
+    methods: Array<{id: 'ken_burns'|'i2v'; label:string; available:boolean; paid:boolean;
+      durations:number[]; aspects:string[]; presets:string[]; unavailableReason?:string;providerId?:string;modelId?:string}>;
+  }> => performApiRequest('/content/clip-studio-capabilities', {method:'GET', cache:'no-store'}),
+  getEditorCapabilities: async (): Promise<{ canonicalTypography: boolean }> => {
+    return performApiRequest<{ canonicalTypography: boolean }>(
+      "/content/editor-capabilities",
+      { method: "GET", cache: "no-store", bypassCircuitBreaker: true, headers: { "Cache-Control": "no-cache" } },
+    );
+  },
+
   requestUploadUrl: async (
     fileName: string,
     mimeType: string,
@@ -1433,9 +1473,13 @@ export const contentApi = {
     });
   },
 
+  getClipOverlayReferences:async(id:string,layers?:unknown[]):Promise<Array<{id:string;url:string}>>=>performApiRequest(`/content/${id}/clip-edit/overlay-references`,layers?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({layers})}:{method:'GET'}),
+  restoreClipCheckpoint: async(id:string,version:number):Promise<ContentDto> => performApiRequest(`/content/${id}/clip-edit/checkpoints/${version}/restore`,{method:'POST'}),
+  checkpointClipEdit: async(id:string,expectedUpdatedAt:string):Promise<ContentDto> => performApiRequest(`/content/${id}/clip-edit/checkpoints`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({expectedUpdatedAt})}),
   saveClipEdit: async (
     id: string,
     clipEditSpec: {
+      compose?: {enabled:true;editor?:'clip-studio-v3';preset:'teaser'|'reel';aspect:ClipOutputAspect;sources:Array<{instanceId?:string;contentId:string;order:number;inMs:number;outMs:number;label?:string}>;transitions:Array<{afterIndex:number;type:string;durationMs?:number}>};
       inMs: number;
       outMs: number;
       aspect?: string;
@@ -1456,12 +1500,13 @@ export const contentApi = {
       bgmVolume?: number;
       masterVolume?: number;
       extras?: Record<string, unknown>;
-    }
+    },
+    expectedDraftHash?:string,
   ): Promise<ContentDto> => {
     return performApiRequest<ContentDto>(`/content/${id}/clip-edit`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ clipEditSpec }),
+      body: JSON.stringify({ clipEditSpec,expectedDraftHash }),
     });
   },
 
@@ -1571,7 +1616,7 @@ export const contentApi = {
     return performApiRequest(`/content/${id}/clip-timeline`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   },
 
-  analyzeClipCoach: async (id: string, body: { creatorContext?: string; mode?: CoachMode; durationSec: number }): Promise<ClipCoachResult> => performApiRequest(`/content/${id}/clip-coach`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), suppressErrorLog: true }),
+  analyzeClipCoach: async (id: string, body: { creatorContext?: string; mode?: CoachMode; durationSec: number; reviewStage?: 'polish' }): Promise<ClipCoachResult> => performApiRequest(`/content/${id}/clip-coach`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), suppressErrorLog: true }),
   applyClipCoach: async (id: string, apply: boolean, captionsReviewed = false, options?: { plan: Pick<ClipCoachResult['editPlan'], 'segments' | 'hookOverlay' | 'captionStyle' | 'duckBgm' | 'contextOverlay' | 'captionEmphasis'>; expectedContext: string; expectedMode: CoachMode; cutTransitions?: Array<{ type: string }>; cutText?: boolean[] }): Promise<ContentDto> => performApiRequest(`/content/${id}/clip-coach/${apply ? 'apply' : 'original'}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ captionsReviewed, ...options, ...(options ? { plan: { segments: options.plan.segments, hookOverlay: options.plan.hookOverlay, captionStyle: options.plan.captionStyle, duckBgm: options.plan.duckBgm, contextOverlay: options.plan.contextOverlay, captionEmphasis: options.plan.captionEmphasis }, cutTransitions: options.cutTransitions, cutText: options.cutText } : {}) }) }),
 
   analyzeSoundDesign: async (
@@ -1645,8 +1690,8 @@ export const contentApi = {
 
   patchSoundDesignEdl: async (
     id: string,
-    body: { audioEdl: unknown[]; durationMs: number },
-  ): Promise<{ soundDesign?: unknown }> =>
+    body: { audioEdl: unknown[]; durationMs: number;expectedDraftHash?:string },
+  ): Promise<{ soundDesign?: unknown;clipDraftHash?:string }> =>
     performApiRequest(`/content/${id}/sound-design/edl`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
@@ -1720,8 +1765,15 @@ export const contentApi = {
     id: string,
     body?: {
       mode?: "ken_burns" | "i2v";
+      cameraMotion?:import('@/lib/storyCore/contracts/camera-motion').CameraMotionPreset;
       motionPrompt?: string;
       durationSec?: number;
+      aspect?: "9:16"|"16:9"|"1:1"|"4:5"|"3:4"|"4:3";
+      allowPaidProvider?: boolean;
+      requestId?: string;
+      expectedSourceVersion?: string;
+      expectedProvider?:'vertex'|'xai';
+      expectedModel?:string;
     },
   ): Promise<{ contentId: string; status: string; jobId?: string }> => {
     return performApiRequest(`/content/${id}/animate-as-clip`, {
@@ -1926,6 +1978,13 @@ export const contentApi = {
       path,
       { method: "GET" }
     );
+  },
+
+  /** One owned-content page, retaining the server cursor for lazy media pickers. */
+  getUserContentPage: async (cursor?: string, limit = 24): Promise<{items:ContentDto[];nextCursor?:string}> => {
+    const query=new URLSearchParams({limit:String(Math.min(100,Math.max(1,limit))),_cb:String(Date.now())});
+    if(cursor)query.set('cursor',cursor);
+    return performApiRequest(`/content/mine?${query}`,{method:'GET',cache:'no-store'});
   },
 
   getUserContentList: async (
@@ -2412,13 +2471,16 @@ export type SocialAccountDto = {
   login?: "instagram" | "facebook" | null;
 };
 
+let socialAccountsInFlight:{token:string;promise:Promise<SocialAccountDto[]>}|undefined;
+
 export const socialApi = {
   listAccounts: async (): Promise<SocialAccountDto[]> => {
-    const res = await performApiRequest<{ items?: SocialAccountDto[] } | SocialAccountDto[]>(
-      "/social/accounts",
-      { method: "GET" },
-    );
-    return Array.isArray(res) ? res : res?.items ?? [];
+    const token=getAccessToken()||'';
+    if(socialAccountsInFlight?.token===token)return socialAccountsInFlight.promise;
+    const promise=performApiRequest<{items?:SocialAccountDto[]}|SocialAccountDto[]>('/social/accounts',{method:'GET'})
+      .then(res=>Array.isArray(res)?res:res?.items??[])
+      .finally(()=>{if(socialAccountsInFlight?.promise===promise)socialAccountsInFlight=undefined;});
+    socialAccountsInFlight={token,promise};return promise;
   },
 
   connectAccount: async (platform: SocialPlatform, body?: Record<string, unknown>): Promise<any> => {
@@ -3053,11 +3115,12 @@ export const adStudioApi = {
   restoreCreativeVersion: async (
     creativeId: string,
     version: number,
+    expectedVersion?: number,
   ): Promise<any> =>
     performApiRequest(`/ad-studio/creatives/${creativeId}/restore`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ version }),
+      body: JSON.stringify({ version, expectedVersion }),
     }),
   renderCreative: async (
     creativeId: string,
@@ -3102,6 +3165,10 @@ export const adStudioApi = {
       body: JSON.stringify(body),
     });
   },
+  getAnimatedAudioReferences: async (id: string): Promise<{version:number;items:Array<{id:string;url:string}>}> => {
+    requireAdStudioAnimatedEnabled();
+    return performApiRequest(`/ad-studio/animated/${id}/audio-references`, {method:'GET'});
+  },
   getAnimated: async (id: string): Promise<any> => {
     requireAdStudioAnimatedEnabled();
     return performApiRequest(`/ad-studio/animated/${id}`, { method: "GET" });
@@ -3120,7 +3187,7 @@ export const adStudioApi = {
   },
   restoreAnimatedVersion: async (
     id: string,
-    body: { version: number },
+    body: { version: number; expectedVersion?: number },
   ): Promise<any> => {
     requireAdStudioAnimatedEnabled();
     return performApiRequest(`/ad-studio/animated/${id}/restore`, {

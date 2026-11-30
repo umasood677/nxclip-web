@@ -5,7 +5,7 @@ import {brandFontPlan,useBrandFontPreviews} from '../../BrandKits/lib/brandFontP
 import { sortLayers } from "../lib/sceneGraph";
 import type { AdSceneGraph, AdSceneLayer } from "../types";
 import {
-  resolveAssetUrl,
+  resolveLayerAssetUrl,
   type BrandAssetUrlMap,
 } from "./brandAssetUrls";
 import {
@@ -25,6 +25,7 @@ type Props = {
   graph: AdSceneGraph | null | undefined;
   /** assetId → temporary authenticated read URL (never storageKey). */
   assetUrls?: BrandAssetUrlMap;
+  storageKeyUrls?: BrandAssetUrlMap;
   size?: SceneStageSize;
   /** Override responsive budget (px). */
   maxWidth?: number;
@@ -46,6 +47,7 @@ type Props = {
 export function SceneStage({
   graph: rawGraph,
   assetUrls,
+  storageKeyUrls,
   size = "card",
   maxWidth,
   maxHeight,
@@ -154,6 +156,7 @@ export function SceneStage({
               <StageLayerVisual
                 layer={layer}
                 assetUrls={assetUrls}
+                storageKeyUrls={storageKeyUrls}
                 onAssetLoadError={onAssetLoadError}
               />
             </div>
@@ -204,10 +207,12 @@ function BlockedFrame({
 function StageLayerVisual({
   layer,
   assetUrls,
+  storageKeyUrls,
   onAssetLoadError,
 }: {
   layer: AdSceneLayer;
   assetUrls?: BrandAssetUrlMap;
+  storageKeyUrls?: BrandAssetUrlMap;
   onAssetLoadError?: (assetId: string) => void;
 }) {
   const [failed, setFailed] = useState(false);
@@ -216,7 +221,7 @@ function StageLayerVisual({
       ? (layer as Extract<AdSceneLayer, { type: "image" | "logo" }>)
       : null;
   const resolvedUrl = imgLayer
-    ? resolveAssetUrl(assetUrls, imgLayer.assetId)
+    ? resolveLayerAssetUrl(assetUrls, storageKeyUrls, imgLayer)
     : null;
 
   useEffect(() => {

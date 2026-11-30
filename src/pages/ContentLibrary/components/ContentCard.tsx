@@ -1,3 +1,5 @@
+import {clipProjectAspect} from '@/lib/clipListingAspect';
+import {MediaAspectRatio} from '@/components/MediaAspectRatio';
 import React, { memo, useCallback, useEffect, useId, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import {
@@ -42,6 +44,7 @@ import nxclipLogo from "../../../contents/images/nexa-logo.png";
 const TRANSITION_MS = 0.2;
 interface ContentCardProps {
   item: ContentDto;
+  animatePreviews?: boolean;
   /** Numeric width/height when the card sits inside a JustifiedGallery slot. */
   aspectRatio?: number;
   /** Reports the loaded image's size so items stored without a ratio can be laid out. */
@@ -97,6 +100,7 @@ function IconBtn({
 
 function ContentCardComponent({
   item,
+  animatePreviews = false,
   aspectRatio,
   onMediaLoad,
   onViewDetails,
@@ -115,11 +119,13 @@ function ContentCardComponent({
   const [detailOpen, setDetailOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [imageFailed, setImageFailed] = useState(false);
+  const [measuredAspect,setMeasuredAspect]=useState<number>();
   const popupRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
 
   useEffect(() => {
     setImageFailed(false);
+    setMeasuredAspect(undefined);
   }, [
     item.id,
     item.thumbnailUrl,
@@ -275,17 +281,21 @@ function ContentCardComponent({
             onLoad={(e) => {
               const el = e.currentTarget;
               if (el instanceof HTMLImageElement) {
+                if(el.naturalWidth>0&&el.naturalHeight>0)setMeasuredAspect(el.naturalWidth/el.naturalHeight);
                 onMediaLoad?.(el.naturalWidth, el.naturalHeight);
               } else if (
                 el instanceof HTMLVideoElement &&
                 el.videoWidth > 0 &&
                 el.videoHeight > 0
               ) {
-                onMediaLoad?.(el.videoWidth, el.videoHeight);
+                setMeasuredAspect(el.videoWidth/el.videoHeight);
+                const output=clipProjectAspect(item)?.split(/[:/]/).map(Number);
+                onMediaLoad?.(output?.[0]??el.videoWidth,output?.[1]??el.videoHeight);
               }
             }}
             onError={() => setImageFailed(true)}
-            showPlayBadge={type === "clip"}
+            previewLoopSeconds={type === "clip" && animatePreviews ? 3 : undefined}
+            showPlayBadge={type === "clip" && !animatePreviews}
           />
         )}
 
@@ -447,6 +457,7 @@ function ContentCardComponent({
           <div className="pointer-events-auto space-y-1.5 min-w-0">
             <div className="flex flex-wrap items-center gap-1.5">
               <StatusPill badge={typeBadge} />
+              <MediaAspectRatio value={resolvedAspect} measured={clipProjectAspect(item)?undefined:measuredAspect??aspectRatio} className="rounded bg-black/35 px-1.5 py-0.5 text-white/90"/>
               {statusBadge ? <StatusPill badge={statusBadge} /> : null}
             </div>
             <button

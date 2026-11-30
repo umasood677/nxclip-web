@@ -47,6 +47,12 @@ export interface AdMotionAudioTrack {
   startMs: number;
   endMs: number;
   volume?: number;
+  fadeInMs?: number;
+  fadeOutMs?: number;
+  muted?: boolean;
+  locked?: boolean;
+  assetId?: string;
+  storageKey?: string;
   label?: string;
 }
 

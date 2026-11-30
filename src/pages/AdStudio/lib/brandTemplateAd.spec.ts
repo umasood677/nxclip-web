@@ -4,7 +4,7 @@ import {alignProjectToTemplateFormat,openBrandTemplateAd} from './brandTemplateA
 import type {BrandTemplate} from '../../BrandKits/templates/brandTemplateModel';
 import type {WorkspaceCreative} from './projectWorkspace';
 const template={id:'t',brandKitId:'kit',format:'portrait_1080x1350',revision:3,state:'approved',saved:true,blockers:[]} as BrandTemplate;
-const project={id:'p',brandKitId:'kit',outputFormat:template.format};
+const project={name:'Campaign',id:'p',brandKitId:'kit',outputFormat:template.format};
 function setup(items:WorkspaceCreative[]=[],fresh:BrandTemplate=template){let calls=0;return {api:{get:async()=>fresh,reuse:async()=>{calls++;return {id:'new-ad'};}},reader:{listCreatives:async()=>({items})},calls:()=>calls};}
 test('opening a saved template twice reopens the same campaign draft without a second creation',async()=>{
  const items:WorkspaceCreative[]=[],s=setup(items);

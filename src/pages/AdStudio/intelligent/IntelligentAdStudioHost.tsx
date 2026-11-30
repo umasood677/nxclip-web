@@ -60,7 +60,7 @@ export function IntelligentAdStudioHost({
       brandKit,
       revision,
     });
-    if (!result.ok) {
+    if (result.ok === false) {
       return {
         context: null,
         reason: result.reason,

@@ -12,7 +12,7 @@ function measureDepth(value: unknown, depth = 0): number {
   if (Array.isArray(value)) {
     return value.reduce((max, item) => Math.max(max, measureDepth(item, depth + 1)), depth);
   }
-  return Object.values(value as Record<string, unknown>).reduce(
+  return Object.values(value as Record<string, unknown>).reduce<number>(
     (max, item) => Math.max(max, measureDepth(item, depth + 1)),
     depth,
   );

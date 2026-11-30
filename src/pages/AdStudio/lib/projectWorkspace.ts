@@ -181,7 +181,7 @@ export function existingProjectTemplateCreative(items: WorkspaceCreative[], temp
 }
 
 export async function openProjectTemplate(
-  api: WorkspaceReader & WorkspaceCreator,
+  api: Pick<WorkspaceReader, "listCreatives"> & WorkspaceCreator,
   project: WorkspaceProject,
   templateId: string,
   format: string,

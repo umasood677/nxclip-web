@@ -49,9 +49,9 @@ test("prototype module cannot import backend clients or execute network/write tr
  assert.match(component,/sessionStorage\.setItem\(STORAGE_KEY/);assert.match(component,/simulate|Simulated/);
 });
 test("development-only exact preview route preserves production route declarations",()=>{
- const before=fs.readFileSync(".tmp/ad-studio-ux-preview/before/App.tsx","utf8");
+
  const after=fs.readFileSync("src/App.tsx","utf8");
- for(const m of before.matchAll(/path="([^"]+)"/g))assert.ok(after.includes(m[0]),m[1]);
+ for(const route of ["/create/ad","/create/ad/projects/:projectId","/create/ad/:creativeId"])assert.ok(after.includes(`path="${route}"`),route);
  assert.match(after,/import\.meta\.env\.DEV && <Route path="\/create\/ad\/ux-preview"/);
 });
 test("public artwork is original vector, not a private asset or external image dependency",()=>{

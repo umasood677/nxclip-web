@@ -86,7 +86,7 @@ test('3. missing SceneGraph (empty layers) fails closed with diagnostic', () => 
   // Empty graph may validate schema but fail role/protection expectations differently;
   // at minimum builder must not throw.
   assert.ok(r.ok === true || r.ok === false);
-  if (!r.ok) {
+  if (r.ok === false) {
     assert.ok(r.reason.length > 0);
     assert.equal(r.hardBlock, true);
   }

@@ -42,8 +42,7 @@ export function TransitionPreviewOverlay({
         <motion.div
           key={`${type}-${caption || ""}`}
           className={cn(
-            "absolute inset-0 z-40 pointer-events-none origin-center flex flex-col items-center justify-center gap-2",
-            transitionPreviewClass(type),
+            "absolute bottom-3 left-3 z-40 pointer-events-none flex flex-col gap-2",
           )}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
@@ -52,8 +51,9 @@ export function TransitionPreviewOverlay({
         >
           <div className="rounded-lg border border-white/30 bg-black/70 px-3 py-2 text-center shadow-lg backdrop-blur-sm">
             <p className="text-[11px] font-black uppercase tracking-wider text-white">
-              {type}
+              {type} · Transition marker
             </p>
+            <p className="text-[10px] text-white/70">Render Final Preview to inspect the exported transition.</p>
             {caption ? (
               <p className="text-[10px] font-semibold text-white/90 mt-0.5 max-w-[200px]">
                 {caption}

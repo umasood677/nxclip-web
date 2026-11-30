@@ -1,0 +1,29 @@
+import React from 'react';
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { MemoryRouter } from 'react-router-dom';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { StoryEngineBreadcrumb, storyEngineLocation, STORY_ENGINE_HOME } from './StoryEngineNavigation';
+
+test('breadcrumb parent returns to the landing page without workspace parameters', () => {
+  for (const search of ['mode=original', 'mode=product', 'mode=image', 'mode=footage', 'story=saved-story', 'workspace=story-director']) {
+    const location = storyEngineLocation(new URLSearchParams(search));
+    assert.equal(location.home, false, search);
+    const html = renderToStaticMarkup(<MemoryRouter initialEntries={[`${STORY_ENGINE_HOME}?${search}`]}>
+      <StoryEngineBreadcrumb home={location.home} title={location.title}/>
+    </MemoryRouter>);
+    assert.match(html, /href="\/create\/story-engine"/);
+    assert.match(html, /href="\/dashboard"[^>]*>Home/);
+    assert.equal((html.match(/aria-current="page"/g) ?? []).length, 1);
+    // Following the parent target must resolve to the landing page, not the previous input/workspace.
+    assert.equal(storyEngineLocation(new URL(STORY_ENGINE_HOME, 'https://nxclip.test').searchParams).home, true);
+  }
+});
+
+test('landing breadcrumb matches the Home hierarchy and ignores empty or unknown workspace selectors', () => {
+  for (const search of ['', 'story=', 'mode=unknown']) assert.equal(storyEngineLocation(new URLSearchParams(search)).home, true);
+  const html = renderToStaticMarkup(<MemoryRouter><StoryEngineBreadcrumb home title=""/></MemoryRouter>);
+  assert.match(html, /Back to Home/);
+  assert.match(html, /aria-current="page">AI Story Engine/);
+  assert.doesNotMatch(html, /href="\/create\/story-engine"/);
+});

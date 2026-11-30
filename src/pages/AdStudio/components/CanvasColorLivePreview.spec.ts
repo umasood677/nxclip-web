@@ -5,7 +5,7 @@ import vm from 'node:vm';
 import ts from 'typescript';
 const path='src/pages/ClipEditor/CanonicalTypographyControls.tsx',source=readFileSync(path,'utf8'),tree=ts.createSourceFile(path,source,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
 let listener:ts.ArrowFunction|undefined;
-function visit(n:ts.Node){if(ts.isCallExpression(n)&&n.expression.getText(tree)==='useEffect'&&n.arguments[0]?.getText(tree).includes("addEventListener('input', preview)"))listener=n.arguments[0] as ts.ArrowFunction;ts.forEachChild(n,visit);}visit(tree);assert.ok(listener);
+function visit(n:ts.Node){if(ts.isCallExpression(n)&&n.expression.getText(tree)==='useEffect'&&/addEventListener\(["']input["'],\s*preview\)/.test(n.arguments[0]?.getText(tree)??''))listener=n.arguments[0] as ts.ArrowFunction;ts.forEachChild(n,visit);}visit(tree);assert.ok(listener);
 function harness(livePreview:boolean,disabled=false){
  const events=new Map<string,()=>void>(),applied:string[]=[],drafts:string[]=[];
  const input={value:'#000000',disabled,addEventListener:(name:string,fn:()=>void)=>events.set(name,fn),removeEventListener:(name:string)=>events.delete(name)};

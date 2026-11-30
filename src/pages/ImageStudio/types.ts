@@ -33,6 +33,8 @@ export interface GenerationHistoryItem {
     meteredEditTimestamps?: string[];
   };
   timestamp: number;
+  /** Saved last activity time; creation time remains separate for usage calculations. */
+  updatedAt?: number;
 }
 
 export type ImageStudioAspectRatio = "1:1" | "16:9" | "9:16" | "4:5";

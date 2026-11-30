@@ -53,7 +53,7 @@ export function applyCampaignStrategy(
     ...draft,
     developedConcept: strategy.developedConcept ?? draft.developedConcept,
     advertisingObjective: strategy.advertisingObjective ?? draft.advertisingObjective,
-    creativeGuardrails: strategy.creativeGuardrails ?? draft.creativeGuardrails,
+    creativeGuardrails: draft.creativeGuardrails?.trim() || strategy.creativeGuardrails || "",
     productOrService: normalizeAdvertisingSubject(strategy.productOrService),
     targetAudience: strategy.targetAudience,
     coreMessage: strategy.coreMessage,

@@ -8,7 +8,6 @@ import { Label } from "../../../components/ui/label";
 import { Button } from "../../../components/ui/button";
 import { Slider } from "../../../components/ui/slider";
 import { Input } from "../../../components/ui/input";
-import { ScrollArea } from "../../../components/ui/scroll-area";
 import { Separator } from "../../../components/ui/separator";
 import {
   Select,
@@ -52,7 +51,7 @@ export function EditPanel({
   return (
     <Card className={cn("flex flex-col border-border glass shrink-0 h-full min-h-0 overflow-hidden", className, isRTL ? "direction-rtl" : "direction-ltr")}>
       <div className="flex-1 flex flex-col min-h-0">
-        <ScrollArea className="flex-1 min-h-0">
+        <div className="flex-1 min-h-0 overflow-y-auto lg:overflow-visible">
           <div className="p-3 sm:p-4">
             <h3
               className={cn(
@@ -288,16 +287,16 @@ export function EditPanel({
             </Accordion>
             </fieldset>
           </div>
-        </ScrollArea>
+        </div>
 
-        <div className="p-4 border-t border-border/50 space-y-2 shrink-0 bg-background/90">
+        <div className="grid grid-cols-2 gap-2 p-3 border-t border-border/50 shrink-0 bg-background/90">
           {resultImage && handleApplyToImage ? (
             <Tooltip>
               <TooltipTrigger asChild>
                 <Button
                   variant="secondary"
                   className={cn(
-                    "w-full text-xs gap-2 h-10 font-bold",
+                    "col-span-2 w-full text-xs gap-2 h-9 font-bold",
                     isRTL && "flex-row-reverse",
                   )}
                   onClick={handleApplyToImage}
@@ -325,7 +324,7 @@ export function EditPanel({
             <>
             <Button
               variant="outline"
-              className={cn("w-full text-xs gap-2 h-9 font-bold", isRTL && "flex-row-reverse")}
+              className={cn("col-span-2 w-full text-xs gap-2 h-9 font-bold", isRTL && "flex-row-reverse")}
               onClick={onAnimateAsClipClick}
               disabled={isAnimatingAsClip || isPublishing || !canAnimateAsClip}
             >
@@ -342,7 +341,7 @@ export function EditPanel({
               )}
             </Button>
             {!canAnimateAsClip && isPublished ? (
-              <p className="text-[10px] text-muted-foreground leading-snug">
+              <p className="col-span-2 text-[10px] text-muted-foreground leading-snug">
                 Published stills cannot be refined. Use Continue as draft &amp; animate from the week plan to create a clip.
               </p>
             ) : null}
@@ -375,7 +374,8 @@ export function EditPanel({
             type="button"
             variant="outline"
             className={cn(
-              "w-full text-xs gap-2 h-10 font-bold border-border bg-muted/40 hover:bg-muted/70",
+              "w-full text-xs gap-2 h-9 font-bold border-border bg-muted/40 hover:bg-muted/70",
+              !resultImage && "col-span-2",
               isRTL && "flex-row-reverse",
             )}
             onClick={onViewHistoryClick}

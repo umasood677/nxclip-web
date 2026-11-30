@@ -1,3 +1,4 @@
+import { canonicalBrowserFamily } from '../../../lib/clipTypography/canonicalLayout';
 import type { CSSProperties } from 'react';
 import {
   CANONICAL_FACE_DEFAULT,
@@ -51,7 +52,7 @@ export function cssFamilyForFaceId(faceId: string): {
     return { family: '"Studio Anton", sans-serif', weight: 400, style: 'normal' };
   }
   return {
-    family: `"NxClip T2 ${face.family}"`,
+    family: `"${canonicalBrowserFamily(face.id)}"`,
     weight: face.weight,
     style: face.style,
   };

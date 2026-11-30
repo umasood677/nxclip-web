@@ -23,7 +23,6 @@ import { Input } from "../../../components/ui/input";
 import { Textarea } from "../../../components/ui/textarea";
 import { Button } from "../../../components/ui/button";
 import { Badge } from "../../../components/ui/badge";
-import { ScrollArea } from "../../../components/ui/scroll-area";
 import { Separator } from "../../../components/ui/separator";
 import { Tabs, TabsList, TabsTrigger } from "../../../components/ui/tabs";
 import {
@@ -290,7 +289,7 @@ export function GeneratePanel({
         className,
       )}
     >
-      <ScrollArea className={cn("flex-1 min-h-0", isRTL && "text-right")}>
+      <div className={cn("flex-1 min-h-0 overflow-y-auto lg:overflow-visible", isRTL && "text-right")}>
         <div className="p-4 space-y-4">
           {/* Header + tip */}
           <div className="space-y-2">
@@ -1332,7 +1331,7 @@ export function GeneratePanel({
             </div>
           )}
         </div>
-      </ScrollArea>
+      </div>
 
       <div className="p-4 border-t border-border/50 shrink-0 bg-background/80 backdrop-blur-sm">
         <Tooltip>

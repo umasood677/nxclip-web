@@ -12,6 +12,7 @@ import {
   CheckCircle2
 } from "lucide-react";
 import { Button } from "../../components/ui/button";
+import {clipStudioV3Enabled} from '../ClipUpload/clipStudioEntryModel';
 import { Textarea } from "../../components/ui/textarea";
 import { Input } from "../../components/ui/input";
 import { Label } from "../../components/ui/label";
@@ -71,6 +72,7 @@ import { StudioPlanBanner } from "../../components/StudioPlanBanner";
 import { useCreatorStudioContext } from "../../hooks/useCreatorStudioContext";
 import { markPlanDayComplete } from "../../lib/weekPlanWorkflow";
 import { describeImageEditError } from "./lib/imageEditError";
+import { paidVideoRequest } from "./lib/videoGenerationRequest";
 import { clipImageFirstBannerCopy } from "../../lib/weekPlan";
 
 /** Strip leading # so UI can safely render `#{tag}` without producing `##tag`. */
@@ -484,7 +486,7 @@ export default function ImageStudio() {
     try {
       // Generations-only page (no uploads crowding) + full mine for reference picker.
       const [studioList, contentList] = await Promise.all([
-        contentApi.getUserContentList(100, undefined, { excludeUploads: true }),
+        contentApi.getUserContentList(100, undefined, { excludeUploads: true, fetchAll: true }),
         contentApi.getUserContentList(200),
       ]);
       if (!Array.isArray(contentList)) {
@@ -538,6 +540,7 @@ export default function ImageStudio() {
               }
             : undefined,
           timestamp: itemTimestamp,
+          updatedAt: item.updatedAt ? Date.parse(item.updatedAt) : undefined,
         };
       };
 
@@ -1038,6 +1041,7 @@ export default function ImageStudio() {
   const [animateSourceContentId, setAnimateSourceContentId] = useState<string | null>(null);
   const [animateFromPublished, setAnimateFromPublished] = useState(false);
   const [motionPrompt, setMotionPrompt] = useState("");
+  const animationRequestRef = useRef<{ key: string; requestId: string } | null>(null);
   const [showSuccessModal, setShowSuccessModal] = useState(false);
   /** True only after the preview image has finished loading (keeps captions behind the image). */
   const [previewReady, setPreviewReady] = useState(false);
@@ -1110,6 +1114,11 @@ export default function ImageStudio() {
   const canAnimateAsClip = Boolean(animateSourceContentId || (!isPublished && currentContentId));
   const animateCtaLabel =
     isPublished || animateFromPublished ? "Continue as clip" : "Animate in Clip Studio";
+  const openClipAnimation=()=>{
+    const sourceId=animateSourceContentId||currentContentId;
+    if(clipStudioV3Enabled(import.meta.env.VITE_CLIP_STUDIO_V3)&&sourceId){navigate(`/create/clip?source=image-studio&asset=${encodeURIComponent(sourceId)}`);return;}
+    setAnimatePickerOpen(true);
+  };
 
   const activeDraftItem = currentContentId
     ? history.find((h) => h.id === currentContentId)
@@ -1639,6 +1648,7 @@ export default function ImageStudio() {
               url: feedUrl,
               mediaRevision: feedRevision,
               status: "draft",
+              updatedAt: Date.now(),
               watermarked: Boolean(apiResponse.watermarked ?? h.watermarked),
               captions: apiResponse.captions ?? h.captions,
               hashtagSets: apiResponse.hashtagSets ?? h.hashtagSets,
@@ -2215,6 +2225,7 @@ export default function ImageStudio() {
                 url: feedUrl,
                 mediaRevision: feedRevision,
                 prompt: nextPromptText,
+                updatedAt: Date.now(),
                 basePrompt: frozenBase,
                 refinePrompt: nextPromptText || undefined,
                 promptContext: structuredContext,
@@ -2395,6 +2406,7 @@ export default function ImageStudio() {
                 url: feedUrl,
                 mediaRevision: feedRevision,
                 status: "draft",
+                updatedAt: Date.now(),
                 imageEditSpec: { meteredEditTimestamps: h.imageEditSpec?.meteredEditTimestamps },
               }
             : h,
@@ -2635,6 +2647,9 @@ export default function ImageStudio() {
       );
       return;
     }
+    if(clipStudioV3Enabled(import.meta.env.VITE_CLIP_STUDIO_V3)){
+      setAnimatePickerOpen(false);navigate(`/create/clip?source=image-studio&asset=${encodeURIComponent(sourceId)}&mode=${mode==='i2v'?'ai':'animate'}`);return;
+    }
     if (mode === "i2v" && readUserPlan() === "FREE") {
       toast.error("AI motion requires Pro or Studio", {
         description: "Upgrade to unlock generative I2V, or use Quick (Ken Burns) on Free.",
@@ -2648,10 +2663,22 @@ export default function ImageStudio() {
     setAnimatePickerOpen(false);
     setIsAnimatingAsClip(true);
     try {
+      let paidExecution: { allowPaidProvider: true; requestId: string; expectedSourceVersion: string } | undefined;
+      if (mode === 'i2v') {
+        const source = await contentApi.getUserContentById(sourceId, { cacheBust: true });
+        if (!source.updatedAt) throw new Error('Reopen this image to confirm its saved version before generating video.');
+        const known = history.find(item => item.id === sourceId);
+        const expectedSourceVersion = known?.updatedAt && !known.mediaRevision?.startsWith('local-') && !known.mediaRevision?.startsWith('edit-')
+          ? new Date(known.updatedAt).toISOString() : source.updatedAt;
+        const request=paidVideoRequest({sourceId,sourceVersion:expectedSourceVersion,prompt:motionPrompt,durationSec:6},animationRequestRef.current);
+        animationRequestRef.current=request.identity;
+        paidExecution=request.authorization;
+      }
       const res = await contentApi.animateAsClip(sourceId, {
         mode,
         motionPrompt: mode === "i2v" ? motionPrompt.trim() || undefined : undefined,
         durationSec: 6,
+        ...paidExecution,
       });
       toast.message(mode === "i2v" ? "AI motion generating…" : "Animating still…", {
         description:
@@ -2998,7 +3025,7 @@ export default function ImageStudio() {
               contrast={contrast} setContrast={setContrast}
               saturation={saturation} setSaturation={setSaturation}
               onPublishClick={() => setIsPublishModalOpen(true)}
-              onAnimateAsClipClick={() => setAnimatePickerOpen(true)}
+              onAnimateAsClipClick={openClipAnimation}
               isAnimatingAsClip={isAnimatingAsClip}
               canAnimateAsClip={canAnimateAsClip}
               animateCtaLabel={animateCtaLabel}
@@ -3091,7 +3118,7 @@ export default function ImageStudio() {
               editDisabledReason={editDisabledReason}
               hasComposedText={Boolean(editBaseImage)}
               onPublishClick={() => setIsPublishModalOpen(true)}
-              onAnimateAsClipClick={() => setAnimatePickerOpen(true)}
+              onAnimateAsClipClick={openClipAnimation}
               isAnimatingAsClip={isAnimatingAsClip}
               canAnimateAsClip={canAnimateAsClip}
               animateCtaLabel={animateCtaLabel}
@@ -3103,7 +3130,7 @@ export default function ImageStudio() {
         </Tabs>
       </div>
 
-      <div className="hidden lg:flex flex-row h-[calc(100vh-140px)] gap-4 overflow-hidden">
+      <div className="hidden lg:grid grid-cols-[20rem_minmax(0,1fr)_20rem] items-start gap-4">
         {/* LEFT PANEL - Controls */}
         <GeneratePanel 
           mode={mode} setMode={setMode}
@@ -3175,10 +3202,11 @@ export default function ImageStudio() {
           onScrollToHistory={scrollToHistory}
           libraryPickerOpen={libraryPickerOpen}
           onLibraryPickerOpenChange={setLibraryPickerOpen}
-          className="w-80 h-full"
+          className="w-80 h-auto self-stretch min-h-[calc(100dvh-6rem)]"
         />
 
         {/* CENTER PANEL - Canvas */}
+        <div className="sticky top-16 min-w-0 h-[calc(100dvh-6rem)]">
         <CanvasPanel 
           resultImage={resultImage}
           aspectRatio={aspectRatio}
@@ -3194,7 +3222,7 @@ export default function ImageStudio() {
           contrast={contrast} setContrast={setContrast}
           saturation={saturation} setSaturation={setSaturation}
           onPublishClick={() => setIsPublishModalOpen(true)}
-          onAnimateAsClipClick={() => setAnimatePickerOpen(true)}
+          onAnimateAsClipClick={openClipAnimation}
           isAnimatingAsClip={isAnimatingAsClip}
           canAnimateAsClip={canAnimateAsClip}
           animateCtaLabel={animateCtaLabel}
@@ -3248,6 +3276,7 @@ export default function ImageStudio() {
           useCanonicalTypography
           editBaseImage={editBaseImage}
         />
+        </div>
 
         {/* RIGHT PANEL - Studio Tools */}
         <EditPanel 
@@ -3285,14 +3314,14 @@ export default function ImageStudio() {
           editDisabledReason={editDisabledReason}
           hasComposedText={Boolean(editBaseImage)}
           onPublishClick={() => setIsPublishModalOpen(true)}
-          onAnimateAsClipClick={() => setAnimatePickerOpen(true)}
+          onAnimateAsClipClick={openClipAnimation}
           isAnimatingAsClip={isAnimatingAsClip}
           canAnimateAsClip={canAnimateAsClip}
           animateCtaLabel={animateCtaLabel}
           onViewHistoryClick={scrollToHistory}
           isPublishing={isPublishing}
           isPublished={isPublished}
-          className="w-72 h-full" 
+          className="w-80 h-auto self-stretch min-h-[calc(100dvh-6rem)]"
         />
       </div>
 
@@ -3908,7 +3937,7 @@ export default function ImageStudio() {
           <DialogHeader>
             <DialogTitle>Animate in Clip Studio</DialogTitle>
             <DialogDescription>
-              Quick zoom is free. AI motion uses generative I2V (PRO/STUDIO) and can take 1–3 minutes.
+              Quick zoom is free. AI motion creates one 6-second clip; provider usage may incur charges.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3 py-1">
@@ -3993,7 +4022,7 @@ export default function ImageStudio() {
               disabled={isAnimatingAsClip}
               onClick={() => void handleAnimateAsClip(animateMode)}
             >
-              {isAnimatingAsClip ? "Starting…" : "Start animate"}
+              {isAnimatingAsClip ? "Starting…" : animateMode === 'i2v' ? "Confirm and generate" : "Animate image"}
             </Button>
           </DialogFooter>
         </DialogContent>

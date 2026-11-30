@@ -1,3 +1,4 @@
+import {clipEntryMode,clipStudioModes,clipStudioV3Enabled} from '../../pages/ClipUpload/clipStudioEntryModel';
 import { Outlet, useLocation } from "react-router-dom";
 import AppShell from "../AppShell";
 import { useEffect, useMemo, useState } from "react";
@@ -37,6 +38,8 @@ export default function DashboardLayout() {
       } as Record<string, string>)[campaignQuery.get("view") ?? ""]
     : undefined;
   const isClipEditor = location.pathname.startsWith("/create/clip");
+  const isStoryEngine = location.pathname.startsWith("/create/story-engine");
+  const isClipFootage = location.pathname === "/create/clip" && clipStudioV3Enabled(import.meta.env.VITE_CLIP_STUDIO_V3) && clipEntryMode(new URLSearchParams(location.search)) === "footage";
   const isCreateHub = location.pathname === "/create";
   const isPostDetail = location.pathname.startsWith("/feed/post/");
   const isProfile =
@@ -101,12 +104,15 @@ export default function DashboardLayout() {
             })
           : t("nav.ad_studio", { defaultValue: "Ad Studio" }),
       );
+    } else if (path.startsWith("/create/story-engine")) {
+      setTitle(new URLSearchParams(location.search).get('mode')==='footage'?'AI Story Engine · Footage stories':'AI Story Engine');
     } else if (path.startsWith("/create/clip")) {
-      setTitle(t("nav.clip_editor"));
+      const mode=path==='/create/clip'&&clipStudioV3Enabled(import.meta.env.VITE_CLIP_STUDIO_V3)?clipEntryMode(new URLSearchParams(location.search)):null;
+      setTitle(mode==='footage'?"Clip Studio - Edit Footage":mode?`Clip Studio · ${clipStudioModes.find(item=>item.id===mode)?.title}`:t("nav.clip_editor"));
     } else {
       setTitle(pathMap[path] || t("nav.dashboard"));
     }
-  }, [location.pathname, adCatalog, t]);
+  }, [location.pathname, location.search, adCatalog, t]);
 
   const subtitle = useMemo(() => {
     if (isDashboard) {
@@ -150,6 +156,12 @@ export default function DashboardLayout() {
         defaultValue: "Pick a studio and start creating.",
       });
     }
+    if (isStoryEngine) {
+      return t('story_engine.header.subtitle',{defaultValue:'Develop your story, plan its scenes and create an editable video.'});
+    }
+    if (isClipFootage) {
+      return t("clip_editor.footage.subtitle", {defaultValue:"Import your footage, arrange the sources and open a new editing project."});
+    }
     if (isClipEditor) {
       return t("clip_editor.header.subtitle", {
         defaultValue: "Upload and edit short-form clips.",
@@ -172,6 +184,8 @@ export default function DashboardLayout() {
     isTemplateCanvas,
     isCreateHub,
     isClipEditor,
+    isStoryEngine,
+    isClipFootage,
     isNotifications,
     t,
   ]);
@@ -190,6 +204,8 @@ export default function DashboardLayout() {
     <Palette className="h-4 w-4" />
   ) : isAdStudio ? (
     <Megaphone className="h-4 w-4" />
+  ) : isStoryEngine ? (
+    <Clapperboard className="h-4 w-4" />
   ) : isClipEditor ? (
     <Video className="h-4 w-4" />
   ) : isCreateHub ? (
@@ -213,12 +229,13 @@ export default function DashboardLayout() {
     isBrandKit ||
     isCreateHub ||
     isClipEditor ||
+    isStoryEngine ||
     isPostDetail ||
     isDashboard ||
     isNotifications;
 
   return (
-    <AppShell title={isTemplateCanvas ? t("nav.ad_studio_template_canvas",{defaultValue:"Ad Studio · Template Canvas"}) : campaignStageTitle ? `Ad Studio · ${campaignStageTitle}` : title} subtitle={subtitle} titleIcon={titleIcon} dense={dense} contentClassName={isCanvas ? "ad-canvas-shell" : isTemplateReview || adCatalog === "templates" ? "pt-1 md:pt-1" : undefined} animateContent={!isTemplateReview}>
+    <AppShell title={isTemplateCanvas ? t("nav.ad_studio_template_canvas",{defaultValue:"Ad Studio · Template Canvas"}) : campaignStageTitle ? `Ad Studio · ${campaignStageTitle}` : title} subtitle={subtitle} titleIcon={titleIcon} dense={dense} contentClassName={isCanvas ? "ad-canvas-shell" : isClipEditor && clipStudioV3Enabled(import.meta.env.VITE_CLIP_STUDIO_V3) ? "clip-studio-shell pt-1 md:pt-1" : isStoryEngine || isTemplateReview || adCatalog === "templates" ? "pt-1 md:pt-1" : undefined} animateContent={!isTemplateReview&&!isStoryEngine}>
       <Outlet context={{setCanvasHeader} satisfies StudioCanvasHeaderContext} />
     </AppShell>
   );

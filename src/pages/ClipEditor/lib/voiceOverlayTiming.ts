@@ -9,7 +9,7 @@ export type VoiceOverlayClip = {
   startMs: number;
   /** EDL/plan end; may under-report vs decoded media. */
   endMs?: number;
-  type: "voice" | "foley";
+  type: "voice" | "foley" | "ambience";
   /** Decoded HTMLMediaElement.duration in seconds, when known. */
   mediaDurationSec?: number | null;
 };
@@ -54,7 +54,10 @@ export function isOverlayActiveAtKeepMs(
   leadInMs = 60,
 ): boolean {
   const end = resolveVoiceOverlayEndMs(clip);
-  return keepMs >= clip.startMs - leadInMs && keepMs < end;
+  // Short Foley assets must not start during the silent pre-roll. A click may
+  // finish completely before its scheduled start if the voice lead-in is reused.
+  const lead = clip.type === 'foley' ? 0 : leadInMs;
+  return keepMs >= clip.startMs - lead && keepMs < end;
 }
 
 /** Normal playback starts the whole first word despite a sub-frame callback delay; explicit seeks retain offset. */

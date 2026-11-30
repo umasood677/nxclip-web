@@ -1,7 +1,50 @@
+import {fitAudioToSequence} from './libraryMusicTimeline';
+import type {PreviewSequenceSource} from './sequencePreview';
+import {projectLibraryMusic,musicLinearGain,libraryMusicFrame,musicBeatRequestPath} from './libraryMusicTimeline';
+import {useLibraryMusicPreview} from './useLibraryMusicPreview';
+import type {TimelineEdlItem} from './AudioTimelineEditor';
+import {CLIP_MUSIC_CATALOG} from '@/lib/storyCore/contracts/music-catalog';
+import type {TransitionOptions,ClipTransitionType} from '@/lib/storyCore/contracts/transition-catalog';
+import {analysisPrerequisite} from './analysisPrerequisite';
+import {createMusicAudition} from './musicAudition';
+import {renderDispatchFailureMessage} from './renderDispatchFailure';
+import {legacyTextComposition} from './legacyTextComposition';
+import {mediaAspectLabel} from '@/components/MediaAspectRatio';
+import {clipPreviewGeometry,type OriginalMediaGeometry} from './clipPreviewGeometry';
+import {useSequencePreview} from './useSequencePreview';
+import {clipOutputDimensions,isClipOutputAspect,type ClipOutputAspect} from '@/lib/storyCore/contracts/clip-video';
+import {timelineSourceSeekMs} from './timelinePlayhead';
+import {useSourceWaveforms} from './useSourceWaveforms';
+import {TransitionSuggestionControls} from './TransitionSuggestionControls';
+import type {RequestedTransition} from './requestedTransition';
+import {PolishCreatorCoach} from './PolishCreatorCoach';
+import {EditorTooltip} from './EditorTooltip';
+import {setPreviewAudioSource} from './previewAudioSource';
+import {clipPreviewGains} from "./clipPreviewAudio";
+import {canonicalLayerPosition,positionCanonicalLayer} from "../../lib/clipTypography/canonicalPosition";
+import {ClipPreviewTransport} from './ClipPreviewTransport';
+import {ClipSequenceCoach,type SequenceCoachAdvice} from './ClipSequenceCoach';
+import { ClipImageOverlayInspector, ClipImageOverlayPreview } from './ClipImageOverlays';
+import { normalizeClipImageOverlays, type ClipImageOverlay } from '@/lib/storyCore/contracts/clip-overlays';
+import { ClipVideoInspector } from './ClipVideoInspector';
+import { DEFAULT_CLIP_VIDEO, clipOutputDurationMs, clipVideoCss, normalizeClipVideoSettings, type ClipVideoSettings } from '@/lib/storyCore/contracts/clip-video';
+import { ManualTimelinePanel } from './ManualTimelinePanel';
+import {useEditorHistory} from './useEditorHistory';
+import './clipStudioV3.css';
+import {sourceWaveformsFromMedia,type SourceWaveform} from './audioWaveform';
+import {clipAudioEnvelope} from './clipAudioEnvelope';
+import {ClipMediaPanel} from './ClipMediaPanel';
+import {BasicClipTextControls} from './BasicClipTextControls';
+import {clipStudioV3Enabled} from '../ClipUpload/clipStudioEntryModel';
+import {exportSavedClip} from '../ClipUpload/exportSavedClip';
+import { clipTransitionPlan } from '@/lib/storyCore/contracts/clip-transitions';
+import type { ManualTimeline,ManualClip } from './manualTimeline';
+import {manualTimelineFromIR} from './manualTimeline';
 ﻿import { motion, AnimatePresence } from "motion/react";
-import { 
-  Scissors, 
-  Sparkles, 
+import {
+  Scissors, ScissorsLineDashed, ArrowLeftRight, SlidersHorizontal, ImagePlus, Info,
+  Undo2,Redo2,
+  Sparkles,
   CheckCircle2,
   Volume2,
   Maximize,
@@ -66,7 +109,6 @@ import {
   type RenderLayer,
   type RenderLayerPhase,
 } from "./RenderLayerProgress";
-import { TransitionPreviewOverlay } from "./TransitionPreviewOverlay";
 import { ClipPublishPreview } from "./ClipPublishPreview";
 import {
   pickCoachTransition,
@@ -107,12 +149,12 @@ import {
   AccordionTrigger,
 } from "../../components/ui/accordion";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../../components/ui/tooltip";
-import { 
-  Select, 
-  SelectContent, 
-  SelectItem, 
-  SelectTrigger, 
-  SelectValue 
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue
 } from "../../components/ui/select";
 import { Separator } from "../../components/ui/separator";
 import { SEO } from "../../components/SEO";
@@ -132,18 +174,7 @@ function firstSliderValue(v: number | readonly number[]): number {
   return typeof n === "number" && Number.isFinite(n) ? n : 0;
 }
 
-const TRACKS = [
-  { id: "1", title: "Cyberpunk Pulse", genre: "Synthwave", artist: "Ghost Sector", cover: "https://picsum.photos/seed/cyber/400/400", url: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3" },
-  { id: "2", title: "Lo-Fi Gaming", genre: "Chill", artist: "Cloud 9", cover: "https://picsum.photos/seed/lofi/400/400", url: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3" },
-  { id: "3", title: "Epic Victory", genre: "Orchestral", artist: "Legion", cover: "https://picsum.photos/seed/epic/400/400", url: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3" },
-  { id: "4", title: "Trap King", genre: "Hip Hop", artist: "TRVP", cover: "https://picsum.photos/seed/trap/400/400", url: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-4.mp3" },
-  { id: "5", title: "Neon Nights", genre: "Retrowave", artist: "Chrome", cover: "https://picsum.photos/seed/neon/400/400", url: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-5.mp3" },
-  { id: "6", title: "Aggressive Phonk", genre: "Phonk", artist: "DRIFT", cover: "https://picsum.photos/seed/phonk/400/400", url: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-6.mp3" },
-  { id: "7", title: "Summer Vibes", genre: "Pop", artist: "Solaris", cover: "https://picsum.photos/seed/summer/400/400", url: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-7.mp3" },
-  { id: "8", title: "Dark Souls", genre: "Cinematic", artist: "Ethereal", cover: "https://picsum.photos/seed/dark/400/400", url: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-8.mp3" },
-  { id: "9", title: "Future Bass", genre: "EDM", artist: "Vortex", cover: "https://picsum.photos/seed/future/400/400", url: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-9.mp3" },
-  { id: "10", title: "8-Bit Adventure", genre: "Chiptune", artist: "Pixel", cover: "https://picsum.photos/seed/8bit/400/400", url: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-10.mp3" },
-];
+const TRACKS = CLIP_MUSIC_CATALOG.map(track=>({...track,url:track.assetFile?`/music/${track.assetFile}`:track.url}));
 
 const BGM_SELECT_ITEMS: Record<string, string> = {
   none: "None",
@@ -152,7 +183,7 @@ const BGM_SELECT_ITEMS: Record<string, string> = {
 
 function bgmSelectLabel(trackId: string | null | undefined): string {
   if (!trackId) return BGM_SELECT_ITEMS.none;
-  return BGM_SELECT_ITEMS[trackId] ?? BGM_SELECT_ITEMS.none;
+  return TRACKS.find(track=>track.id===trackId)?.title ?? BGM_SELECT_ITEMS.none;
 }
 
 const CAPTION_STYLE_OPTIONS: Array<{ value: string; labelKey: string; fallback: string }> = [
@@ -199,9 +230,50 @@ function coachOverlayOnCut(
 }
 
 export default function ClipEditor() {
+  const isClipStudioV3=clipStudioV3Enabled(import.meta.env.VITE_CLIP_STUDIO_V3);
   const { t } = useTranslation();
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const [clipOverlays,setClipOverlays]=useState<ClipImageOverlay[]>([]);
+  const [editorVideo,setEditorVideo]=useState<ClipVideoSettings>(()=>({...DEFAULT_CLIP_VIDEO}));
+  const currentDraftSignatureRef=useRef('');
+  const [checkpointSaved,setCheckpointSaved]=useState(false);
+  const [showSafeAreas,setShowSafeAreas]=useState(false);
+  const [timelinePendingEdits,setTimelinePendingEdits]=useState(false);
+  const [appliedTimeline,setAppliedTimeline]=useState<ManualTimeline|null>(null);
+  const timelineSaveSyncRef=useRef<{signature:string;checkpoint:boolean}|null>(null);
+  const [requestedTransition,setRequestedTransition]=useState<RequestedTransition>();
+  const [automaticAssistanceRequest,setAutomaticAssistanceRequest]=useState<string>();
+  const timelineDraftRef=useRef<ManualTimeline|null>(null);
+  const [previewTimelineDraft,setPreviewTimelineDraft]=useState<ManualTimeline|null>(null);
+  useEffect(()=>{timelineDraftRef.current=null;setPreviewTimelineDraft(null);},[id]);
+  const timelinePendingRef=useRef(false);timelinePendingRef.current=timelinePendingEdits;
+  const [savingCheckpoint,setSavingCheckpoint]=useState(false);
+  const [appliedDraftSignature,setAppliedDraftSignature]=useState('');
+  const [hasUnappliedChanges,setHasUnappliedChanges]=useState(false);
+  const [hydratedProjectId,setHydratedProjectId]=useState<string|null>(null);
+  const pendingAudioEdlRef=useRef<Parameters<typeof contentApi.patchSoundDesignEdl>[1]|null>(null);
+  const [clipCheckpoints,setClipCheckpoints]=useState<Array<{version:number;contentHash:string;createdAt:string}>>([]);
+  const manualSavingRef=useRef(false);
+  const [appendingMedia,setAppendingMedia]=useState(false);
+  const [soundDesignBusy,setSoundDesignBusy]=useState(false);
+  const [sequenceCoachAdvice,setSequenceCoachAdvice]=useState<SequenceCoachAdvice|null>(null);
+  const [analysisRenderReceipt,setAnalysisRenderReceipt]=useState<{id:string;ready:boolean}|null>(null);
+  const setAnalysisRenderVerified=useCallback((ready:boolean,contentId:string)=>setAnalysisRenderReceipt({id:contentId,ready}),[]);
+  const draftReceiptRef=useRef<{id:string;hash:string}|null>(null);
+  const importedPreviewRef=useRef(false);
+  const [sourceWaveforms,setSourceWaveforms]=useState<Record<string,SourceWaveform>>({});
+  const sourcePreviewRef=useRef<{sequence:number;id:string;url:string}|null>(null);
+  const sourcePreviewAbortRef=useRef<AbortController|null>(null);
+  const [previewSourceId,setPreviewSourceId]=useState<string|undefined>();
+  useEffect(()=>()=>{sourcePreviewAbortRef.current?.abort();if(sourcePreviewRef.current)URL.revokeObjectURL(sourcePreviewRef.current.url);sourcePreviewRef.current=null;},[]);
+  const saveEditorDraft=useCallback(async(contentId:string,spec:Parameters<typeof contentApi.saveClipEdit>[1])=>{
+    const receipt=draftReceiptRef.current;
+    const saved=await contentApi.saveClipEdit(contentId,spec,receipt?.id===contentId?receipt.hash:undefined);
+    setAnalysisRenderVerified(saved.clipExportReady===true,saved.id);
+    if(saved.clipDraftHash&&receipt?.id===contentId)draftReceiptRef.current={id:contentId,hash:saved.clipDraftHash};
+    return saved;
+  },[]);
   const [isPublishing, setIsPublishing] = useState(false);
   const [isRendering, setIsRendering] = useState(false);
   const [renderStatus, setRenderStatus] = useState<string | null>(null);
@@ -215,6 +287,7 @@ export default function ClipEditor() {
   const [renderLayers, setRenderLayers] = useState<RenderLayer[]>([]);
   const [renderLayerIndex, setRenderLayerIndex] = useState(0);
   const [renderLayerPhase, setRenderLayerPhase] = useState<RenderLayerPhase>("idle");
+  const [renderDispatchMessage,setRenderDispatchMessage]=useState<string|null>(null);
   const [renderLayersExpanded, setRenderLayersExpanded] = useState(true);
   const renderProgressStartedAtRef = useRef(0);
   const [contentStatus, setContentStatus] = useState<string | null>(null);
@@ -222,13 +295,12 @@ export default function ClipEditor() {
   const step = searchParams.get("step") || "trim";
   const isAlreadyPublished = String(contentStatus || "").toLowerCase() === "published";
   /** Block burn-affecting edits while Final Preview is encoding. */
-  const editsLocked = isRendering;
   const publishBlockedReason = isAlreadyPublished
     ? "This clip is already published. Publish is locked — use Download to export a new polished MP4."
     : null;
   const [isPlaying, setIsPlaying] = useState(false);
   const [trimStart, setTrimStart] = useState(0);
-  
+
   // Dirty state tracking for navigation guard
   const [isDirty, setIsDirty] = useState(false);
   /** Ignore dirty marks while hydrating server state into form fields (refresh). */
@@ -243,9 +315,13 @@ export default function ClipEditor() {
   const [DURATION, setDuration] = useState(90);
   const [videoSrc, setVideoSrc] = useState<string | null>(null);
   /** Blob URL of the completed burn-in MP4 — shown in polish preview after Save & Render. */
+  const [previewOriginal,setPreviewOriginal]=useState(false);
+  const masterVideoSrcRef=useRef<string|null>(null);
+  const [originalVideoSrc,setOriginalVideoSrc]=useState<string|null>(null);
+  const [originalMediaGeometry,setOriginalMediaGeometry]=useState<OriginalMediaGeometry|null>(null);
   const [renderPreviewSrc, setRenderPreviewSrc] = useState<string | null>(null);
   const [renderPreviewDuration, setRenderPreviewDuration] = useState(0);
-  const [videoLoading, setVideoLoading] = useState(false);
+  const [videoLoading, setVideoLoading] = useState(true);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const trimPreviewRef = useRef<HTMLDivElement | null>(null);
   const polishPreviewRef = useRef<HTMLDivElement | null>(null);
@@ -268,6 +344,7 @@ export default function ClipEditor() {
 
   const mergeSearchParams = useCallback(
     (updates: Record<string, string | null>) => {
+      if(isClipStudioV3&&updates.step&&timelinePendingRef.current){toast.message('Apply your timeline edits before changing editor steps.');return;}
       const next = new URLSearchParams(searchParams);
       for (const [key, value] of Object.entries(updates)) {
         if (value === null) next.delete(key);
@@ -275,7 +352,7 @@ export default function ClipEditor() {
       }
       setSearchParams(next);
     },
-    [searchParams, setSearchParams],
+    [searchParams, setSearchParams,isClipStudioV3],
   );
   const {
     profile,
@@ -292,6 +369,7 @@ export default function ClipEditor() {
   const [musicVolume, setMusicVolume] = useState(0.5);
   const [masterVolume, setMasterVolume] = useState(1.0);
   const [isClipMuted, setIsClipMuted] = useState(false);
+  const [isPreviewMuted,setIsPreviewMuted]=useState(false);
   const [isMusicMuted, setIsMusicMuted] = useState(false);
   const [isMasterMuted, setIsMasterMuted] = useState(false);
   const soundOriginalSyncRef = useRef<{
@@ -307,14 +385,17 @@ export default function ClipEditor() {
   const polishBusyRef = useRef(false);
   const [isDragging, setIsDragging] = useState<"start" | "end" | "playhead" | null>(null);
   const [finalTrim, setFinalTrim] = useState<{ start: number; end: number } | null>(null);
-  
+
   // Music State
   const [selectedTrackId, setSelectedTrackId] = useState<string | null>(null);
+  const [clipAspect, setClipAspect] = useState<ClipOutputAspect>('9:16');
   const [composeEnabled, setComposeEnabled] = useState(
     () => searchParams.get("compose") === "1",
   );
+  const [manualCompose,setManualCompose]=useState(false);
   const [composeSources, setComposeSources] = useState<
     Array<{
+      instanceId?:string;
       contentId: string;
       storageKey?: string;
       label?: string;
@@ -326,23 +407,14 @@ export default function ClipEditor() {
   const [composeTransitions, setComposeTransitions] = useState<
     Array<{
       afterIndex: number;
-      type:
-        | "none"
-        | "cut"
-        | "crossfade"
-        | "fade_in"
-        | "fade_out"
-        | "flash"
-        | "dissolve"
-        | "split"
-        | "wipe"
-        | "slide"
-        | "zoom"
-        | "circle";
+      type:ClipTransitionType;
       durationMs?: number;
+      preserveDuration?: boolean;
+      direction?:TransitionOptions['direction'];intensity?:number;maskMode?:TransitionOptions['maskMode'];maskX?:number;maskY?:number;maskSize?:number;maskTrack?:TransitionOptions['maskTrack'];
       sfxId?: string;
     }>
   >([]);
+  useEffect(()=>{if(manualCompose&&composeSources.length){try{const plan=clipTransitionPlan(composeSources,composeTransitions);setTrimStart(0);setTrimEnd(plan.durationFrames/30);}catch{/* Timeline validation supplies the editable error. */}}},[manualCompose,composeSources,composeTransitions]);
   const [previewingTrackId, setPreviewingTrackId] = useState<string | null>(null);
   const [previewProgress, setPreviewProgress] = useState(0);
   const [title, setTitle] = useState("My Epic Clip");
@@ -358,6 +430,8 @@ export default function ClipEditor() {
   const [captionFontId, setCaptionFontId] = useState<ClipCaptionFontId>(CLIP_CAPTION_FONT_DEFAULT);
   const [canonicalTypographyRaw, setCanonicalTypographyRaw] = useState<unknown>(undefined);
   const { authorized: t3Authorized } = useCanonicalTypographyAuthorized();
+  const unavailableSavedLayout=isClipStudioV3&&canonicalTypographyRaw!=null&&!t3Authorized;
+  const editsLocked=isRendering||appendingMedia||unavailableSavedLayout||(isClipStudioV3&&soundDesignBusy);
   // Always validate for studio preview/authoring. Env kill switch gates server save/export.
   const canonicalTypography = useMemo(
     () => editorTypography(canonicalTypographyRaw, true),
@@ -370,24 +444,27 @@ export default function ClipEditor() {
   const [t3LayoutError, setT3LayoutError] = useState<string | null>(null);
   const t3RebuildSeq = useRef(0);
   const [captionTextColor, setCaptionTextColor] = useState("#FFFFFF");
-  const t3DurationMs = Math.max(1000, Math.round((trimEnd - trimStart) * 1000));
-  const t3PlayheadMs = Math.max(0, Math.round((currentTime - trimStart) * 1000));
+  const t3DurationMs = clipOutputDurationMs(Math.round(trimStart*1000),Math.max(Math.round(trimStart*1000)+1,Math.round(trimEnd*1000)),editorVideo.speed);
+  const t3PlayheadMs = Math.max(0, Math.round((currentTime - trimStart) * 1000 / editorVideo.speed));
 
   const rebuildCanonicalFromComposition = useCallback(
-    async (draft: CanonicalCompositionDraft) => {
+    async (draft: CanonicalCompositionDraft, debounce = false) => {
       const seq = ++t3RebuildSeq.current;
       setT3LayoutBusy(true);
       setT3LayoutError(null);
       try {
+        if (debounce) await new Promise<void>(resolve => setTimeout(resolve, 48));
+        if (seq !== t3RebuildSeq.current) return;
         const hasText = draft.layers.some((l) => l.text.trim().length > 0);
         if (!hasText) {
           if (seq !== t3RebuildSeq.current) return;
-          setCanonicalTypographyRaw(undefined);
+          setCanonicalTypographyRaw(null);
+          setTopText('');setBottomText('');setHooks([]);
           return;
         }
         const plan = await buildLayoutFromComposition(draft, {
-          aspect: '9:16',
-          durationMs: Math.max(1000, Math.round((trimEnd - trimStart) * 1000)),
+          aspect: clipAspect,
+          durationMs: Math.max(34, Math.round((trimEnd - trimStart) * 1000 / editorVideo.speed)),
         });
         if (seq !== t3RebuildSeq.current) return;
         setCanonicalTypographyRaw(plan);
@@ -403,7 +480,8 @@ export default function ClipEditor() {
         if (seq !== t3RebuildSeq.current) return;
         const message = err instanceof Error ? err.message : 'Typography layout failed';
         if (message === 'NO_TYPOGRAPHY_LAYERS') {
-          setCanonicalTypographyRaw(undefined);
+          setCanonicalTypographyRaw(null);
+          setTopText('');setBottomText('');setHooks([]);
           setT3LayoutError(null);
           return;
         }
@@ -412,19 +490,23 @@ export default function ClipEditor() {
         if (seq === t3RebuildSeq.current) setT3LayoutBusy(false);
       }
     },
-    [trimEnd, trimStart],
+    [clipAspect, trimEnd, trimStart, editorVideo.speed],
   );
 
   const onT3CompositionChange = useCallback(
     (next: CanonicalCompositionDraft) => {
+      const selectionOnly=next.safeInset===t3Composition.safeInset&&JSON.stringify(next.layers)===JSON.stringify(t3Composition.layers);
       setT3Composition(next);
+      if(selectionOnly)return;
+      setHasUnappliedChanges(true);
       void rebuildCanonicalFromComposition(next);
     },
-    [rebuildCanonicalFromComposition],
+    [rebuildCanonicalFromComposition,t3Composition],
   );
 
   const onT3PatchActive = useCallback(
     (patch: Partial<CanonicalLayerDraft>) => {
+      setHasUnappliedChanges(true);
       setT3Composition((prev) => {
         const next: CanonicalCompositionDraft = {
           ...prev,
@@ -432,46 +514,32 @@ export default function ClipEditor() {
             layer.id === prev.activeLayerId ? { ...layer, ...patch } : layer,
           ),
         };
-        void rebuildCanonicalFromComposition(next);
+        const continuous = ['fontSize', 'lineHeightRatio', 'letterSpacing', 'outline', 'shadow']
+          .some(key => key in patch);
+        void rebuildCanonicalFromComposition(next, continuous);
         return next;
       });
     },
     [rebuildCanonicalFromComposition],
   );
 
-  const onT3SelectLayer = useCallback(
-    (layerId: string) => {
-      setT3Composition((prev) => {
-        if (prev.activeLayerId === layerId) return prev;
-        const next = { ...prev, activeLayerId: layerId };
-        void rebuildCanonicalFromComposition(next);
-        return next;
-      });
-    },
-    [rebuildCanonicalFromComposition],
-  );
+  const onT3SelectLayer = useCallback((layerId:string)=>{
+    setT3Composition(previous=>previous.activeLayerId===layerId?previous:{...previous,activeLayerId:layerId});
+  },[]);
 
-  const t3DragTimerRef = useRef<number | null>(null);
-  const onT3PositionChange = useCallback(
-    (layerId: string, patch: Pick<CanonicalLayerDraft, 'positionX' | 'verticalAnchor'>) => {
-      setT3Composition((prev) => {
-        const next: CanonicalCompositionDraft = {
-          ...prev,
-          activeLayerId: layerId,
-          layers: prev.layers.map((layer) =>
-            layer.id === layerId ? { ...layer, ...patch } : layer,
-          ),
-        };
-        if (t3DragTimerRef.current != null) window.clearTimeout(t3DragTimerRef.current);
-        t3DragTimerRef.current = window.setTimeout(() => {
-          void rebuildCanonicalFromComposition(next);
-        }, 48);
-        return next;
-      });
-    },
-    [rebuildCanonicalFromComposition],
-  );
+  const onT3PositionChange=useCallback((layerId:string,patch:Pick<CanonicalLayerDraft,'positionX'|'verticalAnchor'>)=>{
+    if(t3LayoutBusy)return;
+    const current=editorTypography(canonicalTypographyRaw,true).plan;
+    if(!current)return;
+    setHasUnappliedChanges(true);
+    const moved=positionCanonicalLayer(current,layerId,patch,t3Composition.safeInset);
+    const actual=canonicalLayerPosition(moved,layerId,t3Composition.safeInset)??patch;
+    setCanonicalTypographyRaw(moved);
+    setT3Composition(previous=>({...previous,activeLayerId:layerId,layers:previous.layers.map(layer=>layer.id===layerId?{...layer,...actual}:layer)}));
+  },[canonicalTypographyRaw,t3Composition.safeInset,t3LayoutBusy]);
+
   const previewPlaybackGenRef = useRef(0);
+  useEffect(() => () => { ++t3RebuildSeq.current; }, [id]);
   const [hooks, setHooks] = useState<Array<{ text: string; startMs: number; durationMs: number; styleId?: string }>>([]);
   /** AI alternatives from Generate hooks — pick one to overwrite the active on-clip hook. */
   const [hookOptions, setHookOptions] = useState<
@@ -520,6 +588,25 @@ export default function ClipEditor() {
   /** True after Apply / plan in this session (persisted may lag until reload). */
   const [soundDesignMixActive, setSoundDesignMixActive] = useState(false);
   /** Sound Design SRC/AMB bars own these levels — Polish Original/BGM must not double them. */
+  const libraryMusicProjection=useMemo(()=>isClipStudioV3?projectLibraryMusic(persistedSoundDesign,{
+    trackId:selectedTrackId,durationMs:previewTimelineDraft?clipTransitionPlan(previewTimelineDraft.sources,previewTimelineDraft.transitions).durationFrames*1000/30/editorVideo.speed:Math.max(34,(trimEnd-trimStart)/editorVideo.speed*1000),
+    volume:musicVolume,muted:isMusicMuted||musicVolume<=.0001,originalVolume:clipVolume,originalMuted:isClipMuted,
+  }):{snapshot:persistedSoundDesign,music:null},[isClipStudioV3,persistedSoundDesign,selectedTrackId,trimEnd,trimStart,editorVideo.speed,musicVolume,isMusicMuted,clipVolume,isClipMuted,previewTimelineDraft]);
+  const effectiveSoundDesign=libraryMusicProjection.snapshot;
+  const stageAudioDraft=(snapshot:PersistedSoundDesign,items:TimelineEdlItem[])=>{
+    pendingAudioEdlRef.current={audioEdl:items.map(item=>({id:item.id,type:item.type,startMs:item.startMs,endMs:item.endMs,gainDb:item.gainDb,fadeInMs:item.fadeInMs,fadeOutMs:item.fadeOutMs,enabled:item.enabled,assetId:item.assetId,metadata:item.metadata})),durationMs:Math.max(1000,Math.round((trimEnd-trimStart)/editorVideo.speed*1000))};
+    const music=items.find(item=>item.type==='music');
+    if(music){setSelectedTrackId(music.assetId??selectedTrackId);setMusicVolume(musicLinearGain(music.gainDb));setIsMusicMuted(!music.enabled);}
+    else if(selectedTrackId)setSelectedTrackId(null);
+    setPersistedSoundDesign(snapshot);setHasUnappliedChanges(true);setCheckpointSaved(false);
+  };
+
+  const changeLibraryMusic=(trackId:string|null,volume=musicVolume,muted=isMusicMuted)=>{
+    const base=pendingAudioEdlRef.current?{...persistedSoundDesign,audioEdl:pendingAudioEdlRef.current.audioEdl}:persistedSoundDesign;
+    const projection=projectLibraryMusic(base,{trackId,volume,muted,durationMs:(trimEnd-trimStart)/editorVideo.speed*1000,originalVolume:clipVolume,originalMuted:isClipMuted});
+    setSelectedTrackId(trackId);setMusicVolume(volume);setIsMusicMuted(muted);
+    if(projection.snapshot)stageAudioDraft(projection.snapshot,projection.snapshot.audioEdl as TimelineEdlItem[]);
+  };
   const soundDesignOwnsOriginal = useMemo(() => {
     if (!soundDesignMixActive && !persistedSoundDesign) return false;
     const edl = Array.isArray(persistedSoundDesign?.audioEdl)
@@ -541,7 +628,7 @@ export default function ClipEditor() {
         (d as { type?: string; enabled?: boolean }).type === "ambience" &&
         (d as { enabled?: boolean }).enabled !== false,
     );
-  }, [persistedSoundDesign]);
+  }, [persistedSoundDesign,id]);
   /** Live Studio mix for commentary/Foley (EDL is keep-window relative). */
   const soundOverlayClips = useMemo(() => {
     const edl = Array.isArray(persistedSoundDesign?.audioEdl)
@@ -553,7 +640,9 @@ export default function ClipEditor() {
       endMs?: number;
       url: string;
       gain: number;
-      type: "voice" | "foley";
+      type: "voice" | "foley" | "ambience";
+      fadeInMs?:number;
+      fadeOutMs?:number;
     }> = [];
     for (const raw of edl) {
       if (!raw || typeof raw !== "object") continue;
@@ -566,17 +655,21 @@ export default function ClipEditor() {
         assetId?: string;
         sourceUrl?: string;
         gainDb?: number;
+        fadeInMs?:number;
+        fadeOutMs?:number;
         metadata?: { type?: string };
       };
-      if (!it.id || (it.type !== "voice" && it.type !== "foley")) continue;
+      if (!it.id || (it.type !== "voice" && it.type !== "foley" && it.type !== "ambience")) continue;
       if (it.enabled === false) continue;
       const startMs = Number(it.startMs);
       if (!Number.isFinite(startMs)) continue;
       let url: string | null = null;
-      if (it.type === "foley") {
+      if (it.type === "foley" || it.type === "ambience") {
         url =
           resolveSfxPreviewUrl(it.assetId, it.metadata?.type, it.sourceUrl) ||
           (isHttpAudioUrl(it.sourceUrl) ? it.sourceUrl! : null);
+      } else if(id&&it.assetId?.startsWith('users/')){
+        url=buildGatewayProxyUrl(`/content/${id}/sound-design/audio/${encodeURIComponent(it.id)}`);
       } else if (isHttpAudioUrl(it.sourceUrl)) {
         url = it.sourceUrl!;
       }
@@ -593,10 +686,12 @@ export default function ClipEditor() {
         url,
         gain,
         type: it.type,
+        fadeInMs:it.fadeInMs,
+        fadeOutMs:it.fadeOutMs,
       });
     }
     return out;
-  }, [persistedSoundDesign]);
+  }, [persistedSoundDesign,id]);
   const soundOverlayAudiosRef = useRef<Map<string, HTMLAudioElement>>(new Map());
   const soundOverlayFiredRef = useRef<Set<string>>(new Set());
   const coachStitchIndexRef = useRef(0);
@@ -604,7 +699,7 @@ export default function ClipEditor() {
   const coachStitchPlayRef = useRef(false);
   const isReviewingTrimRef = useRef(false);
   const [cropMode, setCropMode] = useState<"face" | "center">("face");
-  
+
   // Enhancement States
   const [isNoiseReduced, setIsNoiseReduced] = useState(false);
   const [colorCorrection, setColorCorrection] = useState(0);
@@ -612,7 +707,7 @@ export default function ClipEditor() {
   const [enhanceShowOriginal, setEnhanceShowOriginal] = useState(false);
   const [transitionSuggestions, setTransitionSuggestions] = useState<{ time: number; type: string; caption?: string; sfx?: string }[]>([]);
   const [appliedTransitions, setAppliedTransitions] = useState<{ time: number; type: string; caption?: string; sfx?: string }[]>([]);
-  const [transitionPreview, setTransitionPreview] = useState<{
+  const [, setTransitionPreview] = useState<{
     type: string;
     caption?: string;
     sfx?: string;
@@ -631,17 +726,11 @@ export default function ClipEditor() {
     };
   }, []);
 
-  const previewFilterStyle = (() => {
-    if (enhanceShowOriginal || colorCorrection <= 0) {
-      return { filter: "none", WebkitFilter: "none" } as const;
-    }
-    const vibrance = Math.max(0, Math.min(1, colorCorrection / 100));
-    const brightness = 1 + vibrance * 0.22;
-    const saturate = 1 + vibrance * 0.85;
-    const contrast = 1 + vibrance * 0.32;
-    const css = `brightness(${brightness.toFixed(3)}) saturate(${saturate.toFixed(3)}) contrast(${contrast.toFixed(3)})`;
-    return { filter: css, WebkitFilter: css, transition: "filter 160ms ease" } as const;
-  })();
+  const effectiveVideo=useMemo(()=>{
+    const strength=Math.max(0,Math.min(1,colorCorrection/100));
+    return {...editorVideo,brightness:Math.min(2,editorVideo.brightness*(1+strength*0.12)),saturate:Math.min(3,editorVideo.saturate*(1+strength*0.45)),contrast:Math.min(2,editorVideo.contrast*(1+strength*0.18))};
+  },[editorVideo,colorCorrection]);
+  const previewFilterStyle = enhanceShowOriginal ? undefined : clipVideoCss(effectiveVideo);
 
   const normalizeHashtag = (tag: string) => {
     const cleaned = tag.trim().replace(/^#+/, "").replace(/\s+/g, "");
@@ -661,12 +750,11 @@ export default function ClipEditor() {
     setHashtagDraft("");
   };
 
-  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const musicAuditionRef = useRef<ReturnType<typeof createMusicAudition>|null>(null);
   const mixBgmRef = useRef<HTMLAudioElement | null>(null);
   const mixBgmTrackIdRef = useRef<string | null>(null);
-  const previewTimerRef = useRef<NodeJS.Timeout | null>(null);
-  const playPromiseRef = useRef<Promise<void> | null>(null);
-  
+
+
   const timelineRef = useRef<HTMLDivElement>(null);
 
   // Preview-only web fonts (burn-in uses media-worker OFL TTFs)
@@ -684,6 +772,7 @@ export default function ClipEditor() {
   // Load real clip media for this content id (F6 Phase 0 foundation).
   useEffect(() => {
     if (!id) return;
+    specHydratedRef.current=false;setHydratedProjectId(null);
     setCanonicalTypographyRaw(undefined);
     let cancelled = false;
     let objectUrl: string | null = null;
@@ -704,6 +793,7 @@ export default function ClipEditor() {
           setAiSuggestions(item.captions.slice(0, 3));
         }
         if (item.status) setContentStatus(String(item.status));
+        setAnalysisRenderVerified(item.clipExportReady===true,item.id);
         {
           const st = String(item.renderStatus || "").toLowerCase();
           const extras =
@@ -722,6 +812,19 @@ export default function ClipEditor() {
           }
         }
         const spec = item.clipEditSpec;
+        setTopText(spec?.captions?.topText??'');setBottomText(spec?.captions?.bottomText??'');setHooks(spec?.hooks??[]);
+        importedPreviewRef.current=Array.isArray(spec?.extras?.importedMedia);
+        setSourceWaveforms(sourceWaveformsFromMedia(spec?.extras?.importedMedia));
+        if(item.clipDraftHash&&(Array.isArray(spec?.extras?.importedMedia)||spec?.extras?.stillExecution||spec?.extras?.videoExecution))draftReceiptRef.current={id:item.id,hash:item.clipDraftHash};
+        try{setEditorVideo(normalizeClipVideoSettings(spec?.extras?.editorVideoDraft??spec?.extras?.editorVideo)??{...DEFAULT_CLIP_VIDEO});}catch{setEditorVideo({...DEFAULT_CLIP_VIDEO});}
+        try{const speed=normalizeClipVideoSettings(spec?.extras?.editorVideo)?.speed??1;setClipOverlays(normalizeClipImageOverlays(spec?.extras?.clipOverlays,clipOutputDurationMs(Number(spec?.inMs??0),Number(spec?.outMs??1000),speed)));}catch{setClipOverlays([]);}
+        const checkpoints=spec?.extras?.clipEditorRevisions;
+        if(Array.isArray(checkpoints))setClipCheckpoints(checkpoints as Array<{version:number;contentHash:string;createdAt:string}>);
+        const savedCompose = (spec as {compose?: {aspect?: string;editor?:string}} | undefined)?.compose;
+        setManualCompose(savedCompose?.editor==='clip-studio-v3');
+        setSequenceCoachAdvice(spec?.extras?.clipCoach as SequenceCoachAdvice??null);
+        const savedAspect = savedCompose?.aspect || spec?.aspect;
+        setClipAspect(isClipOutputAspect(savedAspect) ? savedAspect : '9:16');
         {
           const rawLayout = spec?.extras?.canonicalTypography;
           setCanonicalTypographyRaw(rawLayout);
@@ -735,8 +838,7 @@ export default function ClipEditor() {
           if (parsed.plan) {
             setT3Composition(draftFromPlan(parsed.plan, '', durationGuess));
           } else {
-            // No saved typography — start empty; user adds the first text layer.
-            setT3Composition(createEmptyComposition());
+            setT3Composition(legacyTextComposition(spec??{},durationGuess,savedAspect));
           }
         }
         const isAnimate =
@@ -754,13 +856,19 @@ export default function ClipEditor() {
           if (typeof spec.inMs === "number" && typeof spec.outMs === "number") {
             setFinalTrim({ start: spec.inMs / 1000, end: spec.outMs / 1000 });
           }
-          if (spec.bgmTrackId) setSelectedTrackId(spec.bgmTrackId);
-          const compose = (spec as { compose?: { enabled?: boolean; sources?: any[]; transitions?: any[] } })
+          setSelectedTrackId(spec.bgmTrackId && spec.bgmTrackId !== "none" ? spec.bgmTrackId : null);
+          const compose = (spec as { compose?: { enabled?: boolean; editor?: string; sources?: any[]; transitions?: any[] } })
             .compose;
-          if (compose?.enabled && Array.isArray(compose.sources) && compose.sources.length >= 2) {
+          if (compose?.enabled && Array.isArray(compose.sources) && compose.sources.length >= 1) {
             setComposeEnabled(true);
-            setComposeSources(compose.sources);
-            setComposeTransitions(compose.transitions ?? []);
+            if(spec.extras?.timelineIR){
+              const sequence=manualTimelineFromIR(spec.extras.timelineIR);
+              setComposeSources(sequence.sources.map(source=>({...source,label:compose.sources?.find((row:{contentId:string;label?:string})=>row.contentId===source.contentId)?.label})));
+              setComposeTransitions(sequence.transitions.map(join=>compose.editor==='clip-studio-v3'?{...join,preserveDuration:true}:join));
+            }else{
+              setComposeSources(compose.sources);
+              setComposeTransitions((compose.transitions ?? []).map(join=>compose.editor==='clip-studio-v3'?{...join,preserveDuration:true}:join));
+            }
           }
           if (typeof spec.voiceVolume === "number") {
             const vv = Math.min(1, Math.max(0, spec.voiceVolume));
@@ -773,8 +881,6 @@ export default function ClipEditor() {
             setIsMusicMuted(bv <= 0);
           }
           if (typeof spec.masterVolume === "number") setMasterVolume(Math.min(1.5, Math.max(0, spec.masterVolume)));
-          if (spec.captions?.topText) setTopText(spec.captions.topText);
-          if (spec.captions?.bottomText) setBottomText(spec.captions.bottomText);
           setTopOverlay(
             overlayPctOrDefault(spec.captions?.topX, spec.captions?.topY, DEFAULT_TOP_CAPTION_PCT),
           );
@@ -796,7 +902,6 @@ export default function ClipEditor() {
           ) {
             setCaptionTextColor(spec.captions.textColor.trim().toUpperCase());
           }
-          if (spec.hooks?.length) setHooks(spec.hooks);
           {
             const extras = spec.extras as Record<string, unknown> | undefined;
             const opts = extras?.hookOptions;
@@ -867,6 +972,8 @@ export default function ClipEditor() {
             if (sd && typeof sd === "object") {
               const typed = sd as PersistedSoundDesign;
               setPersistedSoundDesign(typed);
+              const savedMusic=(typed.audioEdl??[]).find(row=>Boolean(row&&typeof row==='object'&&'type' in row&&row.type==='music')) as TimelineEdlItem|undefined;
+              if(isClipStudioV3&&savedMusic){setMusicVolume(musicLinearGain(savedMusic.gainDb));setIsMusicMuted(savedMusic.enabled===false||spec.bgmVolume===0);}
               const edl = Array.isArray(typed.audioEdl) ? typed.audioEdl : [];
               if (edl.length > 0 || typed.audioStoryPlan) {
                 setSoundDesignMixActive(true);
@@ -992,7 +1099,7 @@ export default function ClipEditor() {
             if (typeof enhance.noiseReduced === "boolean") setIsNoiseReduced(enhance.noiseReduced);
             if (typeof enhance.colorCorrection === "number") setColorCorrection(enhance.colorCorrection);
           }
-          specHydratedRef.current = true;
+          specHydratedRef.current = true;setHydratedProjectId(id);
         } else {
           // Restore per-clip local draft only when server has no blueprint yet
           const savedData = safeLocalStorage.getItem(`nexaclip_editor_autosave:${id}`);
@@ -1012,13 +1119,15 @@ export default function ClipEditor() {
                   setT3Composition(
                     draftFromPlan(parsedLayout.plan, String(parsed.topText || ''), durationGuess),
                   );
+                } else {
+                  setT3Composition(legacyTextComposition({captions:{topText:parsed.topText,bottomText:parsed.bottomText,fontId:parsed.captionFontId,textColor:parsed.captionTextColor,topX:parsed.topOverlay?.x,topY:parsed.topOverlay?.y,bottomX:parsed.bottomOverlay?.x,bottomY:parsed.bottomOverlay?.y},hooks:parsed.hooks},Math.max(34,Math.round(((parsed.trimEnd??trimEnd)-(parsed.trimStart??trimStart))*1000)),savedAspect));
                 }
               }
               if (typeof parsed.trimStart === "number") setTrimStart(parsed.trimStart);
               if (typeof parsed.trimEnd === "number") setTrimEnd(parsed.trimEnd);
-              if (parsed.selectedTrackId) setSelectedTrackId(parsed.selectedTrackId);
-              if (parsed.topText) setTopText(parsed.topText);
-              if (parsed.bottomText) setBottomText(parsed.bottomText);
+              if ("selectedTrackId" in parsed) setSelectedTrackId(parsed.selectedTrackId && parsed.selectedTrackId !== "none" ? parsed.selectedTrackId : null);
+              if (typeof parsed.topText==='string') setTopText(parsed.topText);
+              if (typeof parsed.bottomText==='string') setBottomText(parsed.bottomText);
               if (parsed.topOverlay || parsed.bottomOverlay) {
                 setTopOverlay(
                   overlayPctOrDefault(parsed.topOverlay?.x, parsed.topOverlay?.y, DEFAULT_TOP_CAPTION_PCT),
@@ -1048,7 +1157,7 @@ export default function ClipEditor() {
             );
           }
           suppressDirtyRef.current = true;
-          specHydratedRef.current = true;
+          specHydratedRef.current = true;setHydratedProjectId(id);
           // Allow form state to settle after hydrate before treating changes as edits.
           window.setTimeout(() => {
             if (!cancelled) suppressDirtyRef.current = false;
@@ -1069,7 +1178,7 @@ export default function ClipEditor() {
             const blob = await res.blob();
             if (!blob || blob.size < 64) throw new Error("Media empty");
             objectUrl = URL.createObjectURL(blob);
-            if (!cancelled) setVideoSrc(objectUrl);
+            if (!cancelled) {setVideoSrc(objectUrl);setOriginalVideoSrc(objectUrl);masterVideoSrcRef.current=objectUrl;}
             lastErr = null;
             break;
           } catch (err) {
@@ -1131,8 +1240,30 @@ export default function ClipEditor() {
     String(renderStatus || "").toLowerCase() === "completed" && !isDirty;
 
   /** Polish player shows the real burned MP4 (not CSS/live mix preview). */
-  const showingFinalRender = Boolean(renderReady && renderPreviewSrc);
-  showingFinalRenderRef.current = showingFinalRender;
+  const [preferFinalPreview,setPreferFinalPreview]=useState(step==='polish');
+  const showingFinalRender = Boolean(renderReady && renderPreviewSrc && (!isClipStudioV3 || preferFinalPreview)&&!previewOriginal);
+  const previewReadOnly=showingFinalRender||previewOriginal;
+  const sequenceClockRef=useRef(0);
+  const updateSequenceClock=(seconds:number)=>{if(seconds<sequenceClockRef.current-0.05){soundOverlayFiredRef.current.clear();transitionFiredKeysRef.current.clear();for(const audio of soundOverlayAudiosRef.current.values())audio.pause();if(mixBgmRef.current)mixBgmRef.current.currentTime=seconds/editorVideo.speed;}sequenceClockRef.current=seconds;setCurrentTime(seconds);};
+  const previewSequenceSources:PreviewSequenceSource[]=previewTimelineDraft?.sources??composeSources;
+  const previewSequenceJoins=previewTimelineDraft?.transitions??composeTransitions;
+  const stageTimelinePreview=useCallback((state:ManualTimeline|null)=>{
+    timelineDraftRef.current=state;setPreviewTimelineDraft(state);
+    if(state){setPreviewOriginal(false);setPreferFinalPreview(false);}
+  },[]);
+  const sequencePreview=useSequencePreview({pictureStyle:step==='trim'?{...previewFilterStyle,objectPosition:cropMode==='face'?'center 17.5%':'center'}:{objectPosition:cropMode==='face'?'center 17.5%':'center'},surfaceKey:step,enabled:Boolean(isClipStudioV3&&manualCompose&&importedPreviewRef.current&&previewSequenceSources.length>1&&!videoLoading&&hydratedProjectId===id&&!previewReadOnly),projectId:id,sources:previewSequenceSources,joins:previewSequenceJoins,speed:editorVideo.speed,video:videoRef,onClock:updateSequenceClock,onPlaying:setIsPlaying});
+  const sequencePlaybackRef=useRef(sequencePreview);sequencePlaybackRef.current=sequencePreview;
+  useLibraryMusicPreview({audio:mixBgmRef,music:libraryMusicProjection.music,readOnly:previewReadOnly,
+    playing:()=>sequencePlaybackRef.current.active?sequencePlaybackRef.current.control.playing():Boolean(videoRef.current&&!videoRef.current.paused),
+    positionMs:()=>sequencePlaybackRef.current.active?sequencePlaybackRef.current.control.position()/editorVideo.speed:Math.max(0,((videoRef.current?.currentTime??trimStart)-trimStart)/editorVideo.speed*1000),
+    muted:isPreviewMuted||isMasterMuted||isMusicMuted,master:masterVolume});
+  const activePreviewSrc=showingFinalRender?renderPreviewSrc:previewOriginal?originalVideoSrc:sequencePreview.active?sequencePreview.src??videoSrc:videoSrc;
+  useEffect(()=>{if(sequencePreview.active)setDuration(sequencePreview.control.duration()/1000);},[sequencePreview.active,sequencePreview.control,previewSequenceSources,previewSequenceJoins]);
+  const displayPreviewGeometry=clipPreviewGeometry(clipAspect,previewOriginal,originalMediaGeometry,originalVideoSrc);
+  const displayPreviewRatio=displayPreviewGeometry.ratio;
+  showingFinalRenderRef.current = previewReadOnly;
+
+  useEffect(()=>{if(videoRef.current)videoRef.current.playbackRate=previewReadOnly?1:editorVideo.speed;},[editorVideo.speed,previewReadOnly,videoSrc,step]);
 
   const renderGateMessage =
     "Save & Render first so your latest edits are burned into the MP4. Then Publish or Download.";
@@ -1162,6 +1293,7 @@ export default function ClipEditor() {
     }
     renderPreviewUrlRef.current = objectUrl;
     setRenderPreviewSrc(objectUrl);
+    setPreferFinalPreview(true);setPreviewOriginal(false);
     // Stop live mix — final MP4 already has BGM/captions burned in.
     mixBgmRef.current?.pause();
     const el = videoRef.current;
@@ -1194,7 +1326,7 @@ export default function ClipEditor() {
   const scanHighlights = async () => {
     setIsScanning(true);
     setScanningProgress(0);
-    
+
     // Simulated scanning progress
     const progressInterval = setInterval(() => {
       setScanningProgress(prev => {
@@ -1261,7 +1393,7 @@ export default function ClipEditor() {
   const suggestSmartTrim = async () => {
     setIsSuggestingTrim(true);
     setScanningProgress(0);
-    
+
     // Simulated scanning progress
     const progressInterval = setInterval(() => {
       setScanningProgress(prev => {
@@ -1315,6 +1447,7 @@ export default function ClipEditor() {
   }, [formatTime]);
 
   const seekVideo = useCallback((time: number) => {
+    if(sequencePlaybackRef.current.active){sequencePlaybackRef.current.control.seek(time*1000);return;}
     const el = videoRef.current;
     const clamped = Math.max(0, Math.min(DURATION, time));
     setCurrentTime(clamped);
@@ -1357,7 +1490,7 @@ export default function ClipEditor() {
         stopSoundOverlays();
         return;
       }
-      const master = isMasterMuted ? 0 : masterVolume;
+      const master = isPreviewMuted || isMasterMuted ? 0 : masterVolume;
       if (master <= 0) {
         for (const audio of soundOverlayAudiosRef.current.values()) {
           audio.volume = 0;
@@ -1371,7 +1504,7 @@ export default function ClipEditor() {
         }
         return;
       }
-      const keepMs = Math.max(0, (playheadSec - trimStart) * 1000);
+      const keepMs = Math.max(0, (playheadSec - trimStart) * 1000 / editorVideo.speed);
       const activeIds = new Set<string>();
       for (const clip of soundOverlayClips) {
         let audio = soundOverlayAudiosRef.current.get(clip.id);
@@ -1380,7 +1513,8 @@ export default function ClipEditor() {
           audio.preload = "auto";
           soundOverlayAudiosRef.current.set(clip.id, audio);
         }
-        if (audio.src !== clip.url) audio.src = clip.url;
+        setPreviewAudioSource(audio,clip.url);
+        audio.loop=clip.type==='ambience';
         // Prefer decoded duration for voice so short/stale EDL endMs cannot mute the tail.
         const mediaDurationSec =
           Number.isFinite(audio.duration) && audio.duration > 0
@@ -1401,14 +1535,14 @@ export default function ClipEditor() {
           continue;
         }
         activeIds.add(clip.id);
-        audio.volume = Math.min(1, clip.gain * master);
+        audio.volume = Math.min(1, clip.gain * master * clipAudioEnvelope(clip,keepMs,mediaDurationSec));
         const needsStart =
           !soundOverlayFiredRef.current.has(clip.id) || audio.paused;
         if (!needsStart) continue;
-        if(audio.ended && soundOverlayFiredRef.current.has(clip.id))continue;
+        if(clip.type!=='ambience'&&audio.ended && soundOverlayFiredRef.current.has(clip.id))continue;
         const offsetSec = voiceOverlayStartOffsetSec(clip.startMs,keepMs,!soundOverlayFiredRef.current.has(clip.id));
         try {
-          audio.currentTime = offsetSec;
+          audio.currentTime = clip.type==='ambience'&&mediaDurationSec?offsetSec%mediaDurationSec:offsetSec;
         } catch {
           /* ignore seek race */
         }
@@ -1425,17 +1559,19 @@ export default function ClipEditor() {
     },
     [
       soundOverlayClips,
+      isPreviewMuted,
       isMasterMuted,
       masterVolume,
       trimStart,
+      editorVideo.speed,
       stopSoundOverlays,
     ],
   );
 
   // Preload every accepted voice before its event instead of loading only on the first active tick.
-  useEffect(()=>{const wanted=new Set(soundOverlayClips.map(c=>c.id));for(const clip of soundOverlayClips){let audio=soundOverlayAudiosRef.current.get(clip.id);if(!audio){audio=new Audio();audio.preload='auto';soundOverlayAudiosRef.current.set(clip.id,audio);}if(audio.src!==clip.url){audio.src=clip.url;audio.load();}}for(const [id,audio]of soundOverlayAudiosRef.current){if(!wanted.has(id)){audio.pause();audio.removeAttribute('src');soundOverlayAudiosRef.current.delete(id);}}},[soundOverlayClips]);
+  useEffect(()=>{const wanted=new Set(soundOverlayClips.map(c=>c.id));for(const clip of soundOverlayClips){let audio=soundOverlayAudiosRef.current.get(clip.id);if(!audio){audio=new Audio();audio.preload='auto';soundOverlayAudiosRef.current.set(clip.id,audio);}if(setPreviewAudioSource(audio,clip.url))audio.load();}for(const [id,audio]of soundOverlayAudiosRef.current){if(!wanted.has(id)){audio.pause();audio.removeAttribute('src');soundOverlayAudiosRef.current.delete(id);}}},[soundOverlayClips]);
   // timeupdate can be ~250ms apart; use video playback frames for all overlay starts.
-  useEffect(()=>{let frame=0;const tick=()=>{const video=videoRef.current;if(video&&!video.paused)syncSoundOverlays(video.currentTime,true);frame=requestAnimationFrame(tick);};frame=requestAnimationFrame(tick);return ()=>cancelAnimationFrame(frame);},[syncSoundOverlays]);
+  useEffect(()=>{let frame=0;const tick=()=>{const video=videoRef.current;if(video&&!video.paused)syncSoundOverlays(sequencePlaybackRef.current.active?sequencePlaybackRef.current.control.position()/1000:video.currentTime,true);frame=requestAnimationFrame(tick);};frame=requestAnimationFrame(tick);return ()=>cancelAnimationFrame(frame);},[syncSoundOverlays]);
   useEffect(() => () => stopSoundOverlays(), [stopSoundOverlays]);
 
   useEffect(() => {
@@ -1443,32 +1579,29 @@ export default function ClipEditor() {
   }, [showingFinalRender, stopSoundOverlays]);
 
   const applyPreviewMix = useCallback(() => {
-    const master = isMasterMuted ? 0 : masterVolume;
-    const clip = isClipMuted ? 0 : clipVolume;
-    const music = isMusicMuted ? 0 : musicVolume;
-    // Allow Coach BGM on Trim as well as Polish so Analyze preview is audible.
-    const musicOn = Boolean(selectedTrackId);
+    const {master,clip,music,musicOn}=clipPreviewGains({rendered:previewReadOnly,previewMuted:isPreviewMuted,master:masterVolume,clip:clipVolume,music:musicVolume,masterMuted:isMasterMuted,clipMuted:isClipMuted,musicMuted:isMusicMuted,hasMusic:Boolean(selectedTrackId)});
     const usedGraph = setMixPreviewGains({ master, clip, music, musicOn });
     const el = videoRef.current;
     const bgm = mixBgmRef.current;
     if (el) {
       el.volume = usedGraph ? 1 : Math.max(0, Math.min(1, master * clip));
       // Original mute only silences the video bed — commentary/Foley overlays stay up.
-      el.muted = isMasterMuted || isClipMuted || clip === 0 || master === 0;
+      el.muted = clip === 0 || master === 0;
     }
     if (bgm) {
-      if (!musicOn) {
+      const musicFrame=libraryMusicProjection.music?libraryMusicFrame(libraryMusicProjection.music,sequencePlaybackRef.current.active?sequencePlaybackRef.current.control.position()/editorVideo.speed:Math.max(0,((el?.currentTime??trimStart)-trimStart)/editorVideo.speed*1000)):null;
+      if (!musicOn || musicFrame&&!musicFrame.active) {
         bgm.pause();
         bgm.muted = true;
         bgm.volume = 0;
       } else {
         // BGM is element-routed (not Web Audio) so CORS CDNs stay audible.
-        bgm.volume = Math.max(0, Math.min(1, music * master));
-        bgm.muted = isMusicMuted || isMasterMuted || music === 0 || master === 0;
+        bgm.volume = Math.max(0, Math.min(1, music * master*(musicFrame?.fade??1)));
+        bgm.muted = music === 0 || master === 0;
       }
     }
     if (el) {
-      syncSoundOverlays(el.currentTime || 0, !el.paused);
+      syncSoundOverlays(sequencePlaybackRef.current.active?sequencePlaybackRef.current.control.position()/1000:el.currentTime || 0, !el.paused);
     }
   }, [
     clipVolume,
@@ -1478,7 +1611,10 @@ export default function ClipEditor() {
     musicVolume,
     isMusicMuted,
     selectedTrackId,
+    isPreviewMuted,
+    showingFinalRender,previewOriginal,
     syncSoundOverlays,
+    libraryMusicProjection.music,trimStart,editorVideo.speed,
   ]);
 
   // Coach mode / Audio picker changed the track — swap the underlay immediately.
@@ -1628,6 +1764,9 @@ export default function ClipEditor() {
   }, [selectedTrackId, applyPreviewMix]);
 
   const togglePlayback = useCallback(async () => {
+    musicAuditionRef.current?.stop();
+    const sequence=sequencePlaybackRef.current;
+    if(sequence.active){sequence.control.toggle();applyPreviewMix();const bgm=mixBgmRef.current,track=TRACKS.find(t=>t.id===selectedTrackId);if(sequence.control.playing()&&bgm&&track){if(mixBgmTrackIdRef.current!==selectedTrackId){bgm.src=track.url;mixBgmTrackIdRef.current=selectedTrackId;}bgm.currentTime=sequence.control.position()/1000/editorVideo.speed;void bgm.play().catch(()=>{});}else bgm?.pause();return;}
     const el = videoRef.current;
     const start = finalTrim?.start ?? trimStart;
     const end = finalTrim?.end ?? trimEnd;
@@ -1637,15 +1776,7 @@ export default function ClipEditor() {
     }
     try {
       if (el.paused) {
-        if (audioRef.current) {
-          audioRef.current.pause();
-        }
-        if (previewTimerRef.current) {
-          clearInterval(previewTimerRef.current);
-          previewTimerRef.current = null;
-        }
-        setPreviewingTrackId(null);
-        setPreviewProgress(0);
+        musicAuditionRef.current?.stop();
 
         // Final burned MP4: play as-is (trim/BGM/captions already in file).
         if (showingFinalRenderRef.current) {
@@ -1656,6 +1787,7 @@ export default function ClipEditor() {
             el.currentTime = 0;
             setCurrentTime(0);
           }
+          applyPreviewMix();
           await el.play();
           setIsPlaying(true);
           return;
@@ -1725,6 +1857,7 @@ export default function ClipEditor() {
     trimEnd,
     finalTrim,
     coachTextCuts,
+    editorVideo.speed,
     selectedTrackId,
     isMasterMuted,
     isClipMuted,
@@ -1737,8 +1870,8 @@ export default function ClipEditor() {
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      // Don't trigger shortcuts if user is typing in an input
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) {
+      // Focused controls own their keys; never seek underneath a transition control.
+      if (e.defaultPrevented || (e.target instanceof HTMLElement&&e.target.closest('input,textarea,select,[contenteditable="true"],[data-timeline-layer],[role="dialog"]'))) {
         return;
       }
 
@@ -1766,7 +1899,7 @@ export default function ClipEditor() {
           break;
         case "m":
           e.preventDefault();
-          setIsClipMuted(prev => !prev);
+          if(isClipStudioV3)setIsPreviewMuted(prev=>!prev);else setIsClipMuted(prev => !prev);
           break;
       }
     };
@@ -1794,7 +1927,7 @@ export default function ClipEditor() {
   // Keep <video> + mix BGM volume in sync with editor controls (Web Audio hub carries master).
   useEffect(() => {
     applyPreviewMix();
-  }, [applyPreviewMix, videoSrc]);
+  }, [applyPreviewMix, videoSrc,renderPreviewSrc,step]);
 
   useEffect(() => {
     const handleMouseMove = (e: MouseEvent | TouchEvent) => {
@@ -1802,7 +1935,7 @@ export default function ClipEditor() {
       const rect = timelineRef.current.getBoundingClientRect();
       const clientX = 'touches' in e ? e.touches[0].clientX : e.clientX;
       let newTime = Math.max(0, Math.min(DURATION, ((clientX - rect.left) / rect.width) * DURATION));
-      
+
       // Snapping logic
       const nearestMarker = markers.find(m => Math.abs(m.time - newTime) < (DURATION / rect.width) * 15); // 15px snap zone
       if (nearestMarker !== undefined) {
@@ -1835,6 +1968,7 @@ export default function ClipEditor() {
   }, [isDragging, trimStart, trimEnd, DURATION, markers, seekVideo]);
 
   const stopAllPreviewPlayback = useCallback(() => {
+    if(sequencePlaybackRef.current.active)sequencePlaybackRef.current.control.pause();
     previewPlaybackGenRef.current += 1;
     reviewAdvanceLockRef.current = true;
     isReviewingTrimRef.current = false;
@@ -1858,6 +1992,12 @@ export default function ClipEditor() {
   }, []);
 
   const startPolishing = async () => {
+    if(searchParams.get('manual')==='1') {
+      stopAllPreviewPlayback();
+      try{if(id)await saveEditorDraft(id,buildClipEditSpec());mergeSearchParams({step:'polish'});}
+      catch(error){toast.error(error instanceof Error?error.message:'Could not save the clip');}
+      return;
+    }
     if (polishBusyRef.current) return;
     polishBusyRef.current = true;
     stopAllPreviewPlayback();
@@ -1937,7 +2077,7 @@ export default function ClipEditor() {
 
       try {
         if (id) {
-          await contentApi.saveClipEdit(id, buildClipEditSpec());
+          await saveEditorDraft(id, buildClipEditSpec());
         }
       } catch (err) {
         toast.error("Could not save trim", {
@@ -2008,8 +2148,7 @@ export default function ClipEditor() {
         }
         if (id && !polishPrepCompleted) {
           const base = buildClipEditSpec();
-          void contentApi
-            .saveClipEdit(id, {
+          void saveEditorDraft(id, {
               ...base,
               extras: { ...(base.extras || {}), polishPrepCompleted: true },
             })
@@ -2116,7 +2255,7 @@ export default function ClipEditor() {
       const effectsStarted = Date.now();
       if (id) {
         try {
-          await contentApi.saveClipEdit(id, buildClipEditSpec());
+          await saveEditorDraft(id, buildClipEditSpec());
           // Coach / prior edit already set the active hook — do not auto-overwrite it.
           // Still fetch alternatives into hookOptions when empty so Details can offer picks.
           const existingHook =
@@ -2179,8 +2318,7 @@ export default function ClipEditor() {
       // Mark prep done so Creator Hub â†’ Next never re-runs Whisper/captions.
       if (id) {
         const base = buildClipEditSpec();
-        void contentApi
-          .saveClipEdit(id, {
+        void saveEditorDraft(id, {
             ...base,
             extras: { ...(base.extras || {}), polishPrepCompleted: true },
           })
@@ -2212,102 +2350,16 @@ export default function ClipEditor() {
     void startPolishing();
   };
 
-  const stopAudio = useCallback(() => {
-    if (audioRef.current) {
-      const audio = audioRef.current;
-      const playPromise = playPromiseRef.current;
-      
-      if (playPromise) {
-        playPromise.then(() => {
-          audio.pause();
-          audio.currentTime = 0;
-        }).catch(() => {
-          audio.pause();
-        });
-      } else {
-        audio.pause();
-        audio.currentTime = 0;
-      }
-      
-      audioRef.current = null;
-      playPromiseRef.current = null;
-    }
-  }, []);
-
-  const stopPreview = useCallback(() => {
-    stopAudio();
-    if (previewTimerRef.current) {
-      clearInterval(previewTimerRef.current);
-      previewTimerRef.current = null;
-    }
-    setPreviewingTrackId(null);
-    setPreviewProgress(0);
-  }, [stopAudio]);
-
-  useEffect(() => {
-    if (previewingTrackId) {
-      const track = TRACKS.find(t => t.id === previewingTrackId);
-      if (track) {
-        // Stop any currently playing audio hardware-wise
-        // But DON'T call stopPreview() as it resets the state we just set
-        stopAudio();
-        if (previewTimerRef.current) {
-          clearInterval(previewTimerRef.current);
-          previewTimerRef.current = null;
-        }
-
-        const audio = new Audio(track.url);
-        const master = isMasterMuted ? 0 : masterVolume;
-        audio.volume = isMusicMuted ? 0 : Math.max(0, Math.min(1, musicVolume * master));
-        audioRef.current = audio;
-        
-        const playPromise = audio.play();
-        playPromiseRef.current = playPromise;
-        
-        playPromise.catch(err => {
-          if (err.name !== "AbortError") {
-            console.error("Playback error:", err);
-          }
-        });
-        
-        setPreviewProgress(0);
-        const startTime = Date.now();
-        
-        previewTimerRef.current = setInterval(() => {
-          const elapsed = (Date.now() - startTime) / 1000;
-          const progress = (elapsed / 15) * 100;
-          
-          if (elapsed >= 15) {
-            stopPreview();
-          } else {
-            setPreviewProgress(progress);
-          }
-        }, 100);
-      }
-    } else {
-      stopAudio();
-    }
-
-    return () => stopAudio();
-  }, [previewingTrackId, stopAudio]);
-
-  useEffect(() => {
-    if (audioRef.current) {
-      const master = isMasterMuted ? 0 : masterVolume;
-      audioRef.current.volume = isMusicMuted ? 0 : Math.max(0, Math.min(1, musicVolume * master));
-    }
-  }, [musicVolume, isMusicMuted, masterVolume, isMasterMuted]);
-
-  const handleTrackPreview = (trackId: string | null) => {
-    mixBgmRef.current?.pause();
-    videoRef.current?.pause();
-    setIsPlaying(false);
-    if (!trackId) {
-      stopPreview();
-      return;
-    }
-    if (previewingTrackId === trackId) stopPreview();
-    else setPreviewingTrackId(trackId);
+  const [musicPreviewLoading,setMusicPreviewLoading]=useState(false);
+  const stopPreview=useCallback(()=>musicAuditionRef.current?.stop(),[]);
+  useEffect(()=>()=>musicAuditionRef.current?.stop(),[]);
+  useEffect(()=>{if(previewingTrackId&&previewingTrackId!==selectedTrackId)stopPreview();},[selectedTrackId,previewingTrackId,stopPreview]);
+  const handleTrackPreview=(trackId:string|null)=>{
+    stopAllPreviewPlayback();stopSoundOverlays();
+    if(!trackId||previewingTrackId===trackId){stopPreview();return;}
+    const track=TRACKS.find(item=>item.id===trackId);if(!track)return;
+    if(!musicAuditionRef.current)musicAuditionRef.current=createMusicAudition({active:setPreviewingTrackId,progress:setPreviewProgress,loading:setMusicPreviewLoading,error:message=>toast.error('Music preview unavailable',{description:message})});
+    musicAuditionRef.current.play(track.id,track.url);
   };
 
   useEffect(() => {
@@ -2416,18 +2468,21 @@ export default function ClipEditor() {
   };
 
   const buildClipEditSpec = useCallback(() => {
-    const inMs = Math.max(0, Math.round(trimStart * 1000));
-    const outMs = Math.max(inMs + 1, Math.round(trimEnd * 1000));
+    const inMs = manualCompose?0:Math.max(0, Math.round(trimStart * 1000));
+    const outMs = manualCompose&&composeSources.length?Math.round(clipTransitionPlan(composeSources,composeTransitions.map(join=>({...join,preserveDuration:true}))).durationFrames*1000/30):Math.max(inMs + 1, Math.round(trimEnd * 1000));
     const vibrance = colorCorrection / 100;
     return {
       inMs,
       outMs,
-      aspect: "9:16",
+      aspect: clipAspect,
+      ...(manualCompose?{compose:{enabled:true as const,editor:'clip-studio-v3' as const,preset:'reel' as const,aspect:clipAspect,sources:composeSources,transitions:composeTransitions.map(join=>({...join,preserveDuration:true}))}}:{}),
+      fxPackId:searchParams.get('manual')==='1'?'none':undefined,
       creatorCategory: categoryLabel || undefined,
       niches: niches.length ? niches : undefined,
       title,
       description,
-      bgmTrackId: selectedTrackId || undefined,
+      // An explicit sentinel survives JSON transport and overwrites a previously saved track.
+      bgmTrackId: selectedTrackId || "none",
       // Persist mute buttons as silence so Final Render matches Studio preview
       // (commentary+Foley only when SRC/BGM are muted).
       voiceVolume: isClipMuted ? 0 : clipVolume,
@@ -2467,6 +2522,9 @@ export default function ClipEditor() {
       creatorContext: prompt ? sanitizeCreatorContext(prompt) || undefined : undefined,
       extras: {
         ...typographyExtras(canonicalTypographyRaw),
+        clipOverlays,
+        editorVideo:effectiveVideo,
+        editorVideoDraft:editorVideo,
         hashtags: hashtags.length ? hashtags : undefined,
         // Always send transitions (incl. []) so clearing them invalidates prior burn-in.
         transitions: appliedTransitions,
@@ -2480,6 +2538,8 @@ export default function ClipEditor() {
       },
     };
   }, [
+    clipAspect,
+    manualCompose,composeSources,composeTransitions,
     trimStart,
     trimEnd,
     categoryLabel,
@@ -2499,6 +2559,7 @@ export default function ClipEditor() {
     memeCaptionStyle,
     captionFontId,
     canonicalTypographyRaw,
+    effectiveVideo,editorVideo,searchParams,clipOverlays,
     captionTextColor,
     hooks,
     silenceEnabled,
@@ -2513,17 +2574,138 @@ export default function ClipEditor() {
 
   const saveClipEditToServer = useCallback(async () => {
     if (!id) return;
+    if(manualSavingRef.current)return;
+    if(unavailableSavedLayout)return;
     // Do not autosave during burn-in — that spammed clip-edit + cleared render hashes.
     if (isRenderingRef.current || renderPollLockRef.current) return;
     try {
-      await contentApi.saveClipEdit(id, buildClipEditSpec());
+      await saveEditorDraft(id, buildClipEditSpec());
     } catch (err) {
       console.warn("clip-edit autosave failed", err);
       toast.error("Autosave failed", {
         description: formatClipApiError(err, "Your last change may not be saved."),
       });
     }
-  }, [id, buildClipEditSpec]);
+  }, [id, buildClipEditSpec,unavailableSavedLayout]);
+
+  currentDraftSignatureRef.current=JSON.stringify(buildClipEditSpec());
+  const persistAudioDraft=async(contentId:string,draft:NonNullable<typeof pendingAudioEdlRef.current>)=>{
+    const receipt=draftReceiptRef.current;
+    const saved=await contentApi.patchSoundDesignEdl(contentId,{...draft,expectedDraftHash:receipt?.id===contentId?receipt.hash:undefined});
+    if(saved.clipDraftHash&&receipt?.id===contentId)draftReceiptRef.current={id:contentId,hash:saved.clipDraftHash};
+  };
+  const takeAudioDraftForSave=()=>{
+    if(!isClipStudioV3)return pendingAudioEdlRef.current;
+    if(pendingAudioEdlRef.current){
+      const current=pendingAudioEdlRef.current;
+      const proposedMs=previewTimelineDraft?Math.round(clipTransitionPlan(previewTimelineDraft.sources,previewTimelineDraft.transitions).durationFrames*1000/30/editorVideo.speed):current.durationMs;
+      if(proposedMs<current.durationMs)pendingAudioEdlRef.current={...current,audioEdl:fitAudioToSequence(current.audioEdl,proposedMs),durationMs:proposedMs};
+      return pendingAudioEdlRef.current;
+    }
+    const hadMusic=persistedSoundDesign?.audioEdl?.some(row=>Boolean(row&&typeof row==='object'&&'type' in row&&row.type==='music'));
+    if(!pendingAudioEdlRef.current&&!selectedTrackId&&!hadMusic)return null;
+    const durationMs=previewTimelineDraft?Math.round(clipTransitionPlan(previewTimelineDraft.sources,previewTimelineDraft.transitions).durationFrames*1000/30/editorVideo.speed):Math.max(1000,Math.round((trimEnd-trimStart)/editorVideo.speed*1000));
+    const items=fitAudioToSequence((effectiveSoundDesign?.audioEdl??[]) as TimelineEdlItem[],durationMs);
+    const draft={audioEdl:items.map(item=>({id:item.id,type:item.type,startMs:item.startMs,endMs:item.endMs,gainDb:item.gainDb,fadeInMs:item.fadeInMs,fadeOutMs:item.fadeOutMs,enabled:item.enabled,assetId:item.assetId,metadata:item.metadata})),durationMs};
+    pendingAudioEdlRef.current=draft;return draft;
+  };
+  const saveBeforeSoundDesign=async()=>{
+    if(pendingAudioEdlRef.current)throw new Error('Apply Changes before changing the Sound Design plan.');
+    if(timelinePendingRef.current)throw new Error('Apply your timeline edits before analyzing or planning audio.');
+    if(!id||manualSavingRef.current||isRenderingRef.current||unavailableSavedLayout)throw new Error('Wait for the current save or render to finish.');
+    manualSavingRef.current=true;
+    try{await saveEditorDraft(id,buildClipEditSpec());}finally{manualSavingRef.current=false;}
+  };
+  const saveCheckpoint=async(review=false)=>{
+    if(t3LayoutBusy||t3LayoutError){toast.message(t3LayoutError?"Resolve the text layout error before saving.":"Wait for the text layout to finish before saving.");return;}
+    if(timelinePendingRef.current&&timelineDraftRef.current){if(manualSavingRef.current)return;manualSavingRef.current=true;setSavingCheckpoint(true);try{await applyManualTimeline(timelineDraftRef.current,review?'polish':step);}catch(error){toast.error(error instanceof Error?error.message:'Could not save timeline');}finally{manualSavingRef.current=false;setSavingCheckpoint(false);}return;}
+    if(!id||manualSavingRef.current)return;
+    const submitted=JSON.stringify(buildClipEditSpec());
+    manualSavingRef.current=true;setSavingCheckpoint(true);
+    try {
+      const pendingAudio=takeAudioDraftForSave();
+      if(pendingAudio)await persistAudioDraft(id,pendingAudio);
+      const saved=await saveEditorDraft(id,buildClipEditSpec());
+      if(!saved.updatedAt)throw new Error('The saved draft has no revision receipt.');
+      if(pendingAudioEdlRef.current===pendingAudio)pendingAudioEdlRef.current=null;
+      const checkpoint=await contentApi.checkpointClipEdit(id,saved.updatedAt);
+      const revisions=checkpoint.clipEditSpec?.extras?.clipEditorRevisions;
+      if(Array.isArray(revisions))setClipCheckpoints(revisions as Array<{version:number;contentHash:string;createdAt:string}>);
+      if(review&&currentDraftSignatureRef.current===submitted)mergeSearchParams({step:'polish'});
+      setHasUnappliedChanges(currentDraftSignatureRef.current!==submitted);
+      setCheckpointSaved(currentDraftSignatureRef.current===submitted);toast.success(currentDraftSignatureRef.current===submitted?'Clip version saved':'Version saved. Newer edits remain unsaved.');
+    }catch(error){toast.error(error instanceof Error?error.message:'Could not save clip version');}
+    finally{manualSavingRef.current=false;setSavingCheckpoint(false);}
+  };
+  const applyManualTimeline=async(state:ManualTimeline,nextStep=step,createVersion=true)=>{
+    if(!id)return;
+    const submitted=currentDraftSignatureRef.current;
+    const plan=clipTransitionPlan(state.sources,state.transitions);
+    const draft={...buildClipEditSpec(),inMs:0,outMs:Math.round(plan.durationFrames*1000/30),fxPackId:'none',compose:{enabled:true as const,editor:'clip-studio-v3' as const,preset:'reel' as const,aspect:clipAspect,sources:state.sources,transitions:state.transitions}};
+    if(coachViralApplied)await contentApi.applyClipCoach(id,false);
+    const pendingAudio=takeAudioDraftForSave();
+    if(pendingAudio)await persistAudioDraft(id,pendingAudio);
+    const saved=await saveEditorDraft(id,draft);
+    if(!saved.updatedAt)throw new Error('The applied timeline has no revision receipt.');
+    if(pendingAudioEdlRef.current===pendingAudio)pendingAudioEdlRef.current=null;
+    if(createVersion){
+      const checkpoint=await contentApi.checkpointClipEdit(id,saved.updatedAt);
+      const revisions=checkpoint.clipEditSpec?.extras?.clipEditorRevisions;
+      if(Array.isArray(revisions))setClipCheckpoints(revisions as Array<{version:number;contentHash:string;createdAt:string}>);
+    }
+    const unchanged=currentDraftSignatureRef.current===submitted;
+    const signature=JSON.stringify({...draft,compose:{...draft.compose,transitions:state.transitions.map(join=>({...join,preserveDuration:true}))}});
+    // Acknowledge only the submitted timeline; keep buffers, playhead and panel state mounted.
+    if(unchanged)timelineSaveSyncRef.current={signature,checkpoint:createVersion};
+    setComposeSources(state.sources);setComposeTransitions(state.transitions);
+    setComposeEnabled(true);setManualCompose(true);setCoachViralApplied(false);
+    setTrimStart(0);setTrimEnd(plan.durationFrames/30);setFinalTrim({start:0,end:plan.durationFrames/30});
+    setAppliedTimeline(state);timelinePendingRef.current=false;setTimelinePendingEdits(false);timelineDraftRef.current=null;
+    setAppliedDraftSignature(signature);setHasUnappliedChanges(!unchanged);setCheckpointSaved(createVersion&&unchanged);
+    setIsDirty(true);clearRenderPreview();
+    if(unchanged&&(nextStep!==step||searchParams.get('manual')!=='1'))mergeSearchParams({step:nextStep,manual:'1'});
+    toast.success(unchanged?(createVersion?'Clip version saved':'Changes applied'):'Version saved. Newer edits remain unsaved.');
+  };
+  const applyEditorChanges=async()=>{
+    if(!id||manualSavingRef.current||editsLocked||t3LayoutBusy||t3LayoutError)return;
+    manualSavingRef.current=true;setSavingCheckpoint(true);
+    const submitted=currentDraftSignatureRef.current;
+    try{
+      const pendingAudio=takeAudioDraftForSave();
+      if(pendingAudio&&!timelinePendingRef.current)await persistAudioDraft(id,pendingAudio);
+      if(timelinePendingRef.current&&timelineDraftRef.current){await applyManualTimeline(timelineDraftRef.current,step,false);return;}
+      const saved=await saveEditorDraft(id,buildClipEditSpec());
+      if(!saved.updatedAt)throw new Error('The applied draft has no revision receipt.');
+      if(pendingAudioEdlRef.current===pendingAudio)pendingAudioEdlRef.current=null;
+      setAppliedDraftSignature(submitted);
+      setHasUnappliedChanges(currentDraftSignatureRef.current!==submitted);
+      toast.success(currentDraftSignatureRef.current===submitted?'Changes applied':'Changes applied. Newer edits remain unapplied.');
+    }catch(error){toast.error(error instanceof Error?error.message:'Could not apply changes');}
+    finally{manualSavingRef.current=false;setSavingCheckpoint(false);}
+  };
+  const appendProjectMedia=async(contentId:string,requestId:string)=>{
+    if(timelinePendingRef.current)throw new Error('Apply your timeline edits before appending footage.');
+    if(!id||manualSavingRef.current||editsLocked)throw new Error('Wait for the current save or render to finish.');
+    manualSavingRef.current=true;setAppendingMedia(true);
+    try{
+      const current=await contentApi.getUserContentById(id,{cacheBust:true});
+      const prior=current.clipEditSpec?.extras?.clipSourceOperations;
+      let saved=current;
+      if(!Array.isArray(prior)||!prior.some(operation=>operation&&typeof operation==='object'&&(operation as {id?:string}).id===requestId)){
+        const draft=JSON.parse(currentDraftSignatureRef.current) as Parameters<typeof contentApi.saveClipEdit>[1];
+        const receipt=await saveEditorDraft(id,draft);
+        if(!receipt.clipDraftHash)throw new Error('The current draft has no concurrency receipt. Reopen this project.');
+        saved=await contentApi.appendClipProjectSources(id,{requestId,expectedDraftHash:receipt.clipDraftHash,sourceContentIds:[contentId]});
+      }
+      const sequence=manualTimelineFromIR(saved.clipEditSpec?.extras?.timelineIR);
+      const labels=(saved.clipEditSpec as {compose?:{sources?:Array<{contentId:string;label?:string}>}}|undefined)?.compose?.sources??[];
+      setComposeSources(sequence.sources.map(source=>({...source,label:labels.find(row=>row.contentId===source.contentId)?.label})));setComposeTransitions(sequence.transitions.map(join=>({...join,preserveDuration:true})));
+      setComposeEnabled(true);setManualCompose(true);setSourceWaveforms(sourceWaveformsFromMedia(saved.clipEditSpec?.extras?.importedMedia));
+      setTrimStart(0);setTrimEnd(Number(saved.clipEditSpec?.outMs??0)/1000);setFinalTrim({start:0,end:Number(saved.clipEditSpec?.outMs??0)/1000});
+      if(saved.clipDraftHash)draftReceiptRef.current={id,hash:saved.clipDraftHash};
+      setIsDirty(true);setCheckpointSaved(false);toast.success('Footage added to the saved draft');
+    }catch(error){throw new Error(formatClipApiError(error));}finally{manualSavingRef.current=false;setAppendingMedia(false);}
+  };
 
   const polishNeedsBurnIn = useCallback(() => {
     return Boolean(
@@ -2548,6 +2730,7 @@ export default function ClipEditor() {
   ]);
 
   const beginRenderLayerProgress = useCallback(() => {
+    setRenderDispatchMessage(null);
     const layers = buildRenderLayers({
       soundDesign: persistedSoundDesign,
       soundDesignMixActive,
@@ -2632,6 +2815,7 @@ export default function ClipEditor() {
       force?: boolean;
     }) => {
       if (!id) throw new Error("No active clip ID found.");
+      if(timelinePendingRef.current||pendingAudioEdlRef.current)throw new Error('Apply Changes before rendering or exporting.');
       if (renderPollLockRef.current) {
         throw new Error("A render is already in progress. Wait for it to finish.");
       }
@@ -2640,10 +2824,12 @@ export default function ClipEditor() {
       let status = String(renderStatusRef.current || "").toLowerCase();
 
       const isPolishedComplete = (item: {
+        clipExportReady?:boolean;
         renderStatus?: string | null;
         hasPolishedRender?: boolean;
         clipEditSpec?: { extras?: Record<string, unknown> | null } | null;
       }) => {
+        if(isClipStudioV3)return item.clipExportReady===true;
         const st = String(item.renderStatus || "").toLowerCase();
         const extras = item.clipEditSpec?.extras || {};
         const quality = String(extras.renderQuality || "");
@@ -2670,7 +2856,7 @@ export default function ClipEditor() {
         toast.dismiss(toastId);
         const started = Date.now();
         while (Date.now() - started < maxMs) {
-          await new Promise((r) => setTimeout(r, 3000));
+          await new Promise((r) => setTimeout(r, Date.now()-started<30_000?3000:Date.now()-started<90_000?5000:10000));
           const polled = await contentApi.getOwnedContentById(id, {
             suppressErrorLog: true,
             cacheBust: true,
@@ -2679,6 +2865,7 @@ export default function ClipEditor() {
           if (next) {
             status = next;
             setRenderStatus(polled.renderStatus || next);
+            setAnalysisRenderVerified(polled.clipExportReady===true,polled.id);
           }
           if (status === "completed" || status === "failed") break;
         }
@@ -2686,7 +2873,7 @@ export default function ClipEditor() {
 
       const enqueueRender = async (forceNew: boolean, previousJobId?: string | null) => {
         const spec = buildClipEditSpec();
-        await contentApi.saveClipEdit(id, spec);
+        await saveEditorDraft(id, spec);
         const queued = await contentApi.renderClip(id, {
           clipEditSpec: spec,
           ...(forceNew ? { force: true } : {}),
@@ -2714,12 +2901,14 @@ export default function ClipEditor() {
       };
 
       try {
+        if(isClipStudioV3)await saveEditorDraft(id,buildClipEditSpec());
         const latest = await contentApi.getOwnedContentById(id, {
           suppressErrorLog: true,
           cacheBust: true,
         });
         status = String(latest.renderStatus || status).toLowerCase();
         setRenderStatus(latest.renderStatus || status);
+        setAnalysisRenderVerified(latest.clipExportReady===true,latest.id);
         const previousJobId =
           typeof latest.renderJobId === "string" ? latest.renderJobId : null;
 
@@ -2738,7 +2927,7 @@ export default function ClipEditor() {
         const staleInFlight =
           (status === "queued" || status === "processing") &&
           renderAgeMs(latest) >= 90_000;
-        const mustForce = Boolean(opts?.force || staleFallback || staleInFlight);
+        const mustForce = !isClipStudioV3&&Boolean(opts?.force || staleFallback || staleInFlight);
         const hasSoundDesignMix = (() => {
           const sd = latest.clipEditSpec?.extras?.soundDesign;
           if (!sd || typeof sd !== "object") return soundDesignMixActive;
@@ -2760,7 +2949,7 @@ export default function ClipEditor() {
           await pollUntilDone(180_000);
           if (status !== "completed" && status !== "failed") {
             throw new Error(
-              "Render timed out while still processing. Tap Save & Render to restart.",
+              "Render is still processing. This request is retained; check Final Preview again to resume waiting.",
             );
           }
         } else if (
@@ -2773,7 +2962,7 @@ export default function ClipEditor() {
           status = "completed";
         } else {
           await enqueueRender(
-            mustForce || soundDesignNeedsBurn,
+            !isClipStudioV3&&(mustForce || soundDesignNeedsBurn),
             previousJobId,
           );
           if (status !== "completed") {
@@ -2787,6 +2976,7 @@ export default function ClipEditor() {
         });
         status = String(verified.renderStatus || status).toLowerCase();
         setRenderStatus(verified.renderStatus || status);
+        setAnalysisRenderVerified(verified.clipExportReady===true,verified.id);
         if (!isPolishedComplete(verified)) {
           clearRenderPreview();
           const quality = String(verified.clipEditSpec?.extras?.renderQuality || "");
@@ -2797,7 +2987,7 @@ export default function ClipEditor() {
           }
           if (status === "queued" || status === "processing") {
             throw new Error(
-              "Render timed out while still processing. Tap Save & Render to restart.",
+              "Render is still processing. This request is retained; check Final Preview again to resume waiting.",
             );
           }
           throw new Error(
@@ -2835,7 +3025,7 @@ export default function ClipEditor() {
 
       return status;
     },
-    [id, buildClipEditSpec, title, clearRenderPreview, soundDesignMixActive],
+    [id, buildClipEditSpec, title, clearRenderPreview, soundDesignMixActive,isClipStudioV3,saveEditorDraft],
   );
 
   const handlePublishContent = async () => {
@@ -3072,7 +3262,7 @@ export default function ClipEditor() {
       // say queued/processing — reuse/poll would hang on the same dead job again.
       await ensurePolishedRender({
         toastId: "save-render",
-        force: true,
+        force: !isClipStudioV3,
       });
       setRenderStatus("completed");
       finishRenderLayerProgress(true);
@@ -3082,15 +3272,23 @@ export default function ClipEditor() {
       });
       triggerHaptic("success");
     } catch (err: any) {
-      console.error(err);
       clearRenderPreview();
-      setRenderStatus("failed");
-      finishRenderLayerProgress(false);
-      toast.error("Save & Render failed", {
-        description: formatClipApiError(err, "Could not burn in this clip."),
-        id: "save-render",
-      });
-      triggerHaptic("error");
+      let observed=String(renderStatusRef.current||'').toLowerCase();
+      if(isClipStudioV3){
+        try{const saved=await contentApi.getOwnedContentById(id,{cacheBust:true,suppressErrorLog:true});observed=String(saved.renderStatus||observed).toLowerCase();setRenderStatus(observed);}
+        catch{/* A failed status check does not establish a failed worker. */}
+      }
+      const dispatchFailure=renderDispatchFailureMessage(err);
+      if(isClipStudioV3&&dispatchFailure&&observed==='queued'){
+        setRenderDispatchMessage(dispatchFailure);setRenderLayerPhase('blocked');toast.dismiss('save-render');
+      }else if(isClipStudioV3&&(observed==='queued'||observed==='processing')){
+        setRenderLayerPhase('waiting');toast.dismiss('save-render');
+      }else{
+        if(!isClipStudioV3)setRenderStatus('failed');
+        finishRenderLayerProgress(false);
+        toast.error('Render could not finish',{description:formatClipApiError(err,'Your saved edits are retained.'),id:'save-render'});
+        triggerHaptic('error');
+      }
     } finally {
       setIsRendering(false);
     }
@@ -3098,6 +3296,7 @@ export default function ClipEditor() {
 
   /** Download the completed render only — no re-render (use Save & Render first). */
   const handleRenderDownload = async () => {
+    if(isClipStudioV3&&timelinePendingRef.current){toast.message('Apply your timeline edits before exporting.');return;}
     if (!id) {
       toast.error("No active clip ID found.");
       return;
@@ -3113,6 +3312,12 @@ export default function ClipEditor() {
     triggerHaptic("medium");
     try {
       toast.loading("Preparing download…", { id: "render-clip" });
+      if(isClipStudioV3){
+        await saveEditorDraft(id,buildClipEditSpec());
+        await exportSavedClip(id);
+        toast.success('Download started',{id:'render-clip'});
+        return;
+      }
       const mediaUrl = buildGatewayProxyUrl(
         `/content/${id}/media?variant=render&_=${Date.now()}`,
       );
@@ -3141,9 +3346,8 @@ export default function ClipEditor() {
     }
   };
 
-  // Auto-save logic (per content id — never reuse another clip's draft)
+  // Editor dirty-tracking lifecycle; hydration is owned by the media-load effect.
   useEffect(() => {
-    specHydratedRef.current = false;
     isLoaded.current = false;
     suppressDirtyRef.current = true;
     clearRenderPreview();
@@ -3171,38 +3375,33 @@ export default function ClipEditor() {
     safeLocalStorage.setItem(`nexaclip_editor_autosave:${id}`, safeStringify(data));
   }, [id, trimStart, trimEnd, selectedTrackId, topText, bottomText, topOverlay, bottomOverlay, memeCaptionStyle, captionFontId, canonicalTypographyRaw]);
 
-  // Periodic autosave every 30 seconds (local + server blueprint)
+  // Legacy autosave only. V3 persists through explicit Apply/Save actions.
   useEffect(() => {
+    if(isClipStudioV3)return;
     const interval = setInterval(() => {
       saveToLocalStorage();
       void saveClipEditToServer();
-    }, 30000);
+    }, 300000);
     return () => clearInterval(interval);
-  }, [saveToLocalStorage, saveClipEditToServer]);
+  }, [saveToLocalStorage, saveClipEditToServer,isClipStudioV3]);
 
-  // Autosave when significant changes occur
+  // Legacy local recovery stays automatic; V3 edits remain explicitly unapplied.
   useEffect(() => {
-    saveToLocalStorage();
-  }, [trimStart, trimEnd, selectedTrackId, saveToLocalStorage]);
+    if(!isClipStudioV3)saveToLocalStorage();
+  }, [trimStart, trimEnd, selectedTrackId, saveToLocalStorage,isClipStudioV3]);
 
-  // Debounced server clip-edit persist after trim / caption changes.
-  // Omit live volume sliders — SRC sync was firing clip-edit on every drag.
-  useEffect(() => {
-    if (!isLoaded.current || !id || !specHydratedRef.current) return;
-    if (isRenderingRef.current || renderPollLockRef.current) return;
-    const timer = setTimeout(() => {
-      void saveClipEditToServer();
-    }, 1200);
-    return () => clearTimeout(timer);
-  }, [trimStart, trimEnd, selectedTrackId, topText, bottomText, topOverlay, bottomOverlay, memeCaptionStyle, captionFontId, captionTextColor, title, description, prompt, hooks, silenceEnabled, hashtags, isNoiseReduced, colorCorrection, appliedTransitions, id, saveClipEditToServer]);
-
+  const t3LayerSignature=JSON.stringify(t3Composition.layers);
   // Track real user edits only — ignore hydration / post-render state sync.
   useEffect(() => {
     if (!isLoaded.current || !specHydratedRef.current || suppressDirtyRef.current) return;
+    const receipt=timelineSaveSyncRef.current;
+    timelineSaveSyncRef.current=null;
     setIsDirty(true);
+    if(receipt&&receipt.signature===currentDraftSignatureRef.current){setCheckpointSaved(receipt.checkpoint);setHasUnappliedChanges(false);}
+    else {setCheckpointSaved(false);setHasUnappliedChanges(true);}
     // New edits invalidate the final-render preview — back to live CSS/mix preview.
     clearRenderPreview();
-  }, [trimStart, trimEnd, selectedTrackId, topText, bottomText, topOverlay, bottomOverlay, memeCaptionStyle, captionFontId, captionTextColor, title, description, prompt, hooks, silenceEnabled, hashtags, colorCorrection, isNoiseReduced, clipVolume, musicVolume, masterVolume, appliedTransitions, cropMode, coachViralApplied, coachTextCuts, coachStitchJoins, clearRenderPreview]);
+  }, [trimStart, trimEnd, selectedTrackId, topText, bottomText, topOverlay, bottomOverlay, memeCaptionStyle, captionFontId, captionTextColor, title, description, prompt, hooks, silenceEnabled, hashtags, colorCorrection, isNoiseReduced, clipVolume, musicVolume, masterVolume, appliedTransitions, editorVideo, clipOverlays, cropMode, coachViralApplied, coachTextCuts, coachStitchJoins, canonicalTypographyRaw, t3LayerSignature, clipAspect, isClipMuted, isMusicMuted, isMasterMuted, persistedSoundDesign, clearRenderPreview]);
 
   // Resume a *fresh* in-flight render after refresh. Stale queued/processing jobs
   // must NOT auto force-restart here — that toasted timeout on every polish open.
@@ -3219,6 +3418,7 @@ export default function ClipEditor() {
         if (cancelled) return;
         let status = String(latest.renderStatus || "").toLowerCase();
         setRenderStatus(latest.renderStatus || status);
+        setAnalysisRenderVerified(latest.clipExportReady===true,latest.id);
         if (status !== "queued" && status !== "processing") {
           if (status === "completed") setIsDirty(false);
           return;
@@ -3254,6 +3454,9 @@ export default function ClipEditor() {
           : Number.POSITIVE_INFINITY;
 
         // Zombie job from a prior session — leave it for Save & Render (force).
+        if (ageMs >= 90_000 && isClipStudioV3) {
+          beginRenderLayerProgress();setRenderLayerPhase('waiting');return;
+        }
         if (ageMs >= 90_000) {
           setRenderStatus("failed");
           toast.message("Previous render didn't finish", {
@@ -3270,7 +3473,7 @@ export default function ClipEditor() {
 
         const started = Date.now();
         while (!cancelled && Date.now() - started < 90_000) {
-          await new Promise((r) => setTimeout(r, 2000));
+          await new Promise((r) => setTimeout(r, Date.now()-started<30_000?5000:10000));
           const polled = await contentApi.getOwnedContentById(id, {
             suppressErrorLog: true,
             cacheBust: true,
@@ -3278,7 +3481,7 @@ export default function ClipEditor() {
           const next = String(polled.renderStatus || "").toLowerCase();
           if (next) {
             status = next;
-            if (!cancelled) setRenderStatus(polled.renderStatus || next);
+            if (!cancelled) {setRenderStatus(polled.renderStatus || next);setAnalysisRenderVerified(polled.clipExportReady===true,polled.id);}
           }
           if (status === "completed" || status === "failed") break;
         }
@@ -3295,6 +3498,7 @@ export default function ClipEditor() {
           });
         } else {
           // Still in flight after 90s — don't auto-force (worker may be slow or dead).
+          if(isClipStudioV3){setRenderLayerPhase('waiting');toast.dismiss('save-render');return;}
           setRenderStatus("failed");
           finishRenderLayerProgress(false);
           toast.message("Render is taking longer than expected", {
@@ -3304,6 +3508,7 @@ export default function ClipEditor() {
         }
       } catch {
         if (!cancelled) {
+          if(isClipStudioV3){setRenderLayerPhase('waiting');toast.dismiss('save-render');return;}
           finishRenderLayerProgress(false);
           toast.message("Couldn't check render status", {
             id: "save-render",
@@ -3436,18 +3641,8 @@ export default function ClipEditor() {
     generateTransitionSuggestions,
   ]);
 
-  useEffect(() => {
-    if (step !== "polish" || activePolishTab !== "enhance" || coachViralApplied) return;
-    if (transitionSuggestions.length > 0 || isGeneratingTransitions) return;
-    void generateTransitionSuggestions({ silent: true });
-  }, [
-    activePolishTab,
-    step,
-    coachViralApplied,
-    transitionSuggestions.length,
-    isGeneratingTransitions,
-    generateTransitionSuggestions,
-  ]);
+  // The guarded Polish-entry effect above owns automatic requests.
+  // Enhance must not retry failed/empty suggestions on every busy-state change.
 
   useEffect(() => {
     const el = scrollContainerRef.current;
@@ -3476,7 +3671,7 @@ export default function ClipEditor() {
       const container = scrollContainerRef.current;
       const scrollWidth = container.scrollWidth;
       const playheadX = (currentTime / DURATION) * scrollWidth;
-      
+
       container.scrollTo({
         left: playheadX - container.clientWidth / 2,
         behavior: zoomLevel > 1 ? "auto" : "smooth"
@@ -3495,10 +3690,10 @@ export default function ClipEditor() {
       const container = scrollContainerRef.current;
       const scrollWidth = container.scrollWidth;
       const playheadX = (currentTime / DURATION) * scrollWidth;
-      
+
       const scrollLeft = container.scrollLeft;
       const viewWidth = container.clientWidth;
-      
+
       if (playheadX < scrollLeft + viewWidth * 0.2 || playheadX > scrollLeft + viewWidth * 0.8) {
         container.scrollTo({
           left: playheadX - viewWidth / 2,
@@ -3573,12 +3768,12 @@ export default function ClipEditor() {
     [coachTextCuts, coachStitchJoins, joinToFlash, showTransitionFlash],
   );
 
-  const applyTransitionPreview = (s: { time: number; type: string; caption?: string; sfx?: string }) => {
+  const applyTransitionPreview = (s: { time: number; type: string; caption?: string; sfx?: string; durationMs?:number },persist=true) => {
     const abs = Math.min(
       enhanceClipWindow.end - 0.05,
-      enhanceClipWindow.start + Math.max(0, s.time),
+      enhanceClipWindow.start + Math.max(0, s.time)*(persist?1:editorVideo.speed),
     );
-    setAppliedTransitions((prev) => {
+    if(persist)setAppliedTransitions((prev) => {
       const next = prev.filter((p) => !(Math.abs(p.time - s.time) < 0.05 && p.type === s.type));
       return [...next, s];
     });
@@ -3587,7 +3782,7 @@ export default function ClipEditor() {
     const runFlash = () => {
       if (flashed) return;
       flashed = true;
-      showTransitionFlash(s, 1200);
+      showTransitionFlash(s, s.durationMs??1200);
       if (el?.paused) {
         void el.play().then(() => setIsPlaying(true)).catch(() => {});
         const bgm = mixBgmRef.current;
@@ -3627,31 +3822,142 @@ export default function ClipEditor() {
       {
         description: t("clip_editor.polish.enhance.transition_preview_note", {
           defaultValue:
-            "Flash on the 9:16 player now. Cut SFX/transitions burn into the MP4 on Render.",
+            "This marker shows the edit point. Final Preview renders the actual transition and sound.",
         }),
       },
     );
   };
 
-  return (
-    <div className="space-y-2">
-      <audio ref={mixBgmRef} preload="none" hidden />
-      {step === "polish" ? (
-        <MixGraphTap
-          videoRef={videoRef}
-          bgmRef={mixBgmRef}
-          tap
-          videoKey={videoSrc}
-          bgmKey={selectedTrackId}
-          wake={isPlaying}
-          noiseReduced={isNoiseReduced && !enhanceShowOriginal}
-        />
-      ) : null}
-      <SEO 
-        title="Advanced AI Video Clip Studio"
-        description="AI Coach cuts, sound design, captions, and polish for short-form clips — then publish."
-      />
-      <StudioPlanBanner
+  const editorHistory=useEditorHistory({trimStart,trimEnd,editorVideo,clipOverlays,clipAspect,topText,bottomText,captionFontId,captionTextColor,memeCaptionStyle,topOverlay,bottomOverlay,canonicalTypographyRaw,t3Layers:t3Composition.layers,t3SafeInset:t3Composition.safeInset,hooks,clipVolume,musicVolume,masterVolume,isClipMuted,isMusicMuted,title,description,selectedTrackId,cropMode},snapshot=>{
+    setTrimStart(snapshot.trimStart);setTrimEnd(snapshot.trimEnd);setEditorVideo(snapshot.editorVideo);setClipOverlays(snapshot.clipOverlays);setClipAspect(snapshot.clipAspect);
+    setTopText(snapshot.topText);setBottomText(snapshot.bottomText);setCaptionFontId(snapshot.captionFontId);setCaptionTextColor(snapshot.captionTextColor);setMemeCaptionStyle(snapshot.memeCaptionStyle);
+    setTopOverlay(snapshot.topOverlay);setBottomOverlay(snapshot.bottomOverlay);setCanonicalTypographyRaw(snapshot.canonicalTypographyRaw);setHooks(snapshot.hooks);
+    t3RebuildSeq.current+=1;setT3Composition(previous=>({...previous,layers:snapshot.t3Layers,safeInset:snapshot.t3SafeInset,activeLayerId:snapshot.t3Layers.some(layer=>layer.id===previous.activeLayerId)?previous.activeLayerId:snapshot.t3Layers[0]?.id??""}));
+    setClipVolume(snapshot.clipVolume);setMusicVolume(snapshot.musicVolume);setMasterVolume(snapshot.masterVolume);setIsClipMuted(snapshot.isClipMuted);setIsMusicMuted(snapshot.isMusicMuted);
+    setTitle(snapshot.title);setDescription(snapshot.description);setSelectedTrackId(snapshot.selectedTrackId);setCropMode(snapshot.cropMode);setCheckpointSaved(false);
+  },isClipStudioV3&&!videoLoading&&specHydratedRef.current,!t3LayoutBusy);
+
+  const previewTimelineSource=async(source:ManualClip,timeMs:number)=>{
+    if(!id)return;
+    setPreferFinalPreview(false);setPreviewOriginal(true);
+    if(source.contentId===id){if(masterVideoSrcRef.current){setVideoSrc(masterVideoSrcRef.current);setOriginalVideoSrc(masterVideoSrcRef.current);setPreviewSourceId(id);}seekVideo(timeMs/1000);return;}
+    if(sourcePreviewRef.current?.id===source.contentId){setOriginalVideoSrc(sourcePreviewRef.current.url);seekVideo(timeMs/1000);return;}
+    if(!importedPreviewRef.current){toast.message('Render Final Preview to review this legacy source sequence.');return;}
+    const sequence=(sourcePreviewRef.current?.sequence??0)+1;
+    const previous=sourcePreviewRef.current;
+    sourcePreviewAbortRef.current?.abort();
+    const controller=new AbortController();sourcePreviewAbortRef.current=controller;
+    sourcePreviewRef.current={sequence,id:'',url:previous?.url??''};
+    try{
+      const response=await fetch(buildGatewayProxyUrl(`/content/${id}/media?variant=source&source=${encodeURIComponent(source.contentId)}`),{cache:'no-store',signal:controller.signal});
+      if(!response.ok)throw new Error('The imported source preview could not load.');
+      const blob=await response.blob();if(controller.signal.aborted||sourcePreviewRef.current?.sequence!==sequence)return;
+      const url=URL.createObjectURL(blob);if(previous?.url)URL.revokeObjectURL(previous.url);
+      sourcePreviewRef.current={sequence,id:source.contentId,url};
+      videoRef.current?.pause();setIsPlaying(false);
+      videoRef.current?.addEventListener('loadedmetadata',()=>seekVideo(timeMs/1000),{once:true,signal:controller.signal});
+      setVideoSrc(url);setOriginalVideoSrc(url);setPreviewSourceId(source.contentId);
+    }catch(error){if(!controller.signal.aborted)toast.error(error instanceof Error?error.message:'Source preview could not load.');}
+  };
+  const requestPreviewFullscreen=async()=>{
+    const stage=step==='trim'?trimPreviewRef.current:polishPreviewRef.current;
+    const target=isClipStudioV3?(stage?.closest<HTMLElement>('[data-clip-player]')??stage):stage;
+    if(!target)return;
+    try{if(document.fullscreenElement)await document.exitFullscreen();else await target.requestFullscreen();}
+    catch{toast.error('Fullscreen is unavailable in this browser.');}
+  };
+  const previewGuides=isClipStudioV3&&showSafeAreas&&!previewReadOnly?<div aria-hidden="true" className="pointer-events-none absolute inset-[5%] z-30 border border-dashed border-white/60"><span className="absolute left-1 top-1 rounded bg-black/60 px-1 text-[10px] text-white">Safe area · preview only</span></div>:null;
+  const analysisBlocked=analysisPrerequisite(composeEnabled,Boolean(analysisRenderReceipt&&analysisRenderReceipt.id===id&&analysisRenderReceipt.ready),hasUnappliedChanges||timelinePendingEdits||Boolean(pendingAudioEdlRef.current),isRendering);
+  const prepareAnalysisPreview=()=>{if(analysisBlocked==='apply'){void saveCheckpoint();return;}if(step==='polish')void handleSaveAndRender();else{stopAllPreviewPlayback();stopSoundOverlays();mergeSearchParams({step:'polish'});}};
+  const sequenceSoundDesignPanel=(composeEnabled&&id?<SoundDesignPanel
+                  onAutomaticTransitions={isClipStudioV3&&composeSources.length>1?()=>{stopAllPreviewPlayback();stopSoundOverlays();setAutomaticAssistanceRequest(crypto.randomUUID());}:undefined}
+                  analysisBlocked={analysisBlocked} onPrepareAnalysis={prepareAnalysisPreview} prepareAnalysisLabel={step==='polish'?'Render preview':'Go to Polish'}
+                  onDraftChange={isClipStudioV3?stageAudioDraft:undefined}
+                  originalAudioPreview={videoSrc?{url:videoSrc,startSec:trimStart}:undefined}
+                  musicPreviewUrl={TRACKS.find(track=>track.id===selectedTrackId)?.url}
+                  onBeforeAudition={()=>{stopAllPreviewPlayback();stopSoundOverlays();}}
+                  previewMuted={isClipStudioV3&&isPreviewMuted}
+                  beforeAction={isClipStudioV3?saveBeforeSoundDesign:undefined}
+                  onBusyChange={isClipStudioV3?setSoundDesignBusy:undefined}
+                  contentId={id}
+                  durationSec={Math.max(0.033, (trimEnd - trimStart)/editorVideo.speed)}
+                  creatorContext={prompt}
+                  storyEngine
+                  disabled={editsLocked}
+                  reviewHostEl={soundReviewHost}
+                  initialSoundDesign={effectiveSoundDesign}
+                  libraryMusic={isClipStudioV3?libraryMusicProjection.music:undefined}
+                  onApplied={(snapshot) => {
+                    setSoundDesignMixActive(true);
+                    if (snapshot) setPersistedSoundDesign(snapshot);
+                  }}
+                  onOriginalLevelChange={(linear, muted) => {
+                    if (editsLocked) return;
+                    syncingFromSrcRef.current = true;
+                    setClipVolume(linear);
+                    setIsClipMuted(Boolean(muted) || linear < 0.0001);
+                    queueMicrotask(() => {
+                      syncingFromSrcRef.current = false;
+                    });
+                  }}
+                  onMusicMuteChange={(muted) => {
+                    if (editsLocked) return;
+                    setIsMusicMuted(Boolean(muted));
+
+                  }}
+                  onRegisterOriginalSync={(api) => {
+                    soundOriginalSyncRef.current = api;
+                  }}
+                  onRegisterMusicSync={(api) => {
+                    soundMusicSyncRef.current = api;
+                  }}
+                />:null);
+  const sourceAudioWaveforms=useSourceWaveforms(id,(composeEnabled&&composeSources.length?composeSources.map(source=>source.contentId):id?[id]:[]),sourceWaveforms,isClipStudioV3&&!videoLoading&&hydratedProjectId===id);
+  const timelineMusic=effectiveSoundDesign?.audioEdl?.find(item=>item&&typeof item==='object'&&(item as {type?:string}).type==='music') as {id?:string;assetId?:string;startMs?:number;endMs?:number}|undefined;
+  const beatMusicPath=musicBeatRequestPath(id,selectedTrackId,timelineMusic);
+  const sequenceTimeline=(id&&!videoLoading?<ManualTimelinePanel onPlayPreview={()=>void togglePlayback()} key={id} appliedTimeline={appliedTimeline} automaticAssistanceRequest={automaticAssistanceRequest} requestedTransition={requestedTransition} sources={composeEnabled&&composeSources.length?composeSources:[{contentId:id,label:title,order:0,inMs:Math.round(trimStart*1000),outMs:Math.round(trimEnd*1000)}]} transitions={composeTransitions} overlays={t3Composition.layers} graphics={clipOverlays} audioEdl={effectiveSoundDesign?.audioEdl}
+    onLayerSelect={(kind,layerId)=>{stopAllPreviewPlayback();if(kind==='text')onT3SelectLayer(layerId);}}
+    onLayerTiming={(kind,layerId,startMs,endMs)=>{if(kind==='text'){const next={...t3Composition,activeLayerId:layerId,layers:t3Composition.layers.map(layer=>layer.id===layerId?{...layer,startMs,endMs}:layer)};onT3CompositionChange(next);}else setClipOverlays(previous=>previous.map(layer=>layer.id===layerId?{...layer,startMs,endMs}:layer));}}
+    onDraftChange={stageTimelinePreview}
+    onEditAudio={()=>{if(soundReviewHost?.childElementCount)soundReviewHost.scrollIntoView({block:'start',behavior:'smooth'});else toast.message('Choose a Sound Library track or add a Sound Design treatment to edit audio here.');}}
+ musicTiming={timelineMusic?{startMs:timelineMusic.startMs??0,endMs:timelineMusic.endMs}:undefined} musicUrl={beatMusicPath?buildGatewayProxyUrl(beatMusicPath):undefined} mediaProjectId={importedPreviewRef.current?id:undefined} playbackSpeed={editorVideo.speed} audioLabel={selectedTrackId?`Music · ${selectedTrackId}`:undefined} waveforms={sourceAudioWaveforms.waveforms} waveformStatus={sourceAudioWaveforms.status} onRetryWaveform={sourceAudioWaveforms.retry} timelineTimeMs={showingFinalRender?currentTime*1000:sequencePreview.active?currentTime*1000/editorVideo.speed:undefined} sourceTimeMs={currentTime*1000} previewSourceId={previewSourceId??(composeEnabled?composeSources[0]?.contentId:id)} disabled={editsLocked||t3LayoutBusy||savingCheckpoint} onSave={applyManualTimeline} onDirtyChange={setTimelinePendingEdits} onSeek={(source,timeMs,timelineMs)=>{stopAllPreviewPlayback();stopSoundOverlays();if(manualCompose&&importedPreviewRef.current&&previewSequenceSources.length>1&&!showingFinalRender){setPreviewOriginal(false);setPreferFinalPreview(false);sequencePreview.seek(timelineMs!==undefined?timelineMs*editorVideo.speed:timelineSourceSeekMs(clipTransitionPlan(previewSequenceSources,previewSequenceJoins),source,timeMs));return;}if(showingFinalRender&&videoRef.current){const plan=clipTransitionPlan(composeEnabled&&composeSources.length?composeSources:[source],composeTransitions);const seconds=timelineSourceSeekMs(plan,source,timeMs,editorVideo.speed)/1000;videoRef.current.currentTime=seconds;setCurrentTime(seconds);}else void previewTimelineSource(source,timeMs);}}/>:null);
+
+  const leftPanelRef=useRef<HTMLElement|null>(null);
+  useEffect(()=>{
+    if(!isClipStudioV3)return;
+    let frame=0;
+    const measure=()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>{const panel=leftPanelRef.current;if(panel)panel.style.setProperty('--clip-left-height',`${Math.max(240,window.innerHeight-Math.max(12,panel.getBoundingClientRect().top)-12)}px`);});};
+    measure();window.addEventListener('resize',measure);window.addEventListener('scroll',measure,true);
+    return ()=>{cancelAnimationFrame(frame);window.removeEventListener('resize',measure);window.removeEventListener('scroll',measure,true);};
+  },[isClipStudioV3,id,composeEnabled,manualCompose,videoLoading]);
+  const previewTime=sequencePreview.active?currentTime/editorVideo.speed:previewOriginal?currentTime:showingFinalRender?currentTime:step==='trim'?currentTime:Math.max(0,(currentTime-trimStart)/editorVideo.speed);
+  const previewLength=sequencePreview.active?sequencePreview.control.duration()/1000/editorVideo.speed:previewOriginal?DURATION:showingFinalRender?(renderPreviewDuration||0):step==='trim'?DURATION:(trimEnd-trimStart)/editorVideo.speed;
+  const seekPreview=(seconds:number)=>{if(sequencePreview.active){sequencePreview.control.seek(seconds*1000*editorVideo.speed);return;}if(previewReadOnly){if(videoRef.current)videoRef.current.currentTime=seconds;setCurrentTime(seconds);}else seekVideo(step==='trim'?seconds:trimStart+seconds*editorVideo.speed);};
+  const previewTransport=<ClipPreviewTransport rendered={showingFinalRender} canPreviewRendered={Boolean(renderReady)} previewMode={previewOriginal?'original':showingFinalRender?'rendered':'edit'} onCompareMode={mode=>{stopAllPreviewPlayback();stopSoundOverlays();setPreviewOriginal(mode==='original');setPreferFinalPreview(mode==='rendered');if(mode==='rendered'&&!renderPreviewSrc)void loadRenderPreview().catch(()=>toast.error('Rendered preview could not load.'));}} safeAreas={showSafeAreas} onSafeAreas={()=>setShowSafeAreas(value=>!value)} details={`Format: ${previewOriginal?mediaAspectLabel(undefined,displayPreviewRatio):clipAspect}. Resolution: ${displayPreviewGeometry.width} x ${displayPreviewGeometry.height}. Frame rate: 30 frames per second. Duration: ${previewLength.toFixed(2)} seconds.`} playing={isPlaying} muted={isPreviewMuted} time={previewTime} duration={previewLength} disabled={!(showingFinalRender?renderPreviewSrc:videoSrc)} onToggle={()=>void togglePlayback()} onStop={()=>{stopAllPreviewPlayback();stopSoundOverlays();seekPreview(0);}} onRestart={()=>seekPreview(0)} onMute={()=>setIsPreviewMuted(value=>!value)} onFullscreen={()=>void requestPreviewFullscreen()} onSeek={seekPreview} seekReady={()=>!sequencePreview.active?!videoRef.current?.seeking:!sequencePreview.control.loading()&&!videoRef.current?.seeking} onScrubStart={()=>{stopAllPreviewPlayback();stopSoundOverlays();}} onScrubEnd={resume=>{if(resume)void togglePlayback();}}/>;
+  const hasPendingEditorChanges=hasUnappliedChanges||timelinePendingEdits||Boolean(pendingAudioEdlRef.current);
+  const applyChangesBlockReason=savingCheckpoint?'Applying changes...':t3LayoutBusy?'Preparing text layout...':t3LayoutError?'Resolve the text layout error first.':isRendering?'Wait for rendering to finish.':appendingMedia?'Wait for media import to finish.':unavailableSavedLayout?'Text editing is unavailable for this saved layout.':soundDesignBusy?'Wait for the audio operation to finish.':videoLoading||hydratedProjectId!==id?'Loading project...':null;
+  const savedVersionMenu=(<>{clipCheckpoints.length>0&&<select aria-label="Restore saved clip version" className="clip-saved-versions h-7 w-full min-w-0 rounded-md border border-white/10 bg-white/[.025] px-2 text-xs font-normal text-muted-foreground [&>option]:bg-background [&>option]:text-muted-foreground" value="" disabled={savingCheckpoint||editsLocked} onChange={async event=>{const version=Number(event.target.value);if(!id||!version)return;try{await contentApi.restoreClipCheckpoint(id,version);window.location.reload();}catch(error){toast.error(error instanceof Error?error.message:'Could not restore version');}}}><option value="">Saved versions · {clipCheckpoints.length}</option>{[...clipCheckpoints].reverse().map(version=><option key={version.version} value={version.version}>Restore v{version.version} · {new Date(version.createdAt).toLocaleDateString()}</option>)}</select>}</>);
+  const highlightVersionSave=hasPendingEditorChanges;
+  const highlightRender=!hasPendingEditorChanges&&!renderReady;
+  const polishVersionControls=(<div className="clip-version-controls grid min-w-0 gap-2"><EditorTooltip content="Save this version"><Button type="button" variant={highlightVersionSave?"brand-gradient":"outline"} className={cn("gap-1 px-2 text-xs",highlightVersionSave&&"shadow-sm shadow-primary/20")} disabled={savingCheckpoint||t3LayoutBusy||Boolean(t3LayoutError)||editsLocked||videoLoading||!specHydratedRef.current||(checkpointSaved&&!hasPendingEditorChanges)} onClick={()=>void saveCheckpoint()}>{savingCheckpoint?<Loader2 size={13} className="animate-spin"/>:<Save size={13}/>} {savingCheckpoint?'Saving...':checkpointSaved&&!hasPendingEditorChanges?'Saved':'Save version'}</Button></EditorTooltip>{savedVersionMenu}</div>);
+  const projectControls=(isClipStudioV3?<section aria-label="Project actions" className={cn("clip-project-actions space-y-3",step==='polish'&&'is-polish')}>
+<div className="flex min-w-0 items-center justify-between gap-2">{step==='polish'?<div className="flex min-w-0 flex-1 items-center gap-2"><h3 className="clip-polishing-title flex items-center gap-2 text-foreground"><Sparkles size={16} className="shrink-0 text-primary" aria-hidden="true"/>Clip Polish</h3>{isAlreadyPublished&&<span className="text-xs text-muted-foreground">Published</span>}</div>:(<div className="min-w-0 flex-1 border-l-2 border-primary/60 pl-2.5"><p className="clip-project-label text-xs font-medium text-muted-foreground">Current clip</p><h2 className="clip-project-title mt-1 break-words text-sm font-semibold leading-snug" title={title}>{title}</h2></div>)}<div className="flex shrink-0 items-center gap-1"><EditorTooltip content="Undo"><Button variant="ghost" size="icon-sm"  aria-label="Undo" disabled={editsLocked||!editorHistory.canUndo} onClick={editorHistory.undo}><Undo2 size={15}/></Button></EditorTooltip><EditorTooltip content="Redo"><Button variant="ghost" size="icon-sm"  aria-label="Redo" disabled={editsLocked||!editorHistory.canRedo} onClick={editorHistory.redo}><Redo2 size={15}/></Button></EditorTooltip></div></div>
+
+{step==='trim'?<div className="clip-project-buttons grid grid-cols-2 gap-2">
+<EditorTooltip content={applyChangesBlockReason??"Apply the current draft and stay in the editor"}><Button variant="outline" className="gap-1 px-2 text-xs"  disabled={Boolean(applyChangesBlockReason)||!hasPendingEditorChanges} onClick={()=>void applyEditorChanges()}>{savingCheckpoint?<Loader2 size={13} className="animate-spin"/>:<Save size={13}/>} {savingCheckpoint?'Applying...':'Apply Changes'}</Button></EditorTooltip>
+<EditorTooltip content="Continue to Polish for final save and publish"><Button variant="brand-gradient" className="gap-1 px-2 text-xs" data-polish-action  disabled={savingCheckpoint||t3LayoutBusy||Boolean(t3LayoutError)||editsLocked||videoLoading} onClick={()=>{if(timelinePendingRef.current||hasUnappliedChanges){toast.message('Apply Changes before opening Polish.');return;}stopAllPreviewPlayback();mergeSearchParams({step:'polish'});}}>Polish <ChevronRight size={13}/></Button></EditorTooltip>
+{hasPendingEditorChanges&&<span role="status" aria-live="polite" className="clip-apply-status col-span-2 flex items-center gap-1.5 text-muted-foreground"><span aria-hidden="true" className="h-1 w-1 shrink-0 rounded-full bg-current"/>{applyChangesBlockReason??'Changes pending'}</span>}
+</div>:null}
+{step!=='polish'&&savedVersionMenu}
+</section>:(<div className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-card px-3 py-2">
+        <nav aria-label={isClipStudioV3?"Project controls":"Breadcrumb"} className="mr-auto flex min-w-0 items-center gap-2 text-xs"><button type="button" className="text-muted-foreground hover:text-foreground" onClick={()=>navigate('/create/clip')}>Clip Studio</button><span className="text-muted-foreground">/</span><span className="max-w-52 truncate font-medium" title={title}>{title}</span></nav>
+        {isClipStudioV3&&<><Button variant="ghost" className="min-h-11" disabled={editsLocked||!editorHistory.canUndo} onClick={editorHistory.undo}><Undo2/>Undo</Button><Button variant="ghost" className="min-h-11" disabled={editsLocked||!editorHistory.canRedo} onClick={editorHistory.redo}><Redo2/>Redo</Button><Button variant="outline" className="min-h-11" disabled={videoLoading||savingCheckpoint||t3LayoutBusy||Boolean(t3LayoutError)||editsLocked} onClick={()=>void saveCheckpoint(true)}>{step==='trim'?'Save & Polish':'Save & review export'}</Button></>}
+        {isClipStudioV3&&<><span className="text-xs tabular-nums text-muted-foreground">{clipAspect} · {`${clipOutputDimensions(clipAspect).width} × ${clipOutputDimensions(clipAspect).height}`} · 30 fps · {(clipOutputDurationMs(Math.round(trimStart*1000),Math.max(Math.round(trimStart*1000)+34,Math.round(trimEnd*1000)),editorVideo.speed)/1000).toFixed(2)}s</span><Button variant="ghost" className="min-h-11" aria-pressed={showSafeAreas} onClick={()=>setShowSafeAreas(value=>!value)}>Safe areas</Button><Button variant="ghost" className="min-h-11" disabled={videoLoading} onClick={()=>void requestPreviewFullscreen()}><Maximize size={14}/>Fullscreen</Button></>}
+        {clipCheckpoints.length?<select aria-label="Restore saved clip version" value="" disabled={savingCheckpoint||editsLocked} className="h-8 max-w-36 rounded-md border border-white/10 bg-[#171923] px-2 text-[11px] [&>option]:bg-[#171923]" onChange={async event=>{const version=Number(event.target.value);if(!id||!version)return;try{await contentApi.restoreClipCheckpoint(id,version);window.location.reload();}catch(error){toast.error(error instanceof Error?error.message:'Could not restore version');}}}><option value="">Saved versions · {clipCheckpoints.length}</option>{[...clipCheckpoints].reverse().map(version=><option key={version.version} value={version.version}>Restore v{version.version} · {new Date(version.createdAt).toLocaleDateString()}</option>)}</select>:null}
+        <Button type="button" variant="brand-gradient" className="min-h-11 gap-1.5" disabled={savingCheckpoint||t3LayoutBusy||Boolean(t3LayoutError)||editsLocked||videoLoading||!specHydratedRef.current||(checkpointSaved&&!timelinePendingEdits)} onClick={()=>void saveCheckpoint()}>{savingCheckpoint?<Loader2 size={13} className="animate-spin"/>:<Save size={13}/>} {savingCheckpoint?'Saving…':checkpointSaved&&!timelinePendingEdits?'Saved':'Save version'}</Button>
+      </div>));
+  const coachBanner=(<StudioPlanBanner
+        className={isClipStudioV3?"clip-editor-coach":undefined}
         toolLabel="Clip Studio"
         categoryLabel={categoryLabel}
         niches={niches}
@@ -3677,9 +3983,8 @@ export default function ClipEditor() {
         nicheDialogOpen={nicheDialogOpen}
         onNicheDialogOpenChange={setNicheDialogOpen}
         onConfirmNicheChange={confirmNicheChange}
-      />
-        {/* Compact step strip — keep canvas / side panels as the focus */}
-        <div className="flex items-center justify-center gap-1 sm:gap-1.5 overflow-x-auto py-0 no-scrollbar">
+      />);
+  const editorSteps=(<nav aria-label="Clip workflow" className="clip-workflow flex w-full items-center gap-2 py-1">
           {(() => {
             const sourceDone = Boolean(id);
             const coachDone = step === "polish" || Boolean(finalTrim);
@@ -3718,71 +4023,1280 @@ export default function ClipEditor() {
               },
             ];
             return studioSteps.map((s, i) => {
-              const Icon = s.done && !s.active ? CheckCircle2 : s.icon;
-              const prevDone = i === 0 ? true : studioSteps[i - 1]!.done;
-              return (
-                <button
-                  key={s.id}
-                  type="button"
-                  disabled={!s.clickable}
-                  aria-current={s.active ? "step" : undefined}
-                  aria-label={`${s.label}${s.done ? " (done)" : s.active ? " (current)" : ""}`}
-                  title={s.label}
-                  onClick={() => {
-                    if (!s.clickable || editsLocked) return;
-                    mergeSearchParams({ step: s.id });
-                  }}
-                  className={cn(
-                    "flex items-center gap-1.5 shrink-0 rounded-full border px-2 py-1 transition-colors",
-                    s.active
-                      ? "border-primary/40 bg-primary/10 text-foreground"
-                      : s.done
-                        ? "border-border/60 bg-muted/30 text-foreground/80"
-                        : "border-transparent text-muted-foreground",
-                    s.clickable ? "cursor-pointer hover:border-primary/30" : "cursor-default",
-                  )}
-                >
-                  <div
-                    className={cn(
-                      "w-5 h-5 rounded-full flex items-center justify-center border shrink-0",
-                      s.active
-                        ? "bg-primary border-primary text-primary-foreground"
-                        : s.done
-                          ? "bg-primary/10 border-primary/35 text-primary"
-                          : "bg-background border-border text-muted-foreground",
-                    )}
-                  >
-                    <Icon size={11} />
-                  </div>
-                  <span className="text-[10px] font-bold whitespace-nowrap">
-                    {s.label}
-                  </span>
-                  {i < studioSteps.length - 1 ? (
-                    <div
-                      className={cn(
-                        "w-3 sm:w-5 h-px ml-0.5 shrink-0 transition-colors",
-                        prevDone && s.done ? "bg-primary/40" : "bg-border",
-                      )}
-                      aria-hidden
-                    />
-                  ) : null}
-                </button>
-              );
+              const completed=s.done&&(!s.active||(s.id==='polish'&&polishDone));
+              const Icon=completed?CheckCircle2:s.icon;
+              const status=completed?'Completed':s.active?'In progress':'Pending';
+              const content=<><Icon size={15} className={cn('shrink-0',completed&&'text-emerald-300')}/><span className="clip-workflow-label flex min-w-0 flex-col"><span>{s.label}</span><small className={cn('clip-workflow-status',completed&&'is-complete')}>{status}</small></span></>;
+              const className=cn('clip-workflow-step flex min-w-0 items-center gap-1.5 text-left',s.active?'is-current':s.done?'is-complete':'is-pending');
+              return <div key={s.id} className={cn('flex min-w-0 items-center gap-2',i<studioSteps.length-1?'flex-1':'shrink')}>
+                {s.clickable?<button type="button" aria-current={s.active?'step':undefined} aria-label={`${s.label}${s.active?' (current)':s.done?' (completed)':''}`} className={className} onClick={()=>{if(s.id==='polish'&&hasPendingEditorChanges){toast.message('Apply Changes before opening Polish.');return;}mergeSearchParams({step:s.id});}}>{content}</button>:<span className={className} aria-label={`${s.label}${s.done?' (completed)':''}`}>{content}</span>}
+                {i<studioSteps.length-1&&<span aria-hidden="true" className={cn('clip-workflow-connector min-w-3 flex-1',s.done?'is-complete':'')}/>}
+              </div>;
             });
           })()}
-        </div>
+        </nav>);
+  const polishControls=(<div
+              className={cn(
+                "clip-polish-controls relative flex flex-col gap-3 lg:pr-0",
+                isClipStudioV3?"min-w-0":"lg:max-h-[calc(100dvh-4.75rem)] lg:overflow-y-auto lg:overscroll-contain",
+              )}
+            >
+                <RenderLayerProgressBanner
+                  rendering={editsLocked}
+                  layers={renderLayers}
+                  currentIndex={renderLayerIndex}
+                  phase={renderLayerPhase}
+                  message={renderDispatchMessage}
+                  expanded={renderLayersExpanded}
+                  onToggle={() => setRenderLayersExpanded((v) => !v)}
+                  className="mb-1"
+                />
+              <div
+                className={cn(
+                  isClipStudioV3?"clip-polish-shell min-w-0 shrink-0 flex flex-col":"ui-card p-0 overflow-visible lg:border-border shrink-0 flex flex-col",
+                  editsLocked && "pointer-events-none select-none opacity-55",
+                )}
+                inert={editsLocked || undefined}
+                aria-disabled={editsLocked || undefined}
+              >
+                {!isClipStudioV3&&<>
+                <div className="flex flex-wrap items-center gap-2 px-3 pt-3 pb-1">
+                  <Badge variant="outline" className="bg-primary/5 border-primary/20 text-primary text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5">
+                    {t('clip_editor.polish.polishing')}
+                  </Badge>
+                  {isAlreadyPublished ? (
+                    <Badge variant="outline" className="bg-muted border-border text-muted-foreground text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5">
+                      Published
+                    </Badge>
+                  ) : null}
+                </div>
+                </>}
+
+                <Accordion
+                  multiple
+                  value={openPolishSections}
+                  onValueChange={(value) => {
+                    setOpenPolishSections(value);
+                    if (value.length) setActivePolishTab(value[value.length - 1]!);
+                  }}
+                  className="w-full"
+                >
+                  <div className="clip-polish-section-list px-2 sm:px-3 py-2">
+                    <AccordionItem value="details" className="clip-polish-section clip-information-section border border-border/50 rounded-xl mb-2 overflow-hidden px-2 sm:px-3">
+                      <AccordionTrigger className="py-2.5 px-2 hover:no-underline rounded-lg bg-muted/35 hover:bg-muted/50 data-panel-open:bg-primary/10">
+                        <span className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-primary">
+                          <Settings size={14} className="shrink-0" />
+                          {t('clip_editor.polish.tabs.clip_information', {defaultValue:'Clip information'})}
+                        </span>
+                      </AccordionTrigger>
+                      <AccordionContent className="clip-information-body space-y-3 pb-3 px-1 pt-2">
+                      {/* Trim Summary */}
+                      <div className="clip-polish-setting-group clip-trim-summary flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-3">
+                          <div className="flex size-7 shrink-0 items-center justify-center text-primary">
+                            <ScissorsLineDashed size={24} strokeWidth={2} className="shrink-0" style={{width:24,height:24}} />
+                          </div>
+                          <div className="clip-trim-duration flex flex-col gap-0.5">
+                            <span className="text-xs font-medium leading-4 text-muted-foreground">{t('clip_editor.polish.details.duration')}</span>
+                            <span className="font-mono text-xs font-semibold leading-4">{formatTime(finalTrim?.start || 0)} - {formatTime(finalTrim?.end || DURATION)}</span>
+                          </div>
+                        </div>
+                        <button
+                          onClick={() => mergeSearchParams({ step: "trim" })}
+                          className="ui-link-primary text-[10px] font-black"
+                        >
+                          {t('clip_editor.polish.details.trim', {defaultValue:'Trim'})}
+                        </button>
+                      </div>
+
+                      {/* Title & Description */}
+                      <div className="space-y-3">
+                        {/* Creation Prompt (Optional Context for AI) */}
+                        {composeEnabled && <div className="space-y-1.5">
+                          <div className="clip-info-field-heading flex items-center justify-between gap-2">
+                            <div className="flex min-w-0 items-center gap-1"><label htmlFor="clip-info-context">{t('clip_editor.polish.details.context_label')}</label><EditorTooltip content={t('clip_editor.polish.details.context_help')}><button type="button" aria-label="About creative context" className="clip-info-help"><Info size={12}/></button></EditorTooltip></div>
+                            <span className={cn(
+                              "clip-info-counter tabular-nums transition-colors",
+                              prompt.length >= 180 ? "text-amber-500" : "text-muted-foreground"
+                            )}>
+                              {prompt.length}/200
+                            </span>
+                          </div>
+                          <Input
+                            id="clip-info-context"
+                            value={prompt}
+                            onChange={(e) => setPrompt(e.target.value.slice(0, 200))}
+                            placeholder={t('clip_editor.polish.details.context_placeholder')}
+                            className="h-10 bg-muted/20 border-border rounded-md text-xs font-medium"
+                          />
+                        </div>}
+
+                        <div className="space-y-1.5">
+                          <div className="clip-info-field-heading flex items-center justify-between gap-2">
+                            <div className="flex min-w-0 flex-1 items-center justify-between gap-2">
+                              <label htmlFor="clip-info-title">{t('clip_editor.polish.details.clip_title')}</label>
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={generateAITitle}
+                                    disabled={isGeneratingTitle}
+                                    data-compact-action className="clip-info-ai-action flex items-center gap-1.5 text-primary disabled:opacity-50"
+                                  >
+                                    {isGeneratingTitle ? (
+                                      <Loader2 size={12} className="animate-spin" />
+                                    ) : (
+                                      <Sparkles size={12} />
+                                    )}
+                                    {t('clip_editor.polish.details.suggest_title', {defaultValue:'Suggest title'})}
+                                  </Button>
+                                </TooltipTrigger>
+                                <TooltipContent side="right">
+                                  {t('clip_editor.polish.details.title_tooltip')}
+                                </TooltipContent>
+                              </Tooltip>
+                            </div>
+                            <span className={cn(
+                              "clip-info-counter tabular-nums",
+                              title.length > 70 ? "text-orange-500" : "text-muted-foreground"
+                            )}>
+                              {title.length}/80
+                            </span>
+                          </div>
+                          <Input
+                            id="clip-info-title"
+                            value={title}
+                            onChange={(e) => setTitle(e.target.value.slice(0, 80))}
+                            placeholder={t('clip_editor.polish.details.title_placeholder')}
+                            className="h-12 bg-muted/30 border-border rounded-md text-sm font-medium"
+                          />
+                        </div>
+
+                        <div className="space-y-1.5">
+                          <div className="clip-info-field-heading flex items-center justify-between gap-2">
+                            <label htmlFor="clip-info-caption">{t('clip_editor.polish.details.post_caption', {defaultValue:'Post caption'})}</label>
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => void generateAICaption()}
+                                  disabled={isGeneratingCaption || !title}
+                                  data-compact-action className="clip-info-ai-action flex items-center gap-1.5 text-primary disabled:opacity-50"
+                                >
+                                  {isGeneratingCaption ? (
+                                    <Loader2 size={12} className="animate-spin" />
+                                  ) : (
+                                    <Sparkles size={12} />
+                                  )}
+                                  {t('clip_editor.polish.details.suggest_caption', {defaultValue:'Suggest caption'})}
+                                </Button>
+                              </TooltipTrigger>
+                              <TooltipContent side="right">
+                                {t('clip_editor.polish.details.caption_tooltip')}
+                              </TooltipContent>
+                            </Tooltip>
+                          </div>
+                          <Textarea
+                            id="clip-info-caption"
+                            value={description}
+                            onChange={(e) => {
+                              const next = e.target.value;
+                              const extracted = next.match(/#[\p{L}\p{N}_]+/gu) ?? [];
+                              if (extracted.length) {
+                                const cleaned = next
+                                  .replace(/#[\p{L}\p{N}_]+/gu, ' ')
+                                  .replace(/[ \t]+\n/g, '\n')
+                                  .replace(/\n{3,}/g, '\n\n')
+                                  .replace(/[ \t]{2,}/g, ' ')
+                                  .trim();
+                                setDescription(cleaned);
+                                setHashtags((prev) => {
+                                  const merged = [...prev];
+                                  for (const raw of extracted) {
+                                    const tag = raw.startsWith('#') ? raw : `#${raw}`;
+                                    if (!merged.some((h) => h.toLowerCase() === tag.toLowerCase())) {
+                                      merged.push(tag);
+                                    }
+                                  }
+                                  return merged.slice(0, 30);
+                                });
+                                return;
+                              }
+                              setDescription(next);
+                            }}
+                            placeholder={t('clip_editor.polish.details.caption_placeholder')}
+                            rows={4}
+                            className="bg-muted/30 border-border rounded-md text-sm font-medium resize-none"
+                          />
+
+                          <AnimatePresence>
+                            {aiSuggestions.length > 0 && (
+                              <motion.div
+                                initial={{ height: 0, opacity: 0 }}
+                                animate={{ height: "auto", opacity: 1 }}
+                                exit={{ height: 0, opacity: 0 }}
+                                className="mt-3 space-y-2 overflow-hidden"
+                              >
+                                <p className="clip-info-suggestion-label">{t('clip_editor.polish.details.ai_suggestions_label')}</p>
+                                <div className="grid gap-2">
+                                  {aiSuggestions.map((suggestion, idx) => (
+                                    <Button
+                                      key={idx}
+                                      variant="outline"
+                                      onClick={() => {
+                                        setDescription(suggestion);
+                                        setAiSuggestions([]);
+                                      }}
+                                      className="clip-info-suggestion flex w-full items-start justify-between gap-3 rounded-md border-border bg-background/40 text-left whitespace-normal"
+                                    >
+                                      <span className="min-w-0 flex-1">{suggestion}</span><span className="shrink-0 text-[11px] font-medium text-primary">Use</span>
+                                    </Button>
+                                  ))}
+                                </div>
+                              </motion.div>
+                            )}
+                          </AnimatePresence>
+                        </div>
+
+                        {/* Hashtags — chips only here; caption body stays tag-free */}
+                        <div className="space-y-1">
+                          <div className="flex items-center justify-between gap-2">
+                            <label htmlFor="clip-info-hashtags">
+                              {t('clip_editor.polish.details.hashtags', { defaultValue: 'Hashtags' })}
+                            </label>
+                            {hashtags.length > 0 ? (
+                              <span className="clip-info-counter tabular-nums text-muted-foreground">
+                                {hashtags.length} tag{hashtags.length === 1 ? '' : 's'}
+                              </span>
+                            ) : null}
+                          </div>
+                          {hashtags.length > 0 ? (
+                            <div className="flex flex-wrap gap-1.5">
+                              {hashtags.map((tag) => (
+                                <Badge
+                                  key={tag}
+                                  variant="secondary"
+                                  className="gap-1 text-[10px] cursor-pointer"
+                                  onClick={() => setHashtags((prev) => prev.filter((h) => h !== tag))}
+                                >
+                                  {tag}
+                                  <span className="opacity-60">×</span>
+                                </Badge>
+                              ))}
+                            </div>
+                          ) : (
+                            <p className="text-[10px] text-muted-foreground leading-snug">
+                              Add tags to help people discover your clip.
+                            </p>
+                          )}
+                          <Input
+                            id="clip-info-hashtags"
+                            value={hashtagDraft}
+                            onChange={(e) => setHashtagDraft(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter" || e.key === ",") {
+                                e.preventDefault();
+                                addHashtagFromDraft();
+                              }
+                            }}
+                            onBlur={addHashtagFromDraft}
+                            placeholder={t('clip_editor.polish.details.hashtags_placeholder', { defaultValue: 'Add #hashtag and press Enter' })}
+                            className="h-10 bg-muted/30 border-border rounded-md text-xs"
+                          />
+                        </div>
+
+                        {/* Generate hooks (moved from Captions) */}
+                        <div className="space-y-3 pt-2 border-t border-border/50">
+                          <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+                            <label htmlFor="clip-active-hook" className="text-xs font-medium text-muted-foreground">{t("clip_editor.polish.details.active_hook", {defaultValue:"Active hook (on-clip)"})}</label>
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="ghost"
+                              data-compact-action
+                              className="shrink-0 gap-1.5 rounded-md px-1.5 text-xs font-medium text-primary hover:bg-primary/5"
+                              aria-busy={isGeneratingHooks}
+                              disabled={!id || isGeneratingHooks}
+                              onClick={async () => {
+                                if (!id) return;
+                                setIsGeneratingHooks(true);
+                                try {
+                                  await saveClipEditToServer();
+                                  const res = await contentApi.generateClipHooks(id);
+                                  const next = res.hooks || [];
+                                  setHookOptions(next);
+                                  setSelectedHookOptionIndex(null);
+                                  toast.success(
+                                    t("clip_editor.polish.details.hooks_ready", {
+                                      defaultValue:
+                                        "{{count}} hooks ready — tap one to replace the on-clip hook",
+                                      count: next.length,
+                                    }),
+                                  );
+                                } catch (err) {
+                                  toast.error("Hook generation failed", {
+                                    description: formatClipApiError(err),
+                                  });
+                                } finally {
+                                  setIsGeneratingHooks(false);
+                                }
+                              }}
+                            >
+                              {isGeneratingHooks ? <Loader2 className="animate-spin" size={14} /> : <Sparkles size={14} />}
+                              <span>
+                                {hookOptions.length
+                                  ? t("clip_editor.polish.details.refresh_hooks", {
+                                      defaultValue: "Refresh hooks",
+                                    })
+                                  : t("clip_editor.polish.details.generate_hooks", {
+                                      defaultValue: "Generate hooks",
+                                    })}
+                              </span>
+                            </Button>
+                          </div>
+                          <div className="space-y-2" id="clip-hooks-editor">
+                            <Input
+                              id="clip-active-hook"
+                              value={topText}
+                              onChange={(e) => {
+                                const text = e.target.value.slice(0, 50);
+                                setTopText(text);
+                                setSelectedHookOptionIndex(null);
+                                if (hooks.length) {
+                                  const next = [...hooks];
+                                  next[0] = { ...next[0]!, text: text.slice(0, 80) };
+                                  setHooks(next);
+                                } else if (text.trim()) {
+                                  setHooks([
+                                    {
+                                      text: text.slice(0, 80),
+                                      startMs: Math.round((finalTrim?.start ?? trimStart) * 1000),
+                                      durationMs: 2800,
+                                      styleId: memeCaptionStyle,
+                                    },
+                                  ]);
+                                }
+                              }}
+                              placeholder={t("clip_editor.polish.details.active_hook_placeholder", {
+                                defaultValue: "Hook shown on the clip",
+                              })}
+                              className="h-9 text-xs"
+                            />
+                          </div>
+                          {hookOptions.length > 0 ? (
+                            <div className="space-y-2">
+                              <label className="text-[10px] font-bold text-muted-foreground">
+                                {t("clip_editor.polish.details.pick_hook", {
+                                  defaultValue: "Pick a hook (replaces Coach / active)",
+                                })}
+                              </label>
+                              <div className="space-y-1.5">
+                                {hookOptions.map((h, idx) => {
+                                  const active =
+                                    selectedHookOptionIndex === idx ||
+                                    (selectedHookOptionIndex == null &&
+                                      topText.trim().toLowerCase() === h.text.trim().toLowerCase());
+                                  return (
+                                    <button
+                                      key={`${h.text}-${idx}`}
+                                      type="button"
+                                      onClick={() => {
+                                        const text = h.text.trim().slice(0, 80);
+                                        setSelectedHookOptionIndex(idx);
+                                        setTopText(text.slice(0, 50));
+                                        setHooks([
+                                          {
+                                            ...h,
+                                            text,
+                                            styleId: h.styleId || memeCaptionStyle,
+                                          },
+                                        ]);
+                                        toast.message(
+                                          t("clip_editor.polish.details.hook_applied", {
+                                            defaultValue: "Hook updated on the clip",
+                                          }),
+                                        );
+                                      }}
+                                      className={cn(
+                                        "w-full text-left rounded-lg border px-3 py-2 text-xs transition-colors",
+                                        active
+                                          ? "border-primary/50 bg-primary/10 text-foreground"
+                                          : "border-border bg-background/30 text-foreground/80 hover:border-primary/35 hover:bg-primary/5",
+                                      )}
+                                    >
+                                      <span className="flex items-center justify-between gap-2">
+                                        <span className="font-medium leading-snug">{h.text}</span>
+                                        {active ? (
+                                          <span className="shrink-0 text-[11px] font-medium text-primary">
+                                            {t("clip_editor.polish.details.hook_selected", {
+                                              defaultValue: "Active",
+                                            })}
+                                          </span>
+                                        ) : (
+                                          <span className="shrink-0 text-[11px] font-medium text-muted-foreground">
+                                            {t("clip_editor.polish.details.use_hook", {
+                                              defaultValue: "Use",
+                                            })}
+                                          </span>
+                                        )}
+                                      </span>
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          ) : null}
+                          <label className="flex flex-col gap-1.5 text-xs font-medium border border-border/40 rounded-lg px-3 py-2">
+                            <span className="flex items-center justify-between gap-3">
+                              <span>{t('clip_editor.polish.details.cut_silence', { defaultValue: 'Cut dead air' })}</span>
+                              <input
+                                type="checkbox"
+                                checked={silenceEnabled}
+                                onChange={(e) => setSilenceEnabled(e.target.checked)}
+                              />
+                            </span>
+                            <span className="text-[10px] font-normal text-muted-foreground leading-snug">
+                              Trims quiet edges during rendering. The exported video may be shorter than the editor preview.
+                            </span>
+                          </label>
+                        </div>
+                      </div>
+                      </AccordionContent>
+                    </AccordionItem>
+
+                    {!isClipStudioV3&&(<AccordionItem value="meme" className="border border-border/50 rounded-xl mb-2 overflow-hidden px-2 sm:px-3">
+                      <AccordionTrigger className="py-2.5 px-2 hover:no-underline rounded-lg bg-muted/35 hover:bg-muted/50 data-panel-open:bg-primary/10">
+                        <span className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-primary">
+                          <Type size={14} className="shrink-0" />
+                          {t('clip_editor.polish.tabs.meme', { defaultValue: 'Typography' })}
+
+                        </span>
+                      </AccordionTrigger>
+                      <AccordionContent className="space-y-6 pb-4 px-1 pt-3">
+
+                      <div className="space-y-6">
+                        {!t3Authorized ? (
+                          <p className="text-[11px] text-muted-foreground leading-relaxed">
+                            Smart Typography is turned off in this environment (kill switch). Authoring
+                            preview still works; save/export of canonical layout requires the environment
+                            feature to be enabled.
+                          </p>
+                        ) : (
+                          <p className="text-[11px] text-muted-foreground leading-relaxed">
+                            {t("clip_editor.polish.meme.drag_hint")}
+                          </p>
+                        )}
+                        <div className="space-y-4">
+                          <CanonicalTypographyControls
+                            draft={t3Composition}
+                            aspect={clipAspect}
+                            durationMs={t3DurationMs}
+                            playheadMs={t3PlayheadMs}
+                            busy={t3LayoutBusy}
+                            error={t3LayoutError}
+                            onChange={onT3CompositionChange}
+                            onPatchActive={onT3PatchActive}
+                          />
+
+                          <div className="flex flex-wrap gap-2">
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              disabled={!id || isTranscribing}
+                              onClick={async () => {
+                                if (!id) return;
+                                setIsTranscribing(true);
+                                try {
+                                  await contentApi.transcribeClip(id);
+                                  toast.message("Transcription queued", {
+                                    description: "Word timings appear after the job completes.",
+                                  });
+                                  let ready = false;
+                                  for (let i = 0; i < 16; i++) {
+                                    await new Promise((r) => setTimeout(r, 2500));
+                                    const item = await contentApi.getOwnedContentById(id, { suppressErrorLog: true });
+                                    if (typeof item.clipEditSpec?.transcript === "string") {
+                                      setTranscriptPreview(item.clipEditSpec.transcript);
+                                      toast.success(
+                                        item.clipEditSpec.transcript.trim()
+                                          ? "Transcript ready"
+                                          : "No speech detected",
+                                      );
+                                      ready = true;
+                                      break;
+                                    }
+                                  }
+                                  if (!ready) {
+                                    toast.message("Still processing", {
+                                      description: "Transcription is taking longer — try again in a minute.",
+                                    });
+                                  }
+                                } catch (err) {
+                                  toast.error("Transcribe failed", {
+                                    description: formatClipApiError(err),
+                                  });
+                                } finally {
+                                  setIsTranscribing(false);
+                                }
+                              }}
+                            >
+                              {isTranscribing ? <Loader2 className="animate-spin" size={14} /> : <Type size={14} />}
+                              <span className="ml-1">Transcribe</span>
+                            </Button>
+                          </div>
+
+                          {transcriptPreview ? (
+                            <p className="text-[11px] text-muted-foreground line-clamp-3 border border-border/40 rounded-lg p-2 bg-muted/20">
+                              {transcriptPreview}
+                            </p>
+                          ) : null}
+
+                        <div className="p-4 bg-primary/5 rounded-xl border border-primary/10">
+                          <div className="flex items-center gap-2 mb-2">
+                            <Sparkles size={14} className="text-primary" />
+                            <p className="text-[10px] font-bold text-foreground">{t('clip_editor.polish.meme.pro_tip')}</p>
+                          </div>
+                          <p className="text-[11px] text-muted-foreground leading-relaxed">
+                              Typography overlays, hooks, BGM, and silence cuts burn into the exported MP4 on Download/Render — not just this preview.
+                          </p>
+                          </div>
+                        </div>
+                      </div>
+                      </AccordionContent>
+                    </AccordionItem>)}
+
+                    <AccordionItem value="audio" className="clip-polish-section border border-border/50 rounded-xl mb-2 overflow-hidden px-2 sm:px-3">
+                      <AccordionTrigger className="py-2.5 px-2 hover:no-underline rounded-lg bg-muted/35 hover:bg-muted/50 data-panel-open:bg-primary/10">
+                        <span className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-primary">
+                          <Music size={14} className="shrink-0" />
+                          {t('clip_editor.polish.tabs.audio')}
+                        </span>
+                      </AccordionTrigger>
+                      <AccordionContent className="clip-polish-audio space-y-3 pb-3 px-1 pt-2">
+                      {/* Master Volume */}
+                      <div className="clip-polish-setting-group p-4 bg-primary/5 rounded-xl border border-primary/20 space-y-2">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-2">
+                            <div className="w-6 h-6 shrink-0 rounded-md bg-primary/10 text-primary flex items-center justify-center">
+                              <Zap size={14} fill="currentColor" />
+                            </div>
+                            <div>
+                              <p className="text-[13px] font-bold">{t('clip_editor.polish.audio.final_output')}</p>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <EditorTooltip content="Clip and music levels while playing"><span role="img" aria-label="Clip and music levels" className="inline-flex h-4 items-end"><MixMeterBars compact
+                          videoRef={videoRef}
+                          bgmRef={mixBgmRef}
+                          tap={step === "polish"}
+                          animate={isPlaying && step === "polish"}
+                          videoKey={videoSrc}
+                          bgmKey={selectedTrackId}
+                        /></span></EditorTooltip>
+                            <span className="text-[10px] sm:text-xs font-mono font-bold text-primary">{Math.round((isMasterMuted ? 0 : masterVolume) * 100)}%</span>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => setIsMasterMuted(!isMasterMuted)}
+                              className="h-7 w-7 hover:bg-primary/10 rounded-lg"
+                            >
+                              {isMasterMuted || masterVolume === 0 ? <VolumeX size={16} className="text-destructive" /> : <Volume2 size={16} />}
+                            </Button>
+                          </div>
+                        </div>
+                        <div className="p-0">
+                          <Slider
+                            min={0}
+                            max={1.5}
+                            step={0.01}
+                            value={[isMasterMuted ? 0 : masterVolume]}
+                            onValueChange={(v) => {
+                              const val = Array.isArray(v) ? v[0] : v;
+                              setMasterVolume(val);
+                              if (isMasterMuted) setIsMasterMuted(false);
+                            }}
+                            className="w-full"
+                          />
+                          <p className="text-[10px] text-muted-foreground leading-relaxed">
+                            {t("clip_editor.polish.audio.mix_hint", {
+                              defaultValue:
+                                "Controls the volume of the full mix.",
+                            })}
+                          </p>
+
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 gap-3">
+                        {/* Clip Volume */}
+                        <div className="clip-polish-setting-group space-y-2 p-4 rounded-xl border bg-muted/30 border-border/50">
+                          <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-2">
+                              <div className="w-8 h-8 rounded-lg bg-muted flex items-center justify-center text-muted-foreground">
+                                <Scissors size={14} />
+                              </div>
+                              <div>
+                                <span className="text-xs font-bold text-foreground">
+                                  {t('clip_editor.polish.audio.original_clip')}
+                                </span>
+                                {isAnimateClip&&<p className="text-xs text-muted-foreground">{t('clip_editor.polish.audio.animate_no_source',{defaultValue:'This clip may have no recorded audio.'})}</p>}
+
+                              </div>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <span className="text-[10px] font-mono text-muted-foreground">{Math.round((isClipMuted ? 0 : clipVolume) * 100)}%</span>
+                              <Button
+                                variant="ghost"
+                                size="icon-sm"
+                                onClick={() => {
+                                  const next = !isClipMuted;
+                                  setIsClipMuted(next);
+                                  if (soundDesignOwnsOriginal && !syncingFromSrcRef.current) {
+                                    soundOriginalSyncRef.current?.setFromLinear(
+                                      next ? 0 : clipVolume,
+                                      next,
+                                    );
+                                  }
+                                }}
+                                className="hover:bg-muted rounded-md"
+                              >
+                                {isClipMuted || clipVolume === 0 ? <VolumeX size={14} className="text-destructive" /> : <Volume2 size={14} />}
+                              </Button>
+                            </div>
+                          </div>
+                          <Slider
+                            min={0}
+                            max={1}
+                            step={0.01}
+                            value={[isClipMuted ? 0 : clipVolume]}
+                            onValueChange={(v) => {
+                              const val = Array.isArray(v) ? v[0] : v;
+                              setClipVolume(val);
+                              if (isClipMuted) setIsClipMuted(false);
+                              if (soundDesignOwnsOriginal && !syncingFromSrcRef.current) {
+                                soundOriginalSyncRef.current?.setFromLinear(val, val <= 0);
+                              }
+                            }}
+                            className="w-full"
+                          />
+                        </div>
+
+                        {/* Music Volume */}
+                        <div
+                          className={cn(
+                            "clip-polish-setting-group space-y-2 p-4 rounded-xl border",
+                            soundDesignOwnsAmbience
+                              ? "bg-muted/20 border-border/40"
+                              : "bg-muted/30 border-border/50",
+                          )}
+                        >
+                          <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-3">
+                              <div className="w-8 h-8 rounded-lg bg-muted flex items-center justify-center text-muted-foreground">
+                                <Music size={14} />
+                              </div>
+                              <div>
+                                <span className="text-xs font-bold text-foreground">
+                                  {t('clip_editor.polish.audio.bg_music')}
+                                </span>
+                                {soundDesignOwnsAmbience ? (
+                                  <p className="text-[9px] font-medium text-teal-700 dark:text-teal-300/90">
+                                    Music only; ambience is separate.
+                                  </p>
+                                ) : null}
+                              </div>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <span className="text-[10px] font-mono text-muted-foreground">{Math.round((isMusicMuted ? 0 : musicVolume) * 100)}%</span>
+                              <Button
+                                variant="ghost"
+                                size="icon-sm"
+                                onClick={() => {
+                                  const next = !isMusicMuted;
+                                  if(isClipStudioV3&&selectedTrackId){changeLibraryMusic(selectedTrackId,musicVolume,next);return;}
+                                  setIsMusicMuted(next);
+
+                                  soundMusicSyncRef.current?.setMuted(next);
+                                }}
+                                className="hover:bg-muted rounded-md"
+                                disabled={!selectedTrackId && !soundDesignMixActive}
+                              >
+                                {isMusicMuted || musicVolume === 0 ? <VolumeX size={14} className="text-destructive" /> : <Volume2 size={14} />}
+                              </Button>
+                            </div>
+                          </div>
+                          <Slider
+                            min={0}
+                            max={1}
+                            step={0.01}
+                            value={[isMusicMuted ? 0 : musicVolume]}
+                            onValueChange={(v) => {
+                              const val = Array.isArray(v) ? v[0] : v;
+                              if(isClipStudioV3&&selectedTrackId){changeLibraryMusic(selectedTrackId,val,val<=.0001);return;}
+                              setMusicVolume(val);
+                              const muted = val <= 0.0001;
+                              if (isMusicMuted !== muted) setIsMusicMuted(muted);
+                              soundMusicSyncRef.current?.setMuted(muted);
+                            }}
+                            className="w-full"
+                            disabled={!selectedTrackId && !soundDesignMixActive}
+                          />
+
+                        </div>
+                      </div>
+
+                      {/* Music Selection */}
+                      <div className="space-y-3">
+                        <div className="flex items-center justify-between px-1">
+                          <span className="text-[10px] font-bold text-muted-foreground leading-none">{t('clip_editor.polish.audio.sound_library')}</span>
+                          <span className="text-[10px] font-bold text-primary leading-none">{t('clip_editor.polish.audio.previews')}</span>
+                        </div>
+                        <div className="flex gap-2 items-center">
+                          <Select
+                            value={selectedTrackId || "none"}
+                            items={BGM_SELECT_ITEMS}
+                            onValueChange={(v) => {
+                              if (isClipStudioV3) changeLibraryMusic(v==='none'?null:v);
+                              if (v === "none") {
+                                if(!isClipStudioV3)setSelectedTrackId(null);
+                                stopPreview();
+                                clearMixBgm();
+                                applyPreviewMix();
+                              } else if(!isClipStudioV3){
+                                setSelectedTrackId(v);
+                              }
+                            }}
+                          >
+                            <SelectTrigger title={bgmSelectLabel(selectedTrackId)} className="clip-music-trigger h-10 w-full flex-1 min-w-0 text-xs bg-muted/30 border-border/50 rounded-lg">
+                              <SelectValue placeholder="None">
+                                {(value: string | null) =>
+                                  value === "none" || !value ? "None" : bgmSelectLabel(value)
+                                }
+                              </SelectValue>
+                            </SelectTrigger>
+                            <SelectContent className="clip-music-menu" align="start" alignItemWithTrigger={false}>
+                              <SelectItem className="clip-music-option" value="none" label="None">
+                                None
+                              </SelectItem>
+                              {TRACKS.map((track) => (
+                                <SelectItem
+                                    key={track.id}
+                                  value={track.id}
+                                  className="clip-music-option"
+                                  label={`${track.title} · ${track.genre}`}
+                                  >
+                                  <span className="clip-music-track-copy"><span className="clip-music-track-title">{track.title}</span><span className="clip-music-track-genre">{track.genre}</span></span>
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                                    <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            disabled={!selectedTrackId}
+                            title="Preview this track without changing your clip's volume or mute settings."
+                            onClick={() => handleTrackPreview(selectedTrackId)}
+                            className="shrink-0"
+                          >
+                            {previewingTrackId === selectedTrackId ? (
+                              <>
+                                <Pause size={14} className="mr-1" /> {musicPreviewLoading?"Loading…":"Stop"}
+                              </>
+                            ) : (
+                              <>
+                                <Play size={14} className="mr-1" /> Preview
+                              </>
+                            )}
+                                    </Button>
+                            </div>
+                        {previewingTrackId && (
+                          <div className="h-1 w-full bg-muted rounded-full overflow-hidden">
+                            <div className="h-full bg-primary transition-all" style={{ width: `${previewProgress}%` }} />
+                        </div>
+                        )}
+                        {TRACKS.find(track=>track.id===selectedTrackId)?.license==='CC0-1.0'&&<span className="block text-[11px] leading-4 text-muted-foreground">Free to use · {TRACKS.find(track=>track.id===selectedTrackId)?.artist}</span>}
+                      </div>
+                      </AccordionContent>
+                    </AccordionItem>
+
+                    <AccordionItem value="enhance" className="clip-polish-section border border-border/50 rounded-xl mb-2 overflow-hidden px-2 sm:px-3">
+                      <div className="clip-enhance-heading relative flex min-w-0 items-center">                      <AccordionTrigger className="py-2.5 px-2 hover:no-underline rounded-lg bg-muted/35 hover:bg-muted/50 data-panel-open:bg-primary/10">
+                        <span className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-primary">
+                          <Sparkles size={14} className="shrink-0" />
+                          {t('clip_editor.polish.tabs.enhance')}
+                        </span>
+                      </AccordionTrigger><EditorTooltip content={enhanceShowOriginal?'Showing original. Switch back to your edits.':'Compare with the original clip.'}><Button type="button" variant="ghost" size="sm" className="clip-compare-original absolute right-8 shrink-0 gap-1 text-xs" aria-label="Compare original clip" aria-pressed={enhanceShowOriginal} onClick={()=>setEnhanceShowOriginal(value=>!value)}><ArrowLeftRight size={13}/><span>{enhanceShowOriginal?'Original':'Edited'}</span></Button></EditorTooltip></div>
+                      <AccordionContent className="space-y-6 pb-4 px-1 pt-3">
+                      {/* Audio Enhancement Section */}
+                      <div className="space-y-3">
+                          <div className="flex items-center gap-2">
+                            <Volume2 size={14} className="text-muted-foreground" />
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                            {t("clip_editor.polish.enhance.audio_polish")}
+                          </span>
+                        </div>
+
+                        <div
+                          onClick={() => {
+                            const next = !isNoiseReduced;
+                            setIsNoiseReduced(next);
+                            if (next && !isPlaying) void togglePlayback();
+                          }}
+                          className={cn(
+                            "p-4 rounded-xl border transition-all cursor-pointer group",
+                            isNoiseReduced
+                              ? "bg-primary/5 border-primary/30 shadow-lg shadow-primary/5"
+                              : "bg-muted/30 border-border hover:border-primary/20"
+                          )}
+                        >
+                          <div className="flex items-center justify-between mb-2">
+                            <div className="flex items-center gap-3">
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <div className={cn(
+                                    "w-10 h-10 rounded-lg flex items-center justify-center transition-colors",
+                                    isNoiseReduced ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground group-hover:bg-primary/10 group-hover:text-primary"
+                                  )}>
+                                    <VolumeX size={18} />
+                                  </div>
+                                </TooltipTrigger>
+                                <TooltipContent side="right" className="max-w-[200px]">
+                                  {t('clip_editor.polish.enhance.noise_reduction_tooltip')}
+                                </TooltipContent>
+                              </Tooltip>
+                              <div>
+                                <p className="text-sm font-bold">{t('clip_editor.polish.enhance.noise_reduction')}</p>
+                                <p className="text-[10px] text-muted-foreground tracking-wider">{t('clip_editor.polish.enhance.voice_isolation')}</p>
+                              </div>
+                            </div>
+                            <div className={cn(
+                              "w-10 h-6 rounded-full relative transition-colors",
+                              isNoiseReduced ? "bg-primary" : "bg-muted"
+                            )}>
+                              <motion.div
+                                animate={{ x: isNoiseReduced ? 18 : 2 }}
+                                className="absolute top-1 left-0 w-4 h-4 bg-primary-foreground rounded-full shadow-sm"
+                              />
+                            </div>
+                          </div>
+                          <p className="text-xs text-muted-foreground leading-relaxed">
+                            {isAnimateClip
+                              ? t("clip_editor.polish.audio.animate_no_source", {
+                                  defaultValue:
+                                    "Animated clips often have no source audio — raise BGM or keep this low.",
+                                })
+                              : t("clip_editor.polish.enhance.audio_polish_hint", {
+                                  defaultValue:
+                                    "Cuts rumble and hiss and lifts the voice. Play, toggle this, then Compare original.",
+                                })}
+                          </p>
+                        </div>
+                      </div>
+
+                      <Separator className="bg-border/50" />
+
+                      {/* Visual Enhancement Section */}
+                      <div className="space-y-3">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <Wand2 size={14} className="text-muted-foreground shrink-0" />
+                            <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                              {t("clip_editor.polish.enhance.visual_polish")}
+                            </span>
+                          </div>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const next = !isAutoColorEnabled;
+                                  setIsAutoColorEnabled(next);
+                                  if (next) setColorCorrection(75);
+                                }}
+                                data-compact-action
+                                aria-pressed={isAutoColorEnabled}
+                                className={cn(
+                                  "inline-flex shrink-0 items-center gap-1.5 rounded-md px-1.5 py-1 text-xs font-medium transition-colors",
+                                  isAutoColorEnabled ? "text-primary" : "text-muted-foreground hover:text-primary"
+                                )}
+                              >
+                                {isAutoColorEnabled?<CheckCircle2 size={13}/>:<Sparkles size={13}/>}
+                                {t('clip_editor.polish.enhance.auto_correct',{defaultValue:'Auto color'})}
+                              </button>
+                            </TooltipTrigger>
+                            <TooltipContent side="left">
+                              {t('clip_editor.polish.enhance.auto_correct_tooltip')}
+                            </TooltipContent>
+                          </Tooltip>
+                        </div>
+
+                        <div className="clip-polish-setting-group space-y-4 p-4 bg-muted/30 rounded-xl border border-border">
+                          <p className="text-[11px] text-muted-foreground leading-relaxed">
+                            {t("clip_editor.polish.enhance.visual_polish_hint", {
+                              defaultValue:
+                                "Drag toward Vibrant — saturation and contrast update on the 9:16 preview immediately.",
+                            })}
+                          </p>
+                          <div className="space-y-3">
+                            <div className="flex justify-between items-center">
+                              <span className="text-xs font-bold">{t('clip_editor.polish.enhance.smart_color')}</span>
+                              <span className="text-xs font-mono font-bold text-primary">{colorCorrection}%</span>
+                            </div>
+                            <Slider
+                              value={[colorCorrection]}
+                              min={0}
+                              max={100}
+                              step={1}
+                              onValueChange={(v) => {
+                                const val = Math.round(firstSliderValue(v));
+                                setColorCorrection(val);
+                                if (val > 0) setIsAutoColorEnabled(false);
+                              }}
+                              className="w-full py-2"
+                            />
+                            <div className="flex justify-between text-[9px] font-bold text-muted-foreground tracking-tighter">
+                              <span>{t('clip_editor.polish.enhance.natural')}</span>
+                              <span>{t('clip_editor.polish.enhance.vibrant')}</span>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      <Separator className="bg-border/50" />
+
+                      {/* Transition Suggestions Section */}
+                      <div className="space-y-4">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-2">
+                            <Zap size={16} className="text-muted-foreground" />
+                            <span className="text-[10px] font-bold text-muted-foreground">{t('clip_editor.polish.enhance.transitions_title')}</span>
+                          </div>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => void generateTransitionSuggestions()}
+                                disabled={isGeneratingTransitions}
+                                className="h-auto p-0 text-[10px] font-bold text-primary hover:bg-transparent"
+                              >
+                                {isGeneratingTransitions ? <Loader2 size={12} className="animate-spin mr-1.5" /> : <Sparkles size={12} className="mr-1.5" />}
+                                {t('clip_editor.polish.enhance.analyze_clip')}
+                              </Button>
+                            </TooltipTrigger>
+                            <TooltipContent side="left">
+                              {t('clip_editor.polish.enhance.transitions_tooltip')}
+                            </TooltipContent>
+                          </Tooltip>
+                        </div>
+
+                        <div className="space-y-3">
+                          {isGeneratingTransitions ? (
+                            <div className="space-y-2">
+                              {[1, 2, 3].map(i => (
+                                <div key={i} className="h-12 bg-muted/50 animate-pulse rounded-lg border border-border/50" />
+                              ))}
+                            </div>
+                          ) : transitionSuggestions.length > 0 ? (
+                            <TransitionSuggestionControls suggestions={transitionSuggestions} duration={Math.max(.1,(trimEnd-trimStart)/editorVideo.speed)} disabled={editsLocked||t3LayoutBusy} onPreview={suggestion=>applyTransitionPreview(suggestion,false)} onAdd={request=>{stopAllPreviewPlayback();stopSoundOverlays();setRequestedTransition(request);}} onDismiss={index=>setTransitionSuggestions(previous=>previous.filter((_,i)=>i!==index))}/>
+                          ) : (
+                            <div className="p-6 border border-dashed border-border rounded-xl text-center space-y-3">
+                              <div className="w-12 h-12 bg-muted rounded-full flex items-center justify-center mx-auto text-muted-foreground">
+                                <Layout size={20} />
+                              </div>
+                              <p className="text-xs text-muted-foreground font-medium">
+                                {t('clip_editor.polish.enhance.no_transitions')}
+                              </p>
+                              <p className="text-[10px] text-muted-foreground px-2">
+                                Suggestions load automatically on Polish. If empty, run AI Coach
+                                analyze first, then tap Analyze Clip here.
+                              </p>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                className="text-[10px] font-bold"
+                                disabled={isGeneratingTransitions}
+                                onClick={() => void generateTransitionSuggestions()}
+                              >
+                                {isGeneratingTransitions ? (
+                                  <Loader2 size={12} className="animate-spin mr-1.5" />
+                                ) : (
+                                  <Sparkles size={12} className="mr-1.5" />
+                                )}
+                                {t('clip_editor.polish.enhance.analyze_clip')}
+                              </Button>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+
+                      {isClipStudioV3&&id?<PolishCreatorCoach contentId={id} context={prompt} durationSec={Math.max(.5,(trimEnd-trimStart)/editorVideo.speed)} signature={currentDraftSignatureRef.current} pending={hasPendingEditorChanges} disabled={editsLocked||savingCheckpoint||videoLoading}/>:<>
+                      {/* AI Recommendations Footer */}
+                      <div className="p-4 sm:p-5 bg-primary/5 rounded-xl border border-primary/10 relative overflow-hidden group">
+                        <div className="absolute -top-2 -right-2 p-4 opacity-5 group-hover:opacity-10 transition-opacity">
+                          <Sparkles size={80} className="text-primary" />
+                        </div>
+                        <div className="flex items-center gap-2 mb-3">
+                          <div className="w-7 h-7 rounded-lg bg-primary/20 flex items-center justify-center text-primary">
+                            <BrainCircuit size={14} />
+                          </div>
+                          <p className="text-[10px] font-bold">{t('clip_editor.polish.enhance.coach_title')}</p>
+                        </div>
+                        <p className="text-[11px] text-muted-foreground leading-relaxed italic relative z-10">
+                          {coachAdvice?.context === prompt ? coachAdvice.advice : coachBeat
+                            ? t("clip_editor.polish.enhance.coach_tip_pick", {
+                                type: coachBeat.type,
+                                time: formatTime(coachBeat.time),
+                                duration: formatTime(enhanceClipWindow.duration),
+                              })
+                            : t("clip_editor.polish.enhance.coach_tip_empty", {
+                                duration: formatTime(enhanceClipWindow.duration),
+                              })}
+                        </p>
+                      </div>
+                      </>}
+                      </AccordionContent>
+                    </AccordionItem>
+                    {isClipStudioV3&&<>
+                    <AccordionItem value="transform" className="clip-polish-section">
+                      <AccordionTrigger className="py-2.5 px-2 hover:no-underline"><span className="flex items-center gap-2 text-primary"><SlidersHorizontal size={14} className="shrink-0"/>Transform, speed &amp; color</span></AccordionTrigger>
+                      <AccordionContent className="pb-3 px-1 pt-2"><ClipVideoInspector embedded value={editorVideo} disabled={editsLocked} onChange={setEditorVideo}/></AccordionContent>
+                    </AccordionItem>
+                    <AccordionItem value="overlays" className="clip-polish-section">
+                      <AccordionTrigger className="py-2.5 px-2 hover:no-underline"><span className="flex min-w-0 items-center gap-2 text-primary"><ImagePlus size={14} className="shrink-0"/><span>Image, logo &amp; motion overlays</span><small className="shrink-0 text-[11px] font-normal text-muted-foreground">{clipOverlays.length} / 4</small></span></AccordionTrigger>
+                      <AccordionContent className="pb-3 px-1 pt-2"><ClipImageOverlayInspector embedded expanded={openPolishSections.includes('overlays')} layers={clipOverlays} durationMs={t3DurationMs} playheadMs={t3PlayheadMs} disabled={editsLocked} onChange={setClipOverlays}/></AccordionContent>
+                    </AccordionItem>
+                    </>}
+
+                  </div>
+                </Accordion>
+              </div>
+
+              <div className="hidden lg:flex flex-col space-y-3 pt-3 pb-2 shrink-0 border-t border-border/40">
+                <div
+                  className={cn(
+                    "px-0 py-1 text-xs font-normal",
+                    renderReady
+                      ? "text-muted-foreground"
+                      : "text-muted-foreground",
+                  )}
+                >
+                  {isRendering && renderLayerPhase === "running"
+                    ? `Rendering ${renderLayers[Math.min(renderLayerIndex, Math.max(0, renderLayers.length - 1))]?.label || "clip"}…`
+                    : isRendering
+                      ? "Rendering your edits into the MP4…"
+                      : showingFinalRender
+                        ? "Video ready to publish or download."
+                        : renderReady
+                          ? "Video ready to publish or download."
+                          : "Render your latest changes before publishing."}
+                </div>
+                {isClipStudioV3&&polishVersionControls}
+                <Button
+                  size="default"
+                  onClick={() => void handleSaveAndRender()}
+                  disabled={isPublishing || isRendering || savingCheckpoint}
+                  className={cn(
+                    "w-full flex items-center justify-center gap-2 rounded-full font-bold transition-all h-11",
+                    (isClipStudioV3?!highlightRender:renderReady)
+                      ? "border border-border bg-muted/40 text-foreground hover:bg-muted"
+                      : "shadow-lg shadow-primary/20 bg-primary hover:bg-primary-strong text-primary-foreground",
+                  )}
+                  variant={isClipStudioV3?(highlightRender?"brand-gradient":"outline"):renderReady?"outline":"default"}
+                >
+                  {isRendering ? (
+                    <>
+                      <Loader2 size={18} className="mr-1 animate-spin" />
+                      {renderStatus === "processing" || renderStatus === "queued"
+                        ? "Rendering…"
+                        : "Saving…"}
+                    </>
+                  ) : (
+                    <>
+                      <Save size={18} className="mr-1" />
+                      {renderReady ? "Re-render" : "Save & Render"}
+                    </>
+                  )}
+                </Button>
+                <SocialPublishTargets
+                  selected={socialPlatforms}
+                  onChange={setSocialPlatforms}
+                  disabled={isPublishing || isAlreadyPublished || !renderReady}
+                />
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <span className="block w-full">
+                      <Button
+                        size="default"
+                        onClick={openPublishPreview}
+                        disabled={isPublishing || isAlreadyPublished || !renderReady || isRendering}
+                        className="clip-publish-action w-full flex items-center justify-center gap-2 rounded-xl text-base font-semibold transition-all h-11 disabled:opacity-60"
+                        variant="outline"
+                      >
+                        {isPublishing ? (
+                          <>
+                            <span className="w-3.5 h-3.5 border-2 border-foreground border-t-transparent rounded-full animate-spin mr-2" />
+                            Publishing...
+                          </>
+                        ) : (
+                          <>
+                            {isAlreadyPublished
+                              ? "Already published"
+                              : t("clip_editor.polish.actions.publish")}
+                            {!isAlreadyPublished ? <ChevronRight size={18} /> : null}
+                          </>
+                        )}
+                      </Button>
+                    </span>
+                  </TooltipTrigger>
+                  <TooltipContent side="top" className="max-w-[280px]">
+                    {publishBlockedReason ||
+                      (!renderReady ? renderGateMessage : "Publish the rendered MP4 to your feed.")}
+                  </TooltipContent>
+                </Tooltip>
+                <Button
+                  variant="outline"
+                  size="default"
+                  onClick={() => void handleRenderDownload()}
+                  disabled={isPublishing || isRendering || !renderReady}
+                  className="w-full rounded-full font-bold transition-all h-11 disabled:opacity-60"
+                >
+                  <Download size={18} className="mr-2" />
+                  {t("clip_editor.polish.actions.download")}
+                </Button>
+              </div>
+
+              {/* Mobile Sticky Footer */}
+              <div className="lg:hidden space-y-3 pt-4 pb-28">
+                <div
+                  className={cn(
+                    "rounded-xl border px-3 py-2 text-[11px] font-medium",
+                    renderReady
+                      ? "text-muted-foreground"
+                      : "text-muted-foreground",
+                  )}
+                >
+                  {isRendering && renderLayerPhase === "running"
+                    ? `Rendering ${renderLayers[Math.min(renderLayerIndex, Math.max(0, renderLayers.length - 1))]?.short || "…"} · tap to expand status above`
+                    : renderReady
+                      ? "Video ready to publish or download."
+                      : "Save & Render required before Publish or Download."}
+                </div>
+                <SocialPublishTargets
+                  selected={socialPlatforms}
+                  onChange={setSocialPlatforms}
+                  disabled={isPublishing || isAlreadyPublished || !renderReady}
+                />
+              </div>
+              <div className="lg:hidden fixed bottom-20 left-0 right-0 p-4 bg-background/95 backdrop-blur-xl border-t border-border z-50 animate-in fade-in slide-in-from-bottom-5 duration-300 shadow-soft-xl">
+                <div className="max-w-md mx-auto grid grid-cols-6 gap-2">
+                  <EditorTooltip content={renderReady ? "Download" : "Save & Render first"}><Button
+                    onClick={() => void handleRenderDownload()}
+                    className="col-span-1 rounded-xl border-border bg-muted/50 hover:bg-muted active:scale-95 disabled:opacity-50"
+                    variant="outline"
+                    size="icon-2xl"
+                    disabled={isPublishing || isRendering || !renderReady}
+
+                  >
+                    <Download size={18} />
+                  </Button></EditorTooltip>
+                  {isClipStudioV3&&<div className="col-span-3">{polishVersionControls}</div>}
+                  <Button
+                    onClick={() => void handleSaveAndRender()}
+                    className={cn(
+                      "col-span-2 rounded-xl font-bold text-xs active:scale-95",
+                      (isClipStudioV3?highlightRender:!renderReady) && "bg-primary text-primary-foreground",
+                    )}
+                    variant={isClipStudioV3?(highlightRender?"brand-gradient":"outline"):renderReady?"outline":"default"}
+                    size="2xl"
+                    disabled={isPublishing || isRendering || savingCheckpoint}
+                  >
+                    {isRendering ? (
+                      <Loader2 size={16} className="animate-spin" />
+                    ) : (
+                      <>
+                        <Save size={14} className="mr-1 shrink-0" />
+                        {renderReady ? "Re-render" : "Save & Render"}
+                      </>
+                    )}
+                  </Button>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <span className="col-span-3 block">
+                        <Button
+                          onClick={openPublishPreview}
+                          size="2xl"
+                          disabled={
+                            isPublishing || isAlreadyPublished || !renderReady || isRendering
+                          }
+                          className="clip-publish-action w-full flex items-center justify-center gap-1.5 rounded-xl text-base font-semibold transition-all disabled:opacity-60"
+                        >
+                          {isPublishing
+                            ? "Publishing..."
+                            : isAlreadyPublished
+                              ? "Published"
+                              : t("clip_editor.polish.actions.publish")}
+                          {!isAlreadyPublished && renderReady ? <ChevronRight size={16} /> : null}
+                        </Button>
+                      </span>
+                    </TooltipTrigger>
+                    <TooltipContent side="top" className="max-w-[280px]">
+                      {publishBlockedReason ||
+                        (!renderReady ? renderGateMessage : "Publish the rendered MP4.")}
+                    </TooltipContent>
+                  </Tooltip>
+                </div>
+              </div>
+            </div>);
+  return (
+    <div className={isClipStudioV3?cn('clip-studio-v3 clip-editor-workspace space-y-2',step==='polish'&&'clip-editor-polish'):'space-y-2'}>
+{isClipStudioV3&&<nav aria-label="Breadcrumb" className="flex min-h-6 min-w-0 items-center gap-2 text-xs text-muted-foreground">
+<button type="button" onClick={()=>navigate('/create/clip')} className="inline-flex shrink-0 items-center gap-2 hover:text-foreground"><ChevronLeft size={14}/>Clip Studio</button>
+<span aria-hidden="true">/</span><span className="min-w-0 truncate" title={title}>{title}</span>
+<span aria-hidden="true">/</span>{step==='polish'?<button type="button" disabled={editsLocked} onClick={()=>{if(!editsLocked){stopAllPreviewPlayback();mergeSearchParams({step:'trim'});}}} className="shrink-0 hover:text-foreground disabled:opacity-50">Editor</button>:<span aria-current="page" className="shrink-0 text-foreground">Editor</span>}
+{step==='polish'&&<><span aria-hidden="true">/</span><span aria-current="page" className="shrink-0 text-foreground">Polish &amp; publish</span></>}
+</nav>}
+      <audio ref={mixBgmRef} preload="none" hidden />
+      {step === "polish" ? (
+        <MixGraphTap
+          videoRef={videoRef}
+          bgmRef={mixBgmRef}
+          tap
+          videoKey={videoSrc}
+          bgmKey={selectedTrackId}
+          wake={isPlaying}
+          noiseReduced={isNoiseReduced && !enhanceShowOriginal}
+        />
+      ) : null}
+      <SEO
+        title="Advanced AI Video Clip Studio"
+        description="AI Coach cuts, sound design, captions, and polish for short-form clips — then publish."
+      />
+      {!isClipStudioV3 && projectControls}
+      {coachBanner}
+      {unavailableSavedLayout&&<p role="status" className="rounded-lg border border-border bg-card p-3 text-sm text-muted-foreground">This saved advanced text layout is preserved in read-only mode. Advanced text editing must be available before this version can be changed.</p>}
+        {/* Compact step strip — keep canvas / side panels as the focus */}
+        {!isClipStudioV3 && editorSteps}
+
+      {!isClipStudioV3&&id&&!videoLoading?<div className="grid items-start gap-2 md:grid-cols-2"><ClipVideoInspector value={editorVideo} disabled={editsLocked} onChange={setEditorVideo}/><ClipImageOverlayInspector layers={clipOverlays} durationMs={t3DurationMs} playheadMs={t3PlayheadMs} disabled={editsLocked} onChange={setClipOverlays}/></div>:null}
 
         <div
           className={cn(
-            !composeEnabled && id
-              ? "grid gap-4 lg:grid-cols-[minmax(17.5rem,22rem)_minmax(0,1fr)] lg:items-start"
+            (!composeEnabled||isClipStudioV3&&manualCompose) && id
+              ? isClipStudioV3?"grid gap-3 lg:grid-cols-[minmax(19rem,21rem)_minmax(0,1fr)] lg:items-start":"grid gap-4 lg:grid-cols-[minmax(17.5rem,22rem)_minmax(0,1fr)] lg:items-start"
               : undefined,
           )}
         >
+          {isClipStudioV3&&manualCompose&&id&&<aside ref={leftPanelRef} className="clip-editor-left min-w-0 order-2 space-y-3 lg:order-1 lg:sticky lg:top-16 lg:max-h-[calc(100dvh-5rem)] lg:overflow-y-auto"><ClipMediaPanel projectId={id} sources={composeSources} disabled={editsLocked} onAppend={appendProjectMedia} onPreview={contentId=>{const source=composeSources.find(item=>item.contentId===contentId);if(source)void previewTimelineSource({...source,instanceId:source.instanceId??contentId},source.inMs);}}/><ClipSequenceCoach analysisBlocked={analysisBlocked} onPrepareAnalysis={prepareAnalysisPreview} prepareAnalysisLabel={step==='polish'?'Render preview':'Go to Polish'} sources={composeSources} joins={composeTransitions} speed={editorVideo.speed} onSeekTime={seconds=>{stopAllPreviewPlayback();stopSoundOverlays();setPreviewOriginal(false);setPreferFinalPreview(false);if(composeSources.length>1)sequencePreview.seek(seconds*1000*editorVideo.speed);else seekVideo(seconds*editorVideo.speed);}} contentId={id} context={prompt} onContext={setPrompt} durationSec={Math.max(.033,(trimEnd-trimStart)/editorVideo.speed)} disabled={editsLocked} beforeAnalyze={saveBeforeSoundDesign} onBusyChange={setSoundDesignBusy} initial={sequenceCoachAdvice} onAnalyzed={setSequenceCoachAdvice}/>{sequenceSoundDesignPanel}</aside>}
           {!composeEnabled && id ? (
             <aside
+              ref={leftPanelRef}
               className={cn(
-                "order-2 lg:order-1 lg:sticky lg:top-16 lg:max-h-[calc(100dvh-4.75rem)] lg:overflow-y-auto lg:overscroll-contain lg:pr-0.5",
+                "clip-editor-left min-w-0 order-2 lg:order-1 lg:sticky lg:top-16 lg:max-h-[calc(100dvh-4.75rem)] lg:overflow-y-auto lg:overscroll-contain lg:pr-0.5",
                 editsLocked && "pointer-events-none select-none opacity-55",
               )}
             >
@@ -3828,7 +5342,7 @@ export default function ClipEditor() {
                     spec.polishPrompt = ctx.slice(0, 200);
                     setPrompt(ctx);
                   }
-                  return contentApi.saveClipEdit(id, spec);
+                  return saveEditorDraft(id, spec);
                 }}
                 onBeats={(m) => {
                   setMarkers(m);
@@ -4037,12 +5551,22 @@ export default function ClipEditor() {
               />
               <div className="mt-4">
                 <SoundDesignPanel
+                  onAutomaticTransitions={isClipStudioV3&&composeSources.length>1?()=>{stopAllPreviewPlayback();stopSoundOverlays();setAutomaticAssistanceRequest(crypto.randomUUID());}:undefined}
+                  analysisBlocked={analysisBlocked} onPrepareAnalysis={prepareAnalysisPreview} prepareAnalysisLabel={step==='polish'?'Render preview':'Go to Polish'}
+                  onDraftChange={isClipStudioV3?stageAudioDraft:undefined}
+                  originalAudioPreview={videoSrc?{url:videoSrc,startSec:trimStart}:undefined}
+                  musicPreviewUrl={TRACKS.find(track=>track.id===selectedTrackId)?.url}
+                  onBeforeAudition={()=>{stopAllPreviewPlayback();stopSoundOverlays();}}
+                  previewMuted={isClipStudioV3&&isPreviewMuted}
+                  beforeAction={isClipStudioV3?saveBeforeSoundDesign:undefined}
+                  onBusyChange={isClipStudioV3?setSoundDesignBusy:undefined}
                   contentId={id}
-                  durationSec={Math.max(0.5, trimEnd - trimStart)}
+                  durationSec={Math.max(0.033, (trimEnd - trimStart)/editorVideo.speed)}
                   creatorContext={prompt}
                   disabled={editsLocked}
                   reviewHostEl={soundReviewHost}
-                  initialSoundDesign={persistedSoundDesign}
+                  initialSoundDesign={effectiveSoundDesign}
+                  libraryMusic={isClipStudioV3?libraryMusicProjection.music:undefined}
                   onApplied={(snapshot) => {
                     setSoundDesignMixActive(true);
                     if (snapshot) setPersistedSoundDesign(snapshot);
@@ -4057,8 +5581,7 @@ export default function ClipEditor() {
                   }}
                   onMusicMuteChange={(muted) => {
                     setIsMusicMuted(Boolean(muted));
-                    if (muted) setMusicVolume(0);
-                    else setMusicVolume((v) => (v <= 0 ? 0.22 : v));
+
                   }}
                   onRegisterOriginalSync={(api) => {
                     soundOriginalSyncRef.current = api;
@@ -4071,30 +5594,43 @@ export default function ClipEditor() {
             </aside>
           ) : null}
 
-          <div className={cn("min-w-0", !composeEnabled && id && "order-1 lg:order-2")}>
+          <div className={cn("min-w-0", (!composeEnabled||isClipStudioV3&&manualCompose) && id && "order-1 lg:order-2")}>
+<div className={isClipStudioV3?"grid min-w-0 items-start gap-3 xl:grid-cols-[minmax(0,1fr)_minmax(19rem,22rem)]":undefined}><div className="min-w-0">
+{isClipStudioV3&&<div className="clip-editor-steps mb-2">{editorSteps}</div>}
+
         {step === "trim" && (
           <div className="space-y-3 md:space-y-4">
             {/* Video Player Area */}
-            <div
+            <div data-clip-player className={cn("w-full space-y-1",isClipStudioV3&&"clip-timeline-player")} style={{"--clip-player-ratio":displayPreviewRatio} as React.CSSProperties}><div
               ref={trimPreviewRef}
-              className="aspect-video bg-background rounded-xl overflow-hidden relative group shadow-soft-xl border border-border"
+              data-clip-preview
+              className="bg-background rounded-xl overflow-hidden relative group shadow-soft-xl border border-border mx-auto w-full"
+              style={{aspectRatio:displayPreviewRatio,maxWidth:`min(100%, calc(${previewOriginal&&displayPreviewRatio>=1?'64dvh':isClipStudioV3?'46dvh':'54dvh'} * ${displayPreviewRatio}))`}}
             >
-              {videoSrc ? (
+              {previewGuides}
+              {activePreviewSrc ? (
                 <video
                   ref={videoRef}
-                  src={videoSrc}
-                  className="w-full h-full object-contain bg-black"
+                  key={sequencePreview.active?`sequence:${id}`:`${previewOriginal?'original':showingFinalRender?'rendered':'edit'}:${activePreviewSrc}`}
+                  src={activePreviewSrc||undefined}
+                  className="w-full h-full object-cover bg-black"
+                  style={previewReadOnly?{objectPosition:'center',objectFit:'contain'}:{...previewFilterStyle,objectPosition:cropMode==='face'?'center 17.5%':'center'}}
                   playsInline
+                  loop={previewReadOnly}
                   onLoadedMetadata={(e) => {
+                    if(previewOriginal&&activePreviewSrc&&e.currentTarget.videoWidth>0&&e.currentTarget.videoHeight>0)setOriginalMediaGeometry({src:activePreviewSrc,width:e.currentTarget.videoWidth,height:e.currentTarget.videoHeight});
+                    if(sequencePreview.active){sequencePreview.control.metadata(e.currentTarget);applyPreviewMix();return;}
+                    e.currentTarget.playbackRate=previewReadOnly?1:editorVideo.speed;
                     const d = e.currentTarget.duration;
+                    if(previewReadOnly){e.currentTarget.currentTime=0;setCurrentTime(0);if(showingFinalRender)setRenderPreviewDuration(d);else if(previewOriginal&&Number.isFinite(d)&&d>0)setDuration(d);applyPreviewMix();return;}
                     if (Number.isFinite(d) && d > 0) {
                       setDuration(d);
                       // Only clamp end to duration — never rewrite in-point after hydrate
-                      setTrimEnd((prev) => Math.min(Math.max(prev, 1), d));
+                      if(!composeEnabled)setTrimEnd((prev) => Math.min(Math.max(prev, 1), d));
                       if (!specHydratedRef.current) {
                         setTrimStart(0);
                         setTrimEnd(Math.min(30, d));
-                        specHydratedRef.current = true;
+                        specHydratedRef.current = true;setHydratedProjectId(id);
                       }
                       // Seek into trim window for preview
                       if (e.currentTarget.currentTime < trimStart) {
@@ -4103,8 +5639,10 @@ export default function ClipEditor() {
                     }
                   }}
                   onTimeUpdate={(e) => {
+                    if(sequencePreview.active){sequencePreview.control.tick(e.currentTarget);return;}
                     const t = e.currentTarget.currentTime;
                     setCurrentTime(t);
+                    if(previewReadOnly)return;
                     if (isReviewingTrim) {
                       if (coachViralApplied && coachTextCuts && coachTextCuts.length > 0) {
                         // Stitch review: advance cuts, then start polish after the last moment.
@@ -4151,11 +5689,15 @@ export default function ClipEditor() {
                     }
                     syncSoundOverlays(t, !e.currentTarget.paused);
                   }}
+                  onEnded={()=>{if(sequencePreview.active)sequencePreview.control.ended();}}
+                  onError={()=>{if(sequencePreview.active)sequencePreview.control.fail();}}
                   onPlay={(e) => {
+                    if(sequencePreview.active){applyPreviewMix();return;}
                     setIsPlaying(true);
                     syncSoundOverlays(e.currentTarget.currentTime, true);
                   }}
                   onPause={() => {
+                    if(sequencePreview.active)return;
                     setIsPlaying(false);
                     syncSoundOverlays(0, false);
                   }}
@@ -4172,19 +5714,18 @@ export default function ClipEditor() {
                 </div>
               )}
 
-              <TransitionPreviewOverlay
-                type={transitionPreview?.type ?? null}
-                caption={transitionPreview?.caption}
-                sfx={transitionPreview?.sfx}
-              />
+              {!previewReadOnly&&id&&clipOverlays.length?<ClipImageOverlayPreview contentId={id} layers={clipOverlays} timeMs={t3PlayheadMs} durationMs={t3DurationMs}/>:null}
 
               {/* AI Coach / caption live preview — drag to reposition (same as Polish) */}
               <ClipTypographyOverlay
+                finalRender={previewReadOnly}
+                aspect={clipOutputDimensions(clipAspect).width/clipOutputDimensions(clipAspect).height}
                 raw={canonicalTypographyRaw}
-                timeMs={Math.max(0, (currentTime - trimStart) * 1000)}
+                safeInset={t3Composition.safeInset}
+                timeMs={Math.max(0, (currentTime - trimStart) * 1000 / editorVideo.speed)}
                 locked={editsLocked}
                 enabled={canonicalTypography.active}
-                interactive={canonicalTypography.active && !editsLocked}
+                interactive={canonicalTypography.active && !previewReadOnly && !editsLocked && !t3LayoutBusy && !isPlaying}
                 layers={t3Composition.layers.map((layer) => ({
                   id: layer.id,
                   positionX: layer.positionX,
@@ -4196,10 +5737,10 @@ export default function ClipEditor() {
                   lineCount: Math.max(1, layer.text.split('\n').length),
                 }))}
                 activeLayerId={t3Composition.activeLayerId}
-                onSelectLayer={onT3SelectLayer}
+                onSelectLayer={layerId=>{stopAllPreviewPlayback();stopSoundOverlays();onT3SelectLayer(layerId);}}
                 onPositionChange={onT3PositionChange}
               />
-              {!editsLocked &&
+              {!previewReadOnly&&!editsLocked &&
               !canonicalTypography.active &&
               (topText || hooks[0]?.text) &&
               coachOverlayOnCut(currentTime, coachTextCuts) ? (
@@ -4214,7 +5755,7 @@ export default function ClipEditor() {
                   color={captionTextColor}
                 />
               ) : null}
-              {!editsLocked &&
+              {!previewReadOnly&&!editsLocked &&
               !canonicalTypography.active &&
               bottomText &&
               coachOverlayOnCut(currentTime, coachTextCuts) ? (
@@ -4229,7 +5770,7 @@ export default function ClipEditor() {
                   color={captionTextColor}
                 />
               ) : null}
-              
+
               {/* Auto-play indicator */}
               <div className="absolute top-4 left-4 md:top-6 md:left-6 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none">
                 <div className="flex items-center gap-2 px-3 py-1.5 bg-popover/80 backdrop-blur-xl rounded-full border border-border">
@@ -4238,13 +5779,13 @@ export default function ClipEditor() {
                 </div>
               </div>
 
-              <div className="absolute inset-0 flex items-center justify-center">
+              <div className={isClipStudioV3?"hidden":"absolute inset-0 flex items-center justify-center"}>
                 <motion.div
                   initial={false}
                   animate={{ scale: isPlaying ? 0.9 : 1, opacity: isPlaying ? 0 : 1 }}
                   className="pointer-events-none"
                 >
-                  <Button 
+                  <Button
                     size="icon-2xl"
                     variant="secondary"
                     className="md:size-20 bg-popover/80 backdrop-blur-xl rounded-full text-foreground border border-border shadow-soft-xl"
@@ -4256,19 +5797,19 @@ export default function ClipEditor() {
                   </Button>
                 </motion.div>
               </div>
-              
+
               {/* Tap to Play — under caption overlays so text stays draggable */}
-              <div 
+              <div
                 className="absolute inset-0 z-10 cursor-pointer"
                 onClick={() => void togglePlayback()}
               />
-              
+
               {/* Controls Overlay */}
-              <div className="absolute bottom-0 left-0 right-0 z-30 p-4 md:p-6 bg-gradient-to-t from-black/95 via-black/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none">
+              <div className={cn(isClipStudioV3&&"hidden","absolute bottom-0 left-0 right-0 p-3 bg-gradient-to-t from-black/95 via-black/50 to-transparent opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-300 pointer-events-none",isClipStudioV3?"z-10":"z-30")}>
                 <div className="space-y-4 pointer-events-auto">
                   {/* Miniature Progress Bar */}
                   <div className="h-1 w-full bg-foreground/20 rounded-full overflow-hidden">
-                    <motion.div 
+                    <motion.div
                       className="h-full bg-primary"
                       style={{ width: `${(currentTime / DURATION) * 100}%` }}
                       layoutId="playerProgress"
@@ -4278,7 +5819,7 @@ export default function ClipEditor() {
                   <div className="flex items-center justify-between text-foreground flex-wrap gap-3">
                     <div className="flex items-center gap-2 md:gap-4 flex-wrap">
                       {/* Play/Pause */}
-                      <Button 
+                      <Button
                         variant="ghost"
                         size="icon-sm"
                         onClick={() => void togglePlayback()}
@@ -4290,7 +5831,7 @@ export default function ClipEditor() {
 
                       {/* Volume Control */}
                       <div className="flex items-center gap-2 md:gap-3">
-                        <Button 
+                        <Button
                           variant="ghost"
                           size="icon-sm"
                           onClick={() => setIsClipMuted(!isClipMuted)}
@@ -4301,7 +5842,7 @@ export default function ClipEditor() {
                           {isClipMuted || clipVolume === 0 ? <VolumeX size={18} className="text-destructive" /> : <Volume2 size={18} />}
                         </Button>
                         <div className="hidden sm:flex w-24 items-center">
-                          <Slider 
+                          <Slider
                             min={0}
                             max={1}
                             step={0.01}
@@ -4330,7 +5871,7 @@ export default function ClipEditor() {
                     </div>
 
                     <div className="flex items-center gap-2">
-                      <Button 
+                      <Button
                         variant="ghost"
                         size="sm"
                         onClick={() => {
@@ -4344,20 +5885,20 @@ export default function ClipEditor() {
                         <RotateCcw size={12} className="md:w-3.5 md:h-3.5" />
                         <span className="hidden xs:inline">{t('clip_editor.player.reset_trim')}</span>
                       </Button>
-                      <Button variant="ghost" size="icon-sm" className="md:size-9 hover:bg-muted rounded-full text-foreground" aria-label={t('clip_editor.player.fullscreen')}>
+                      <Button variant="ghost" size="icon-sm" className="md:size-9 hover:bg-muted rounded-full text-foreground" onClick={()=>void requestPreviewFullscreen()} aria-label={t('clip_editor.player.fullscreen')}>
                         <Maximize size={18} />
                       </Button>
                     </div>
                   </div>
                 </div>
               </div>
-            </div>
+            </div>{isClipStudioV3&&previewTransport}</div>
 
             {/* Clip trim filmstrip / precision trim */}
-            <div className="ui-card p-4 md:p-8 space-y-6 relative overflow-hidden">
+            <div className={cn("ui-card p-4 md:p-8 space-y-6 relative overflow-hidden",isClipStudioV3&&"hidden")}>
               <AnimatePresence>
                 {(isScanning || isSuggestingTrim) && (
-                  <motion.div 
+                  <motion.div
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0 }}
@@ -4372,7 +5913,7 @@ export default function ClipEditor() {
                         <span className="text-xs font-mono font-bold text-foreground">{scanningProgress}%</span>
                       </div>
                       <div className="h-1.5 w-full bg-muted rounded-full overflow-hidden">
-                        <motion.div 
+                        <motion.div
                           initial={{ width: 0 }}
                           animate={{ width: `${scanningProgress}%` }}
                           className="h-full bg-primary shadow-[0_0_15px_rgba(var(--primary),0.5)]"
@@ -4395,7 +5936,7 @@ export default function ClipEditor() {
                   <div className="flex flex-wrap items-center gap-2">
                     <Tooltip>
                       <TooltipTrigger asChild>
-                        <Button 
+                        <Button
                           variant="outline"
                           size="default"
                           onClick={scanHighlights}
@@ -4415,7 +5956,7 @@ export default function ClipEditor() {
 
                     <Tooltip>
                       <TooltipTrigger asChild>
-                        <Button 
+                        <Button
                           variant="outline"
                           size="default"
                           onClick={suggestSmartTrim}
@@ -4431,7 +5972,7 @@ export default function ClipEditor() {
                       </TooltipContent>
                     </Tooltip>
                   </div>
-                  
+
                   {/* Precision Trim Slider */}
                   <div className="flex-1 min-w-[200px] flex items-center gap-3 px-4 py-2 bg-muted/50 rounded-lg border border-border">
                     <div className="space-y-1 flex-1">
@@ -4441,7 +5982,7 @@ export default function ClipEditor() {
                           {formatSpan(trimStart, trimEnd)}
                         </Badge>
                       </div>
-                      <Slider 
+                      <Slider
                         min={0}
                         max={DURATION}
                         step={0.1}
@@ -4465,7 +6006,7 @@ export default function ClipEditor() {
 
                 {/* Zoom Controls */}
                 <div className="flex items-center gap-2 bg-muted/50 p-1 rounded-md border border-border self-start md:self-auto">
-                  <Button 
+                  <Button
                     variant="ghost"
                     size="icon-sm"
                     onClick={() => setZoomLevel(Math.max(1, zoomLevel - 0.5))}
@@ -4474,18 +6015,18 @@ export default function ClipEditor() {
                     <ZoomOut size={12} />
                   </Button>
                   <div className="w-16 md:w-24 px-1 md:px-2">
-                    <Slider 
-                      value={[zoomLevel]} 
-                      min={1} 
-                      max={5} 
-                      step={0.1} 
+                    <Slider
+                      value={[zoomLevel]}
+                      min={1}
+                      max={5}
+                      step={0.1}
                       onValueChange={(v) => {
                         const val = Array.isArray(v) ? v[0] : v;
                         setZoomLevel(val);
-                      }} 
+                      }}
                     />
                   </div>
-                  <Button 
+                  <Button
                     variant="ghost"
                     size="icon-sm"
                     onClick={() => setZoomLevel(Math.min(5, zoomLevel + 0.5))}
@@ -4512,11 +6053,11 @@ export default function ClipEditor() {
                   ))}
                 </div>
 
-                <div 
+                <div
                   ref={scrollContainerRef}
                   className="relative overflow-x-auto overflow-y-hidden overscroll-x-contain rounded-lg border border-border no-scrollbar touch-pan-x"
                 >
-                  <div 
+                  <div
                     ref={timelineRef}
                     style={{ width: `${zoomLevel * 100}%` }}
                     className="relative h-16 md:h-[4.5rem] bg-muted group/timeline cursor-pointer min-w-full transition-[width] duration-300 ease-out"
@@ -4535,17 +6076,17 @@ export default function ClipEditor() {
                         const time = (i / waveformData.length) * DURATION;
                         const isWithinTrim = time >= trimStart && time <= trimEnd;
                         const isPlayed = currentTime > time;
-                        
+
                         return (
-                          <div 
-                            key={i} 
+                          <div
+                            key={i}
                             className={cn(
                               "w-1 rounded-full transition-all duration-500",
-                              isWithinTrim 
-                                ? (isPlayed ? "bg-primary/60" : "bg-primary shadow-[0_0_10px_rgba(var(--color-primary),0.3)]") 
+                              isWithinTrim
+                                ? (isPlayed ? "bg-primary/60" : "bg-primary shadow-[0_0_10px_rgba(var(--color-primary),0.3)]")
                                 : "bg-muted-foreground/20"
                             )}
-                            style={{ 
+                            style={{
                               height: `${Math.max(18, height * 0.7)}%`,
                               opacity: isWithinTrim ? 1 : 0.4
                             }}
@@ -4567,12 +6108,12 @@ export default function ClipEditor() {
 
                     {/* AI Markers */}
                     {markers.map((marker, i) => (
-                      <button
+                      <EditorTooltip content={`${t(`clip_editor.trim.markers.${marker.label}`, { defaultValue: marker.label.replace(/_/g, " ") })} · ${formatTime(marker.time)} — ${t(`clip_editor.trim.marker_roles.${marker.label}`, { defaultValue: beatPurpose(marker.label) })}`}><button
                         type="button"
                         key={`${marker.label}-${i}`}
                         className="absolute inset-y-0 z-10 w-10 -translate-x-1/2 group/marker"
                         style={{ left: `${(marker.time / Math.max(0.5, DURATION)) * 100}%` }}
-                        title={`${t(`clip_editor.trim.markers.${marker.label}`, { defaultValue: marker.label.replace(/_/g, " ") })} · ${formatTime(marker.time)} — ${t(`clip_editor.trim.marker_roles.${marker.label}`, { defaultValue: beatPurpose(marker.label) })}`}
+
                         onClick={(e) => {
                           e.stopPropagation();
                           seekVideo(marker.time);
@@ -4587,18 +6128,18 @@ export default function ClipEditor() {
                             })}
                           </span>
                         </span>
-                      </button>
+                      </button></EditorTooltip>
                     ))}
 
                     {/* AI Suggested Trim Range */}
                     {suggestedTrim && (
-                      <motion.div 
+                      <motion.div
                         initial={{ opacity: 0, scaleY: 0.8 }}
                         animate={{ opacity: 1, scaleY: 1 }}
                         className="absolute inset-y-0 bg-brand-secondary/5 border-2 border-brand-secondary/30 border-dashed z-20"
-                        style={{ 
-                          left: `${(suggestedTrim.start / DURATION) * 100}%`, 
-                          right: `${100 - (suggestedTrim.end / DURATION) * 100}%` 
+                        style={{
+                          left: `${(suggestedTrim.start / DURATION) * 100}%`,
+                          right: `${100 - (suggestedTrim.end / DURATION) * 100}%`
                         }}
                       >
                         <div className="absolute -top-6 left-1/2 -translate-x-1/2 flex flex-col items-center">
@@ -4612,7 +6153,7 @@ export default function ClipEditor() {
                             </span>
                           </div>
                         </div>
-                        
+
                         <Button
                           size="sm"
                           onClick={(e) => {
@@ -4629,13 +6170,13 @@ export default function ClipEditor() {
                     )}
 
                     {/* Trim Range Overlay */}
-                    <motion.div 
+                    <motion.div
                       layout
                       transition={{ type: "spring", bounce: 0, duration: 0.2 }}
                       className="absolute inset-y-0 bg-primary/10 border-x-2 border-primary/50"
-                      style={{ 
-                        left: `${(trimStart / DURATION) * 100}%`, 
-                        right: `${100 - (trimEnd / DURATION) * 100}%` 
+                      style={{
+                        left: `${(trimStart / DURATION) * 100}%`,
+                        right: `${100 - (trimEnd / DURATION) * 100}%`
                       }}
                     >
                       {/* Floating Duration Label */}
@@ -4648,13 +6189,13 @@ export default function ClipEditor() {
                     </motion.div>
 
                     {/* Start Handle */}
-                    <motion.div 
+                    <motion.div
                       layout
                       transition={{ type: "spring", bounce: 0, duration: 0.2 }}
                       className="absolute inset-y-0 z-30 flex items-center"
                       style={{ left: `${(trimStart / DURATION) * 100}%` }}
                     >
-                      <div 
+                      <div
                         onMouseDown={(e) => { e.stopPropagation(); setIsDragging("start"); }}
                         onTouchStart={(e) => { e.stopPropagation(); setIsDragging("start"); }}
                         className={cn(
@@ -4666,10 +6207,10 @@ export default function ClipEditor() {
                         <GripVertical size={10} className="text-primary-foreground/80" />
                         <div className="w-1 h-4 bg-primary-foreground/40 rounded-full mt-1" />
                       </div>
-                      
+
                       <AnimatePresence>
                         {isDragging === "start" && (
-                          <motion.div 
+                          <motion.div
                             initial={{ opacity: 0, y: 10, scale: 0.9 }}
                             animate={{ opacity: 1, y: 0, scale: 1 }}
                             exit={{ opacity: 0, y: 10, scale: 0.9 }}
@@ -4683,13 +6224,13 @@ export default function ClipEditor() {
                     </motion.div>
 
                     {/* End Handle */}
-                    <motion.div 
+                    <motion.div
                       layout
                       transition={{ type: "spring", bounce: 0, duration: 0.2 }}
                       className="absolute inset-y-0 z-30 flex items-center"
                       style={{ left: `${(trimEnd / DURATION) * 100}%` }}
                     >
-                      <div 
+                      <div
                         onMouseDown={(e) => { e.stopPropagation(); setIsDragging("end"); }}
                         onTouchStart={(e) => { e.stopPropagation(); setIsDragging("end"); }}
                         className={cn(
@@ -4704,7 +6245,7 @@ export default function ClipEditor() {
 
                       <AnimatePresence>
                         {isDragging === "end" && (
-                          <motion.div 
+                          <motion.div
                             initial={{ opacity: 0, y: 10, scale: 0.9 }}
                             animate={{ opacity: 1, y: 0, scale: 1 }}
                             exit={{ opacity: 0, y: 10, scale: 0.9 }}
@@ -4718,7 +6259,7 @@ export default function ClipEditor() {
                     </motion.div>
 
                     {/* Playhead */}
-                    <motion.div 
+                    <motion.div
                       layout
                       transition={{ type: "spring", bounce: 0, duration: 0.1 }}
                       className="absolute inset-y-0 z-40 w-0.5 bg-primary-foreground shadow-[0_0_10px_rgba(var(--primary-rgb),0.8)] pointer-events-none"
@@ -4726,7 +6267,7 @@ export default function ClipEditor() {
                     >
                       <div className="absolute top-0 left-1/2 -translate-x-1/2 w-3 h-3 bg-primary-foreground rounded-full shadow-lg" />
                       {/* Draggable playhead handle */}
-                    <div 
+                    <div
                         onMouseDown={(e) => { e.stopPropagation(); setIsDragging("playhead"); }}
                         onTouchStart={(e) => { e.stopPropagation(); setIsDragging("playhead"); }}
                         className="absolute -top-2 left-1/2 -translate-x-1/2 w-8 h-8 md:w-6 md:h-6 bg-foreground/20 hover:bg-foreground/40 rounded-full cursor-grab active:cursor-grabbing pointer-events-auto flex items-center justify-center transition-colors touch-none"
@@ -4779,13 +6320,13 @@ export default function ClipEditor() {
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
                     {markers.map((marker, i) => (
-                      <button
+                      <EditorTooltip content={t(`clip_editor.trim.marker_roles.${marker.label}`, {
+                          defaultValue: beatPurpose(marker.label),
+                        })}><button
                         type="button"
                         key={`${marker.label}-chip-${i}`}
                         onClick={() => seekVideo(marker.time)}
-                        title={t(`clip_editor.trim.marker_roles.${marker.label}`, {
-                          defaultValue: beatPurpose(marker.label),
-                        })}
+
                         className="inline-flex flex-col items-start gap-0.5 rounded-lg border border-primary/20 bg-background px-2 py-1.5 text-left hover:bg-primary/10"
                       >
                         <span className="inline-flex items-center gap-1.5 text-[10px] font-bold text-primary">
@@ -4800,7 +6341,7 @@ export default function ClipEditor() {
                             defaultValue: beatPurpose(marker.label),
                           })}
                         </span>
-                      </button>
+                      </button></EditorTooltip>
                     ))}
                   </div>
                 </div>
@@ -4833,8 +6374,8 @@ export default function ClipEditor() {
                     </div>
                   </div>
                 </div>
-                <Button 
-                  onClick={handleApplyTrim}
+                <Button
+                  onClick={() => void handleApplyTrim()}
                   size="default"
                   className="rounded-full shadow-lg shadow-primary/20 flex items-center justify-center gap-2 active:scale-95 font-bold w-full md:w-auto h-11 px-6"
                 >
@@ -4844,6 +6385,7 @@ export default function ClipEditor() {
               </div>
             </div>
 
+            {sequenceTimeline}
             {/* AI Sound Design Review — after trim timeline */}
             <div
               ref={setSoundReviewHost}
@@ -4854,11 +6396,12 @@ export default function ClipEditor() {
         )}
 
         {step === "polish" && (
-          <motion.div 
+          <motion.div
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             className="space-y-2"
           >
+            {!isClipStudioV3&&<>
             <div className="flex items-center justify-between px-1">
               <Button
                 variant="ghost"
@@ -4877,6 +6420,8 @@ export default function ClipEditor() {
               </Button>
             </div>
 
+            </>}
+
             {isAlreadyPublished ? (
               <div className="rounded-xl border border-border bg-muted/40 px-4 py-3 text-xs text-muted-foreground">
                 This clip is already published. Publish and social targets are locked. You can still tweak polish and use{" "}
@@ -4884,7 +6429,7 @@ export default function ClipEditor() {
               </div>
             ) : null}
 
-            {composeEnabled && composeSources.length >= 2 && (
+            {composeEnabled && composeSources.length >= 2 && searchParams.get('manual')!=='1' && (
               <ComposeTimelinePanel
                 contentId={id!}
                 sources={composeSources}
@@ -4897,80 +6442,52 @@ export default function ClipEditor() {
               />
             )}
 
-            {composeEnabled && id ? (
-              <div className="mt-2">
-                <SoundDesignPanel
-                  contentId={id}
-                  durationSec={Math.max(0.5, trimEnd - trimStart)}
-                  creatorContext={prompt}
-                  storyEngine
-                  disabled={editsLocked}
-                  reviewHostEl={soundReviewHost}
-                  initialSoundDesign={persistedSoundDesign}
-                  onApplied={(snapshot) => {
-                    setSoundDesignMixActive(true);
-                    if (snapshot) setPersistedSoundDesign(snapshot);
-                  }}
-                  onOriginalLevelChange={(linear, muted) => {
-                    if (editsLocked) return;
-                    syncingFromSrcRef.current = true;
-                    setClipVolume(linear);
-                    setIsClipMuted(Boolean(muted) || linear < 0.0001);
-                    queueMicrotask(() => {
-                      syncingFromSrcRef.current = false;
-                    });
-                  }}
-                  onMusicMuteChange={(muted) => {
-                    if (editsLocked) return;
-                    setIsMusicMuted(Boolean(muted));
-                    if (muted) setMusicVolume(0);
-                    else setMusicVolume((v) => (v <= 0 ? 0.22 : v));
-                  }}
-                  onRegisterOriginalSync={(api) => {
-                    soundOriginalSyncRef.current = api;
-                  }}
-                  onRegisterMusicSync={(api) => {
-                    soundMusicSyncRef.current = api;
-                  }}
-                />
-              </div>
-            ) : null}
+            {(!isClipStudioV3||!manualCompose)&&sequenceSoundDesignPanel}
 
-            <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(360px,420px)] gap-4 lg:gap-5 pb-32 md:pb-0 lg:items-start">
+            <div className={isClipStudioV3?"min-w-0 space-y-3":"grid lg:grid-cols-[minmax(0,1fr)_minmax(360px,420px)] gap-4 lg:gap-5 pb-32 md:pb-0 lg:items-start"}>
               {/* Preview Column — stays visible while caption controls scroll */}
-              <div className="space-y-3 md:space-y-4 lg:sticky lg:top-16 lg:self-start">
+              <div className="space-y-3 md:space-y-4 lg:sticky lg:top-3 lg:self-start">
+
                 <div className="w-full flex flex-col items-center space-y-3">
-                <div
+                <div data-clip-player className={cn("w-full space-y-1",isClipStudioV3&&"clip-timeline-player")} style={{"--clip-player-ratio":displayPreviewRatio} as React.CSSProperties}><div
                   ref={polishPreviewRef}
+                  data-clip-preview
                   className="relative bg-background rounded-xl overflow-hidden shadow-soft-2xl border border-border group mx-auto"
                   style={{
-                    aspectRatio: "9 / 16",
-                    height: "min(72dvh, 680px)",
-                    width: "auto",
-                    maxWidth: "min(100%, 360px)",
+                    aspectRatio: displayPreviewRatio,
+                    height: 'auto',
+                    width: `min(100%, calc(${previewOriginal&&displayPreviewRatio>=1?'64dvh':isClipStudioV3?'72dvh':'min(54dvh, 560px)'} * ${displayPreviewRatio}))`,
+                    maxWidth: !isClipStudioV3&&displayPreviewRatio<1 ? '360px' : '100%',
                   }}
                 >
-                {(showingFinalRender ? renderPreviewSrc : videoSrc) ? (
+                {previewGuides}
+                {activePreviewSrc ? (
                   <div
                     className="w-full h-full"
-                    style={showingFinalRender ? undefined : previewFilterStyle}
+                    style={previewReadOnly ? undefined : previewFilterStyle}
                   >
                   <video
                     ref={videoRef}
-                    key={showingFinalRender ? `final-${renderPreviewSrc}` : `live-${videoSrc}`}
-                    src={(showingFinalRender ? renderPreviewSrc : videoSrc) || undefined}
+                    key={sequencePreview.active?`sequence:${id}`:`${previewOriginal?'original':showingFinalRender?'rendered':'edit'}:${activePreviewSrc}`}
+                    src={activePreviewSrc || undefined}
                     className="w-full h-full object-cover transform-gpu"
+                    style={{objectFit:previewOriginal?'contain':undefined,objectPosition:previewReadOnly?'center':cropMode==='face'?'center 17.5%':'center'}}
                     muted={false}
                     playsInline
                     controls={false}
+                    loop={previewReadOnly}
                     onLoadedMetadata={(e) => {
-                      if (showingFinalRender) {
+                      if(previewOriginal&&activePreviewSrc&&e.currentTarget.videoWidth>0&&e.currentTarget.videoHeight>0)setOriginalMediaGeometry({src:activePreviewSrc,width:e.currentTarget.videoWidth,height:e.currentTarget.videoHeight});
+                    if(sequencePreview.active){sequencePreview.control.metadata(e.currentTarget);applyPreviewMix();return;}
+                      if (previewReadOnly) {
                         e.currentTarget.currentTime = 0;
                         setCurrentTime(0);
-                        setRenderPreviewDuration(
+                        if(showingFinalRender)setRenderPreviewDuration(
                           Number.isFinite(e.currentTarget.duration) ? e.currentTarget.duration : 0,
                         );
+                        else if(previewOriginal&&Number.isFinite(e.currentTarget.duration))setDuration(e.currentTarget.duration);
                         mixBgmRef.current?.pause();
+                        applyPreviewMix();
                         return;
                       }
                       const start = finalTrim?.start ?? trimStart;
@@ -4979,16 +6496,10 @@ export default function ClipEditor() {
                       applyPreviewMix();
                     }}
                     onTimeUpdate={(e) => {
+                      if(sequencePreview.active){sequencePreview.control.tick(e.currentTarget);return;}
                       const tNow = e.currentTarget.currentTime;
                       setCurrentTime(tNow);
-                      if (showingFinalRender) {
-                        const dur = e.currentTarget.duration || renderPreviewDuration;
-                        if (dur > 0 && tNow >= dur - 0.05) {
-                          e.currentTarget.currentTime = 0;
-                          setCurrentTime(0);
-                        }
-                        return;
-                      }
+                      if (previewReadOnly) return;
                       const start = finalTrim?.start ?? trimStart;
                       const end = finalTrim?.end ?? trimEnd;
                       if (tickCoachStitch(e.currentTarget, tNow)) return;
@@ -5016,11 +6527,14 @@ export default function ClipEditor() {
                       }
                       syncSoundOverlays(tNow, !e.currentTarget.paused);
                     }}
+                    onEnded={()=>{if(sequencePreview.active)sequencePreview.control.ended();}}
+                    onError={()=>{if(sequencePreview.active)sequencePreview.control.fail();}}
                     onPlay={(e) => {
+                      if(sequencePreview.active){applyPreviewMix();return;}
                       setIsPlaying(true);
                       setPreviewingTrackId(null);
                       transitionFiredKeysRef.current.clear();
-                      if (showingFinalRender) {
+                      if (previewReadOnly) {
                         mixBgmRef.current?.pause();
                         stopSoundOverlays();
                         return;
@@ -5028,6 +6542,7 @@ export default function ClipEditor() {
                       syncSoundOverlays(e.currentTarget.currentTime, true);
                     }}
                     onPause={() => {
+                      if(sequencePreview.active)return;
                       setIsPlaying(false);
                       mixBgmRef.current?.pause();
                       syncSoundOverlays(0, false);
@@ -5040,13 +6555,7 @@ export default function ClipEditor() {
                   </div>
                 )}
 
-                {!showingFinalRender ? (
-                  <TransitionPreviewOverlay
-                    type={transitionPreview?.type ?? null}
-                    caption={transitionPreview?.caption}
-                    sfx={transitionPreview?.sfx}
-                  />
-                ) : null}
+                {!previewReadOnly&&id&&clipOverlays.length?<ClipImageOverlayPreview contentId={id} layers={clipOverlays} timeMs={t3PlayheadMs} durationMs={t3DurationMs}/>:null}
 
                 <button
                   type="button"
@@ -5055,7 +6564,7 @@ export default function ClipEditor() {
                   aria-label={isPlaying ? t('clip_editor.player.pause') : t('clip_editor.player.play')}
                 />
 
-                <div className="absolute inset-0 z-[16] flex items-center justify-center pointer-events-none">
+                <div className={isClipStudioV3?"hidden":"absolute inset-0 z-[16] flex items-center justify-center pointer-events-none"}>
                   <motion.div
                     initial={false}
                     animate={{ scale: isPlaying ? 0.9 : 1, opacity: isPlaying ? 0 : 1 }}
@@ -5073,7 +6582,7 @@ export default function ClipEditor() {
                     : `${formatTime(Math.max(0, currentTime - (finalTrim?.start ?? trimStart)))} / ${formatTime((finalTrim?.end ?? trimEnd) - (finalTrim?.start ?? trimStart))}`}
                 </div>
 
-                {!showingFinalRender && (enhanceShowOriginal || isNoiseReduced || colorCorrection > 0) ? (
+                {!previewReadOnly && (enhanceShowOriginal || isNoiseReduced || colorCorrection > 0) ? (
                   <div className="absolute bottom-3 left-3 right-3 z-20 pointer-events-none flex justify-center">
                     <div className="px-2.5 py-1 rounded-md bg-black/70 text-[10px] font-bold text-white">
                       {enhanceShowOriginal
@@ -5113,20 +6622,22 @@ export default function ClipEditor() {
                     ) : (
                       <>
                         <Sparkles size={12} className="text-primary" />
-                        Live preview
+                        {previewOriginal?'Original clip':'Edit preview'}
                       </>
                     )}
                   </div>
                 </div>
-                
+
                 {/* Caption overlays only for live preview — final render already has them burned in */}
                 <ClipTypographyOverlay
-                  raw={canonicalTypographyRaw}
-                  timeMs={Math.max(0, (currentTime - trimStart) * 1000)}
+                  aspect={clipOutputDimensions(clipAspect).width/clipOutputDimensions(clipAspect).height}
+                raw={canonicalTypographyRaw}
+                safeInset={t3Composition.safeInset}
+                  timeMs={Math.max(0, (currentTime - trimStart) * 1000 / editorVideo.speed)}
                   locked={editsLocked}
-                  finalRender={showingFinalRender}
+                  finalRender={previewReadOnly}
                   enabled={canonicalTypography.active}
-                  interactive={canonicalTypography.active && !editsLocked && !showingFinalRender}
+                  interactive={canonicalTypography.active && !editsLocked && !previewReadOnly && !t3LayoutBusy && !isPlaying}
                   layers={t3Composition.layers.map((layer) => ({
                     id: layer.id,
                     positionX: layer.positionX,
@@ -5138,10 +6649,10 @@ export default function ClipEditor() {
                     lineCount: Math.max(1, layer.text.split('\n').length),
                   }))}
                   activeLayerId={t3Composition.activeLayerId}
-                  onSelectLayer={onT3SelectLayer}
+                  onSelectLayer={layerId=>{stopAllPreviewPlayback();stopSoundOverlays();onT3SelectLayer(layerId);}}
                   onPositionChange={onT3PositionChange}
                 />
-                {!showingFinalRender &&
+                {!previewReadOnly &&
                 !canonicalTypography.active &&
                 !editsLocked &&
                 (topText || hooks[0]?.text) &&
@@ -5157,7 +6668,7 @@ export default function ClipEditor() {
                     color={captionTextColor}
                   />
                 ) : null}
-                {!showingFinalRender &&
+                {!previewReadOnly &&
                 !canonicalTypography.active &&
                 !editsLocked &&
                 bottomText &&
@@ -5173,13 +6684,13 @@ export default function ClipEditor() {
                     color={captionTextColor}
                   />
                 ) : null}
-                  </div>
-                <Button
+                  </div>{isClipStudioV3&&previewTransport}</div>
+                {!isClipStudioV3&&(<Button
                   type="button"
                   size="lg"
                   className="w-full rounded-full font-bold h-11"
                   onClick={() => void togglePlayback()}
-                  disabled={!(showingFinalRender ? renderPreviewSrc : videoSrc)}
+                  disabled={!activePreviewSrc}
                 >
                   {isPlaying ? <Pause size={18} fill="currentColor" className="mr-2" /> : <Play size={18} fill="currentColor" className="mr-2 ml-0.5" />}
                   {isPlaying
@@ -5189,8 +6700,9 @@ export default function ClipEditor() {
                       : selectedTrackId
                         ? "Preview with Music"
                         : "Preview Clip"}
-                </Button>
+                </Button>)}
               </div>
+                {sequenceTimeline}
                 {/* AI Sound Design Review — under polish clip preview (hidden when empty) */}
                 <div
                   ref={setSoundReviewHost}
@@ -5200,1314 +6712,19 @@ export default function ClipEditor() {
             </div>
 
             {/* Controls Column — independent scroll on lg (CLIP-SCROLL); canvas column stays sticky */}
-            <div
-              className={cn(
-                "relative flex flex-col gap-3 lg:pr-0",
-                "lg:max-h-[calc(100dvh-4.75rem)] lg:overflow-y-auto lg:overscroll-contain",
-                editsLocked && "pointer-events-none select-none",
-              )}
-            >
-              {editsLocked ? (
-                <div className="absolute inset-0 z-20 flex items-start justify-center rounded-xl bg-background/55 px-4 pt-6 backdrop-blur-[1px]">
-                  <div className="rounded-xl border border-amber-500/35 bg-amber-500/10 px-3 py-2 text-center text-[11px] font-semibold text-amber-900 shadow-sm dark:text-amber-100">
-                    Rendering in progress — edits locked until Final Preview finishes.
-                  </div>
-                </div>
-              ) : null}
-              <div
-                className={cn(
-                  "ui-card p-0 overflow-visible lg:border-border shrink-0 flex flex-col",
-                  editsLocked && "opacity-55",
-                )}
-                aria-disabled={editsLocked || undefined}
-              >
-                <div className="flex flex-wrap items-center gap-2 px-3 pt-3 pb-1">
-                  <Badge variant="outline" className="bg-primary/5 border-primary/20 text-primary text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5">
-                    {t('clip_editor.polish.polishing')}
-                  </Badge>
-                  {isAlreadyPublished ? (
-                    <Badge variant="outline" className="bg-muted border-border text-muted-foreground text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5">
-                      Published
-                    </Badge>
-                  ) : null}
-                </div>
-                <RenderLayerProgressBanner
-                  layers={renderLayers}
-                  currentIndex={renderLayerIndex}
-                  phase={renderLayerPhase}
-                  expanded={renderLayersExpanded}
-                  onToggle={() => setRenderLayersExpanded((v) => !v)}
-                  className="mx-3 mb-1"
-                />
-                <Accordion
-                  multiple
-                  value={openPolishSections}
-                  onValueChange={(value) => {
-                    setOpenPolishSections(value);
-                    if (value.length) setActivePolishTab(value[value.length - 1]!);
-                  }}
-                  className="w-full"
-                >
-                  <div className="px-2 sm:px-3 py-2">
-                    <AccordionItem value="details" className="border border-border/50 rounded-xl mb-2 overflow-hidden px-2 sm:px-3">
-                      <AccordionTrigger className="py-2.5 px-2 hover:no-underline rounded-lg bg-muted/35 hover:bg-muted/50 data-panel-open:bg-primary/10">
-                        <span className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-primary">
-                          <Settings size={14} className="shrink-0" />
-                          {t('clip_editor.polish.tabs.details')}
-                        </span>
-                      </AccordionTrigger>
-                      <AccordionContent className="space-y-6 pb-4 px-1 pt-3">
-                      {/* Trim Summary */}
-                      <div className="p-3 md:p-4 bg-muted/50 rounded-xl border border-border flex items-center justify-between">
-                        <div className="flex items-center gap-3">
-                          <div className="ui-icon-chip-primary w-8 h-8 md:w-10 md:h-10">
-                            <Scissors size={14} className="md:size-18" />
-                          </div>
-                          <div>
-                            <p className="text-[9px] font-bold text-muted-foreground leading-none mb-1">{t('clip_editor.polish.details.duration')}</p>
-                            <p className="text-xs md:text-sm font-bold font-mono">{formatTime(finalTrim?.start || 0)} - {formatTime(finalTrim?.end || DURATION)}</p>
-                          </div>
-                        </div>
-                        <button 
-                          onClick={() => mergeSearchParams({ step: "trim" })}
-                          className="ui-link-primary text-[10px] font-black"
-                        >
-                          {t('clip_editor.polish.details.change')}
-                        </button>
-                      </div>
-
-                      {/* Title & Description */}
-                      <div className="space-y-4">
-                        {/* Creation Prompt (Optional Context for AI) */}
-                        {composeEnabled && <div className="space-y-1.5">
-                          <div className="flex justify-between items-center px-1">
-                            <label className="text-[10px] font-bold text-muted-foreground">{t('clip_editor.polish.details.context_label')}</label>
-                            <span className={cn(
-                              "text-[9px] font-mono transition-colors",
-                              prompt.length >= 180 ? "text-amber-500" : "text-muted-foreground"
-                            )}>
-                              {prompt.length}/200
-                            </span>
-                          </div>
-                          <Input 
-                            value={prompt}
-                            onChange={(e) => setPrompt(e.target.value.slice(0, 200))}
-                            placeholder={t('clip_editor.polish.details.context_placeholder')}
-                            className="h-10 bg-muted/20 border-border rounded-md text-xs font-medium"
-                          />
-                          <p className="text-[9px] text-muted-foreground">{t('clip_editor.polish.details.context_help')}</p>
-                        </div>}
-
-                        <div className="space-y-1.5">
-                          <div className="flex justify-between items-center">
-                            <div className="flex items-center gap-2">
-                              <label className="text-[10px] font-bold text-muted-foreground">{t('clip_editor.polish.details.clip_title')}</label>
-                              <Tooltip>
-                                <TooltipTrigger asChild>
-                                  <Button 
-                                    variant="ghost"
-                                    size="sm"
-                                    onClick={generateAITitle}
-                                    disabled={isGeneratingTitle}
-                                    className="h-auto p-0 flex items-center gap-1.5 text-[10px] font-bold text-primary hover:text-primary/80 hover:bg-transparent disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                                  >
-                                    {isGeneratingTitle ? (
-                                      <Loader2 size={12} className="animate-spin" />
-                                    ) : (
-                                      <Sparkles size={12} />
-                                    )}
-                                    {t('clip_editor.polish.details.ai_suggest')}
-                                  </Button>
-                                </TooltipTrigger>
-                                <TooltipContent side="right">
-                                  {t('clip_editor.polish.details.title_tooltip')}
-                                </TooltipContent>
-                              </Tooltip>
-                            </div>
-                            <span className={cn(
-                              "text-[10px] font-mono",
-                              title.length > 70 ? "text-orange-500" : "text-muted-foreground"
-                            )}>
-                              {title.length}/80
-                            </span>
-                          </div>
-                          <Input 
-                            value={title}
-                            onChange={(e) => setTitle(e.target.value.slice(0, 80))}
-                            placeholder={t('clip_editor.polish.details.title_placeholder')}
-                            className="h-12 bg-muted/30 border-border rounded-md text-sm font-medium"
-                          />
-                        </div>
-
-                        <div className="space-y-1.5">
-                          <div className="flex justify-between items-center">
-                            <label className="text-[10px] font-bold text-muted-foreground">{t('clip_editor.polish.details.caption')}</label>
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <Button 
-                                  variant="ghost"
-                                  size="sm"
-                                  onClick={generateAICaption}
-                                  disabled={isGeneratingCaption || !title}
-                                  className="h-auto p-0 flex items-center gap-1.5 text-[10px] font-bold text-primary hover:text-primary/80 hover:bg-transparent disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                                >
-                                  {isGeneratingCaption ? (
-                                    <Loader2 size={12} className="animate-spin" />
-                                  ) : (
-                                    <Sparkles size={12} />
-                                  )}
-                                  {t('clip_editor.polish.details.ai_generate')}
-                                </Button>
-                              </TooltipTrigger>
-                              <TooltipContent side="right">
-                                {t('clip_editor.polish.details.caption_tooltip')}
-                              </TooltipContent>
-                            </Tooltip>
-                          </div>
-                          <Textarea 
-                            value={description}
-                            onChange={(e) => {
-                              const next = e.target.value;
-                              const extracted = next.match(/#[\p{L}\p{N}_]+/gu) ?? [];
-                              if (extracted.length) {
-                                const cleaned = next
-                                  .replace(/#[\p{L}\p{N}_]+/gu, ' ')
-                                  .replace(/[ \t]+\n/g, '\n')
-                                  .replace(/\n{3,}/g, '\n\n')
-                                  .replace(/[ \t]{2,}/g, ' ')
-                                  .trim();
-                                setDescription(cleaned);
-                                setHashtags((prev) => {
-                                  const merged = [...prev];
-                                  for (const raw of extracted) {
-                                    const tag = raw.startsWith('#') ? raw : `#${raw}`;
-                                    if (!merged.some((h) => h.toLowerCase() === tag.toLowerCase())) {
-                                      merged.push(tag);
-                                    }
-                                  }
-                                  return merged.slice(0, 30);
-                                });
-                                return;
-                              }
-                              setDescription(next);
-                            }}
-                            placeholder={t('clip_editor.polish.details.caption_placeholder')}
-                            rows={4}
-                            className="bg-muted/30 border-border rounded-md text-sm font-medium resize-none"
-                          />
-                          
-                          <AnimatePresence>
-                            {aiSuggestions.length > 0 && (
-                              <motion.div 
-                                initial={{ height: 0, opacity: 0 }}
-                                animate={{ height: "auto", opacity: 1 }}
-                                exit={{ height: 0, opacity: 0 }}
-                                className="mt-3 space-y-2 overflow-hidden"
-                              >
-                                <p className="text-[10px] font-bold text-muted-foreground">{t('clip_editor.polish.details.ai_suggestions_label')}</p>
-                                <div className="grid gap-2">
-                                  {aiSuggestions.map((suggestion, idx) => (
-                                    <Button
-                                      key={idx}
-                                      variant="outline"
-                                      onClick={() => {
-                                        setDescription(suggestion);
-                                        setAiSuggestions([]);
-                                      }}
-                                      className="justify-start h-auto p-3 bg-primary/5 border-primary/10 rounded-md text-xs font-medium text-primary hover:bg-primary/10 transition-all text-left whitespace-normal"
-                                    >
-                                      {suggestion}
-                                    </Button>
-                                  ))}
-                                </div>
-                              </motion.div>
-                            )}
-                          </AnimatePresence>
-                        </div>
-
-                        {/* Hashtags — chips only here; caption body stays tag-free */}
-                        <div className="space-y-1">
-                          <div className="flex items-center justify-between gap-2">
-                            <label className="text-[10px] font-bold text-muted-foreground leading-none">
-                              {t('clip_editor.polish.details.hashtags', { defaultValue: 'Hashtags' })}
-                            </label>
-                            {hashtags.length > 0 ? (
-                              <span className="text-[9px] font-mono text-muted-foreground">
-                                {hashtags.length} tag{hashtags.length === 1 ? '' : 's'}
-                              </span>
-                            ) : null}
-                          </div>
-                          {hashtags.length > 0 ? (
-                            <div className="flex flex-wrap gap-1.5">
-                              {hashtags.map((tag) => (
-                                <Badge
-                                  key={tag}
-                                  variant="secondary"
-                                  className="gap-1 text-[10px] cursor-pointer"
-                                  onClick={() => setHashtags((prev) => prev.filter((h) => h !== tag))}
-                                >
-                                  {tag}
-                                  <span className="opacity-60">×</span>
-                                </Badge>
-                              ))}
-                            </div>
-                          ) : (
-                            <p className="text-[10px] text-muted-foreground leading-snug">
-                              Generated tags appear here (not duplicated inside Caption).
-                            </p>
-                          )}
-                          <Input
-                            value={hashtagDraft}
-                            onChange={(e) => setHashtagDraft(e.target.value)}
-                            onKeyDown={(e) => {
-                              if (e.key === "Enter" || e.key === ",") {
-                                e.preventDefault();
-                                addHashtagFromDraft();
-                              }
-                            }}
-                            onBlur={addHashtagFromDraft}
-                            placeholder={t('clip_editor.polish.details.hashtags_placeholder', { defaultValue: 'Add #hashtag and press Enter' })}
-                            className="h-10 bg-muted/30 border-border rounded-md text-xs"
-                          />
-                        </div>
-
-                        {/* Generate hooks (moved from Captions) */}
-                        <div className="space-y-3 pt-2 border-t border-border/50">
-                          <div className="flex flex-wrap gap-2">
-                            <Button
-                              type="button"
-                              size="sm"
-                              disabled={!id || isGeneratingHooks}
-                              onClick={async () => {
-                                if (!id) return;
-                                setIsGeneratingHooks(true);
-                                try {
-                                  await saveClipEditToServer();
-                                  const res = await contentApi.generateClipHooks(id);
-                                  const next = res.hooks || [];
-                                  setHookOptions(next);
-                                  setSelectedHookOptionIndex(null);
-                                  toast.success(
-                                    t("clip_editor.polish.details.hooks_ready", {
-                                      defaultValue:
-                                        "{{count}} hooks ready — tap one to replace the on-clip hook",
-                                      count: next.length,
-                                    }),
-                                  );
-                                } catch (err) {
-                                  toast.error("Hook generation failed", {
-                                    description: formatClipApiError(err),
-                                  });
-                                } finally {
-                                  setIsGeneratingHooks(false);
-                                }
-                              }}
-                            >
-                              {isGeneratingHooks ? <Loader2 className="animate-spin" size={14} /> : <Zap size={14} />}
-                              <span className="ml-1">
-                                {hookOptions.length
-                                  ? t("clip_editor.polish.details.refresh_hooks", {
-                                      defaultValue: "Refresh hooks",
-                                    })
-                                  : t("clip_editor.polish.details.generate_hooks", {
-                                      defaultValue: "Generate hooks",
-                                    })}
-                              </span>
-                            </Button>
-                          </div>
-                          <div className="space-y-2" id="clip-hooks-editor">
-                            <label className="text-[10px] font-bold text-muted-foreground">
-                              {t("clip_editor.polish.details.active_hook", {
-                                defaultValue: "Active hook (on-clip)",
-                              })}
-                            </label>
-                            <Input
-                              value={topText}
-                              onChange={(e) => {
-                                const text = e.target.value.slice(0, 50);
-                                setTopText(text);
-                                setSelectedHookOptionIndex(null);
-                                if (hooks.length) {
-                                  const next = [...hooks];
-                                  next[0] = { ...next[0]!, text: text.slice(0, 80) };
-                                  setHooks(next);
-                                } else if (text.trim()) {
-                                  setHooks([
-                                    {
-                                      text: text.slice(0, 80),
-                                      startMs: Math.round((finalTrim?.start ?? trimStart) * 1000),
-                                      durationMs: 2800,
-                                      styleId: memeCaptionStyle,
-                                    },
-                                  ]);
-                                }
-                              }}
-                              placeholder={t("clip_editor.polish.details.active_hook_placeholder", {
-                                defaultValue: "Hook shown on the clip",
-                              })}
-                              className="h-9 text-xs"
-                            />
-                          </div>
-                          {hookOptions.length > 0 ? (
-                            <div className="space-y-2">
-                              <label className="text-[10px] font-bold text-muted-foreground">
-                                {t("clip_editor.polish.details.pick_hook", {
-                                  defaultValue: "Pick a hook (replaces Coach / active)",
-                                })}
-                              </label>
-                              <div className="space-y-1.5">
-                                {hookOptions.map((h, idx) => {
-                                  const active =
-                                    selectedHookOptionIndex === idx ||
-                                    (selectedHookOptionIndex == null &&
-                                      topText.trim().toLowerCase() === h.text.trim().toLowerCase());
-                                  return (
-                                    <button
-                                      key={`${h.text}-${idx}`}
-                                      type="button"
-                                      onClick={() => {
-                                        const text = h.text.trim().slice(0, 80);
-                                        setSelectedHookOptionIndex(idx);
-                                        setTopText(text.slice(0, 50));
-                                        setHooks([
-                                          {
-                                            ...h,
-                                            text,
-                                            styleId: h.styleId || memeCaptionStyle,
-                                          },
-                                        ]);
-                                        toast.message(
-                                          t("clip_editor.polish.details.hook_applied", {
-                                            defaultValue: "Hook updated on the clip",
-                                          }),
-                                        );
-                                      }}
-                                      className={cn(
-                                        "w-full text-left rounded-lg border px-3 py-2 text-xs transition-colors",
-                                        active
-                                          ? "border-amber-500/70 bg-amber-500/20 text-foreground"
-                                          : "border-amber-500/30 bg-amber-500/10 text-foreground/80 hover:border-amber-500/50 hover:bg-amber-500/15",
-                                      )}
-                                    >
-                                      <span className="flex items-center justify-between gap-2">
-                                        <span className="font-medium leading-snug">{h.text}</span>
-                                        {active ? (
-                                          <span className="shrink-0 text-[10px] font-bold uppercase text-amber-700 dark:text-amber-300">
-                                            {t("clip_editor.polish.details.hook_selected", {
-                                              defaultValue: "Active",
-                                            })}
-                                          </span>
-                                        ) : (
-                                          <span className="shrink-0 text-[10px] font-bold uppercase text-amber-700/80 dark:text-amber-300/80">
-                                            {t("clip_editor.polish.details.use_hook", {
-                                              defaultValue: "Use",
-                                            })}
-                                          </span>
-                                        )}
-                                      </span>
-                                    </button>
-                                  );
-                                })}
-                              </div>
-                            </div>
-                          ) : null}
-                          <label className="flex flex-col gap-1.5 text-xs font-medium border border-border/40 rounded-lg px-3 py-2">
-                            <span className="flex items-center justify-between gap-3">
-                              <span>{t('clip_editor.polish.details.cut_silence', { defaultValue: 'Cut dead air (silence)' })}</span>
-                              <input
-                                type="checkbox"
-                                checked={silenceEnabled}
-                                onChange={(e) => setSilenceEnabled(e.target.checked)}
-                              />
-                            </span>
-                            <span className="text-[10px] font-normal text-muted-foreground leading-snug">
-                              Final Render only — trims quiet edges off the MP4. Studio play stays full length. Leave off for
-                              WYSIWYG length (quiet clips can otherwise burn down to ~1s).
-                            </span>
-                          </label>
-                        </div>
-                      </div>
-                      </AccordionContent>
-                    </AccordionItem>
-
-                    <AccordionItem value="meme" className="border border-border/50 rounded-xl mb-2 overflow-hidden px-2 sm:px-3">
-                      <AccordionTrigger className="py-2.5 px-2 hover:no-underline rounded-lg bg-muted/35 hover:bg-muted/50 data-panel-open:bg-primary/10">
-                        <span className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-primary">
-                          <Type size={14} className="shrink-0" />
-                          {t('clip_editor.polish.tabs.meme', { defaultValue: 'Typography' })}
-                          <Badge variant="outline" className="normal-case tracking-wider text-[9px] font-bold px-1.5 py-0 border-primary/20 text-primary bg-primary/5">
-                            {t('clip_editor.polish.meme.beta')}
-                          </Badge>
-                        </span>
-                      </AccordionTrigger>
-                      <AccordionContent className="space-y-6 pb-4 px-1 pt-3">
-
-                      <div className="space-y-6">
-                        {!t3Authorized ? (
-                          <p className="text-[11px] text-muted-foreground leading-relaxed">
-                            Smart Typography is turned off in this environment (kill switch). Authoring
-                            preview still works; save/export of canonical layout requires the environment
-                            feature to be enabled.
-                          </p>
-                        ) : (
-                          <p className="text-[11px] text-muted-foreground leading-relaxed">
-                            {t("clip_editor.polish.meme.drag_hint")}
-                          </p>
-                        )}
-                        <div className="space-y-4">
-                          <CanonicalTypographyControls
-                            draft={t3Composition}
-                            durationMs={t3DurationMs}
-                            playheadMs={t3PlayheadMs}
-                            busy={t3LayoutBusy}
-                            error={t3LayoutError}
-                            onChange={onT3CompositionChange}
-                            onPatchActive={onT3PatchActive}
-                          />
-
-                          <div className="flex flex-wrap gap-2">
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant="outline"
-                              disabled={!id || isTranscribing}
-                              onClick={async () => {
-                                if (!id) return;
-                                setIsTranscribing(true);
-                                try {
-                                  await contentApi.transcribeClip(id);
-                                  toast.message("Transcription queued", {
-                                    description: "Word timings appear after the job completes.",
-                                  });
-                                  let ready = false;
-                                  for (let i = 0; i < 16; i++) {
-                                    await new Promise((r) => setTimeout(r, 2500));
-                                    const item = await contentApi.getOwnedContentById(id, { suppressErrorLog: true });
-                                    if (typeof item.clipEditSpec?.transcript === "string") {
-                                      setTranscriptPreview(item.clipEditSpec.transcript);
-                                      toast.success(
-                                        item.clipEditSpec.transcript.trim()
-                                          ? "Transcript ready"
-                                          : "No speech detected",
-                                      );
-                                      ready = true;
-                                      break;
-                                    }
-                                  }
-                                  if (!ready) {
-                                    toast.message("Still processing", {
-                                      description: "Transcription is taking longer — try again in a minute.",
-                                    });
-                                  }
-                                } catch (err) {
-                                  toast.error("Transcribe failed", {
-                                    description: formatClipApiError(err),
-                                  });
-                                } finally {
-                                  setIsTranscribing(false);
-                                }
-                              }}
-                            >
-                              {isTranscribing ? <Loader2 className="animate-spin" size={14} /> : <Type size={14} />}
-                              <span className="ml-1">Transcribe</span>
-                            </Button>
-                          </div>
-
-                          {transcriptPreview ? (
-                            <p className="text-[11px] text-muted-foreground line-clamp-3 border border-border/40 rounded-lg p-2 bg-muted/20">
-                              {transcriptPreview}
-                            </p>
-                          ) : null}
-
-                        <div className="p-4 bg-primary/5 rounded-xl border border-primary/10">
-                          <div className="flex items-center gap-2 mb-2">
-                            <Sparkles size={14} className="text-primary" />
-                            <p className="text-[10px] font-bold text-foreground">{t('clip_editor.polish.meme.pro_tip')}</p>
-                          </div>
-                          <p className="text-[11px] text-muted-foreground leading-relaxed">
-                              Typography overlays, hooks, BGM, and silence cuts burn into the exported MP4 on Download/Render — not just this preview.
-                          </p>
-                          </div>
-                        </div>
-                      </div>
-                      </AccordionContent>
-                    </AccordionItem>
-
-                    <AccordionItem value="audio" className="border border-border/50 rounded-xl mb-2 overflow-hidden px-2 sm:px-3">
-                      <AccordionTrigger className="py-2.5 px-2 hover:no-underline rounded-lg bg-muted/35 hover:bg-muted/50 data-panel-open:bg-primary/10">
-                        <span className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-primary">
-                          <Music size={14} className="shrink-0" />
-                          {t('clip_editor.polish.tabs.audio')}
-                        </span>
-                      </AccordionTrigger>
-                      <AccordionContent className="space-y-6 md:space-y-8 pb-4 px-1 pt-3">
-                      <div className="flex items-center justify-end mb-1">
-                        <MixMeterBars
-                          videoRef={videoRef}
-                          bgmRef={mixBgmRef}
-                          tap={step === "polish"}
-                          animate={isPlaying && step === "polish"}
-                          videoKey={videoSrc}
-                          bgmKey={selectedTrackId}
-                        />
-                      </div>
-
-                      {/* Master Volume */}
-                      <div className="p-4 bg-primary/5 rounded-xl border border-primary/20 space-y-5">
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-3">
-                            <div className="w-10 h-10 rounded-xl bg-primary text-primary-foreground flex items-center justify-center shadow-lg shadow-primary/20">
-                              <Zap size={18} fill="currentColor" />
-                            </div>
-                            <div>
-                              <p className="text-[9px] font-black text-primary/60">{t('clip_editor.polish.audio.master_mix')}</p>
-                              <p className="text-[13px] font-bold">{t('clip_editor.polish.audio.final_output')}</p>
-                            </div>
-                          </div>
-                          <div className="flex items-center gap-3">
-                            <span className="text-[10px] sm:text-xs font-mono font-bold text-primary">{Math.round((isMasterMuted ? 0 : masterVolume) * 100)}%</span>
-                            <Button 
-                              variant="ghost"
-                              size="icon"
-                              onClick={() => setIsMasterMuted(!isMasterMuted)}
-                              className="h-9 w-9 hover:bg-primary/10 rounded-lg"
-                            >
-                              {isMasterMuted || masterVolume === 0 ? <VolumeX size={16} className="text-destructive" /> : <Volume2 size={16} />}
-                            </Button>
-                          </div>
-                        </div>
-                        <div className="px-1 py-1">
-                          <Slider 
-                            min={0}
-                            max={1.5}
-                            step={0.01}
-                            value={[isMasterMuted ? 0 : masterVolume]}
-                            onValueChange={(v) => {
-                              const val = Array.isArray(v) ? v[0] : v;
-                              setMasterVolume(val);
-                              if (isMasterMuted) setIsMasterMuted(false);
-                            }}
-                            className="w-full"
-                          />
-                          <p className="text-[10px] text-muted-foreground leading-relaxed">
-                            {t("clip_editor.polish.audio.mix_hint", {
-                              defaultValue:
-                                "Tap Play on the preview to hear original clip audio and selected BGM together. Master mix scales both.",
-                            })}
-                          </p>
-                          {(soundDesignOwnsOriginal || soundDesignOwnsAmbience) && (
-                            <p className="mt-2 rounded-md border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-1.5 text-[10px] leading-relaxed text-emerald-800 dark:text-emerald-100/90">
-                              Sound Design owns the mix: mute{" "}
-                              <span className="font-semibold">Original Clip</span> (SRC) and{" "}
-                              <span className="font-semibold">Music</span> (BGM) here or on the
-                              Sound timeline for commentary+Foley only. Final Output is master
-                              level — it does not strip VO/Foley.{" "}
-                              <span className="font-semibold">AMB</span> is separate ambience.
-                            </p>
-                          )}
-                        </div>
-                      </div>
-
-                      <div className="grid grid-cols-1 gap-4">
-                        {/* Clip Volume */}
-                        <div className="space-y-4 p-4 rounded-xl border bg-muted/30 border-border/50">
-                          <div className="flex items-center justify-between">
-                            <div className="flex items-center gap-3">
-                              <div className="w-8 h-8 rounded-lg bg-muted flex items-center justify-center text-muted-foreground">
-                                <Scissors size={14} />
-                              </div>
-                              <div>
-                                <span className="text-xs font-bold text-foreground">
-                                  {t('clip_editor.polish.audio.original_clip')}
-                                </span>
-                                {soundDesignOwnsOriginal ? (
-                                  <p className="text-[9px] font-medium text-emerald-600 dark:text-emerald-300/90">
-                                    Synced with Sound timeline · SRC
-                                  </p>
-                                ) : null}
-                              </div>
-                            </div>
-                            <div className="flex items-center gap-2">
-                              <span className="text-[10px] font-mono text-muted-foreground">{Math.round((isClipMuted ? 0 : clipVolume) * 100)}%</span>
-                              <Button 
-                                variant="ghost"
-                                size="icon-sm"
-                                onClick={() => {
-                                  const next = !isClipMuted;
-                                  setIsClipMuted(next);
-                                  if (soundDesignOwnsOriginal && !syncingFromSrcRef.current) {
-                                    soundOriginalSyncRef.current?.setFromLinear(
-                                      next ? 0 : clipVolume,
-                                      next,
-                                    );
-                                  }
-                                }}
-                                className="hover:bg-muted rounded-md"
-                              >
-                                {isClipMuted || clipVolume === 0 ? <VolumeX size={14} className="text-destructive" /> : <Volume2 size={14} />}
-                              </Button>
-                            </div>
-                          </div>
-                          <Slider 
-                            min={0}
-                            max={1}
-                            step={0.01}
-                            value={[isClipMuted ? 0 : clipVolume]}
-                            onValueChange={(v) => {
-                              const val = Array.isArray(v) ? v[0] : v;
-                              setClipVolume(val);
-                              if (isClipMuted) setIsClipMuted(false);
-                              if (soundDesignOwnsOriginal && !syncingFromSrcRef.current) {
-                                soundOriginalSyncRef.current?.setFromLinear(val, val <= 0);
-                              }
-                            }}
-                            className="w-full"
-                          />
-                          {soundDesignOwnsOriginal ? (
-                            <p className="text-[10px] text-muted-foreground leading-relaxed">
-                              Changes here update the SRC bar on the Sound timeline (and Final Render).
-                            </p>
-                          ) : isAnimateClip ? (
-                            <p className="text-[10px] text-muted-foreground leading-relaxed">
-                              {t('clip_editor.polish.audio.animate_no_source', {
-                                defaultValue: 'Animated clips often have no source audio — raise BGM or keep this low.',
-                              })}
-                            </p>
-                          ) : null}
-                        </div>
-
-                        {/* Music Volume */}
-                        <div
-                          className={cn(
-                            "space-y-4 p-4 rounded-xl border",
-                            soundDesignOwnsAmbience
-                              ? "bg-muted/20 border-border/40"
-                              : "bg-muted/30 border-border/50",
-                          )}
-                        >
-                          <div className="flex items-center justify-between">
-                            <div className="flex items-center gap-3">
-                              <div className="w-8 h-8 rounded-lg bg-muted flex items-center justify-center text-muted-foreground">
-                                <Music size={14} />
-                              </div>
-                              <div>
-                                <span className="text-xs font-bold text-foreground">
-                                  {t('clip_editor.polish.audio.bg_music')}
-                                </span>
-                                {soundDesignOwnsAmbience ? (
-                                  <p className="text-[9px] font-medium text-teal-700 dark:text-teal-300/90">
-                                    Separate from AMB · Ambience uses Sound timeline
-                                  </p>
-                                ) : null}
-                              </div>
-                            </div>
-                            <div className="flex items-center gap-2">
-                              <span className="text-[10px] font-mono text-muted-foreground">{Math.round((isMusicMuted ? 0 : musicVolume) * 100)}%</span>
-                              <Button 
-                                variant="ghost"
-                                size="icon-sm"
-                                onClick={() => {
-                                  const next = !isMusicMuted;
-                                  setIsMusicMuted(next);
-                                  if (next) setMusicVolume(0);
-                                  else setMusicVolume((v) => (v <= 0 ? 0.22 : v));
-                                  soundMusicSyncRef.current?.setMuted(next);
-                                }}
-                                className="hover:bg-muted rounded-md"
-                                disabled={!selectedTrackId && !soundDesignMixActive}
-                              >
-                                {isMusicMuted || musicVolume === 0 ? <VolumeX size={14} className="text-destructive" /> : <Volume2 size={14} />}
-                              </Button>
-                            </div>
-                          </div>
-                          <Slider 
-                            min={0}
-                            max={1}
-                            step={0.01}
-                            value={[isMusicMuted ? 0 : musicVolume]}
-                            onValueChange={(v) => {
-                              const val = Array.isArray(v) ? v[0] : v;
-                              setMusicVolume(val);
-                              const muted = val <= 0.0001;
-                              if (isMusicMuted !== muted) setIsMusicMuted(muted);
-                              soundMusicSyncRef.current?.setMuted(muted);
-                            }}
-                            className="w-full"
-                            disabled={!selectedTrackId && !soundDesignMixActive}
-                          />
-                          {soundDesignOwnsAmbience || soundDesignMixActive ? (
-                            <p className="text-[10px] text-muted-foreground leading-relaxed">
-                              Mute here (or BGM on the Sound timeline) for commentary+Foley only.
-                              AMB is ambient bed — separate from this Music slider.
-                            </p>
-                          ) : null}
-                        </div>
-                      </div>
-
-                      {/* Music Selection */}
-                      <div className="space-y-3">
-                        <div className="flex items-center justify-between px-1">
-                          <span className="text-[10px] font-bold text-muted-foreground leading-none">{t('clip_editor.polish.audio.sound_library')}</span>
-                          <span className="text-[10px] font-bold text-primary leading-none">{t('clip_editor.polish.audio.previews')}</span>
-                        </div>
-                        <div className="flex gap-2 items-center">
-                          <Select
-                            value={selectedTrackId || "none"}
-                            items={BGM_SELECT_ITEMS}
-                            onValueChange={(v) => {
-                              if (v === "none") {
-                                setSelectedTrackId(null);
-                                stopPreview();
-                                clearMixBgm();
-                                applyPreviewMix();
-                              } else {
-                                setSelectedTrackId(v);
-                              }
-                            }}
-                          >
-                            <SelectTrigger className="h-10 w-full flex-1 min-w-0 text-xs bg-muted/30 border-border/50 rounded-lg">
-                              <SelectValue placeholder="None">
-                                {(value: string | null) =>
-                                  value === "none" || !value ? "None" : bgmSelectLabel(value)
-                                }
-                              </SelectValue>
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="none" label="None">
-                                None
-                              </SelectItem>
-                              {TRACKS.map((track) => (
-                                <SelectItem
-                                    key={track.id}
-                                  value={track.id}
-                                  label={`${track.title} · ${track.genre}`}
-                                  >
-                                  {track.title} · {track.genre}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                                    <Button
-                            type="button"
-                            size="sm"
-                            variant="outline"
-                            disabled={!selectedTrackId}
-                            onClick={() => handleTrackPreview(selectedTrackId)}
-                            className="shrink-0"
-                          >
-                            {previewingTrackId === selectedTrackId ? (
-                              <>
-                                <Pause size={14} className="mr-1" /> Stop
-                              </>
-                            ) : (
-                              <>
-                                <Play size={14} className="mr-1" /> Preview
-                              </>
-                            )}
-                                    </Button>
-                            </div>
-                        {previewingTrackId && (
-                          <div className="h-1 w-full bg-muted rounded-full overflow-hidden">
-                            <div className="h-full bg-primary transition-all" style={{ width: `${previewProgress}%` }} />
-                        </div>
-                        )}
-                      </div>
-                      </AccordionContent>
-                    </AccordionItem>
-
-                    <AccordionItem value="enhance" className="border border-border/50 rounded-xl mb-2 overflow-hidden px-2 sm:px-3">
-                      <AccordionTrigger className="py-2.5 px-2 hover:no-underline rounded-lg bg-muted/35 hover:bg-muted/50 data-panel-open:bg-primary/10">
-                        <span className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-primary">
-                          <Sparkles size={14} className="shrink-0" />
-                          {t('clip_editor.polish.tabs.enhance')}
-                        </span>
-                      </AccordionTrigger>
-                      <AccordionContent className="space-y-6 pb-4 px-1 pt-3">
-                      <div className="space-y-2">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <Badge
-                            variant="secondary"
-                            className="shrink-0 bg-muted text-muted-foreground border-border text-[10px] font-bold uppercase tracking-wider"
-                          >
-                            {t("clip_editor.polish.enhance.live_preview", { defaultValue: "Live preview" })}
-                          </Badge>
-                        </div>
-                        <p className="text-xs text-muted-foreground leading-relaxed">
-                          {t("clip_editor.polish.enhance.preview_hint", {
-                            defaultValue:
-                              "Watch the 9:16 preview. Play the clip, toggle noise reduction, drag color, then Compare original.",
-                          })}
-                        </p>
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant={enhanceShowOriginal ? "default" : "outline"}
-                          className="h-8 text-[11px] font-bold"
-                          onClick={() => setEnhanceShowOriginal((v) => !v)}
-                        >
-                          {enhanceShowOriginal
-                            ? t("clip_editor.polish.enhance.comparing", { defaultValue: "Showing original" })
-                            : t("clip_editor.polish.enhance.compare_original", { defaultValue: "Compare original" })}
-                        </Button>
-                      </div>
-                      {/* Audio Enhancement Section */}
-                      <div className="space-y-3">
-                          <div className="flex items-center gap-2">
-                            <Volume2 size={14} className="text-muted-foreground" />
-                          <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                            {t("clip_editor.polish.enhance.audio_polish")}
-                          </span>
-                        </div>
-                        
-                        <div 
-                          onClick={() => {
-                            const next = !isNoiseReduced;
-                            setIsNoiseReduced(next);
-                            if (next && !isPlaying) void togglePlayback();
-                          }}
-                          className={cn(
-                            "p-4 rounded-xl border transition-all cursor-pointer group",
-                            isNoiseReduced 
-                              ? "bg-primary/5 border-primary/30 shadow-lg shadow-primary/5" 
-                              : "bg-muted/30 border-border hover:border-primary/20"
-                          )}
-                        >
-                          <div className="flex items-center justify-between mb-2">
-                            <div className="flex items-center gap-3">
-                              <Tooltip>
-                                <TooltipTrigger asChild>
-                                  <div className={cn(
-                                    "w-10 h-10 rounded-lg flex items-center justify-center transition-colors",
-                                    isNoiseReduced ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground group-hover:bg-primary/10 group-hover:text-primary"
-                                  )}>
-                                    <VolumeX size={18} />
-                                  </div>
-                                </TooltipTrigger>
-                                <TooltipContent side="right" className="max-w-[200px]">
-                                  {t('clip_editor.polish.enhance.noise_reduction_tooltip')}
-                                </TooltipContent>
-                              </Tooltip>
-                              <div>
-                                <p className="text-sm font-bold">{t('clip_editor.polish.enhance.noise_reduction')}</p>
-                                <p className="text-[10px] text-muted-foreground tracking-wider">{t('clip_editor.polish.enhance.voice_isolation')}</p>
-                              </div>
-                            </div>
-                            <div className={cn(
-                              "w-10 h-6 rounded-full relative transition-colors",
-                              isNoiseReduced ? "bg-primary" : "bg-muted"
-                            )}>
-                              <motion.div 
-                                animate={{ x: isNoiseReduced ? 18 : 2 }}
-                                className="absolute top-1 left-0 w-4 h-4 bg-primary-foreground rounded-full shadow-sm"
-                              />
-                            </div>
-                          </div>
-                          <p className="text-xs text-muted-foreground leading-relaxed">
-                            {isAnimateClip
-                              ? t("clip_editor.polish.audio.animate_no_source", {
-                                  defaultValue:
-                                    "Animated clips often have no source audio — raise BGM or keep this low.",
-                                })
-                              : t("clip_editor.polish.enhance.audio_polish_hint", {
-                                  defaultValue:
-                                    "Cuts rumble and hiss and lifts the voice. Play, toggle this, then Compare original.",
-                                })}
-                          </p>
-                        </div>
-                      </div>
-
-                      <Separator className="bg-border/50" />
-
-                      {/* Visual Enhancement Section */}
-                      <div className="space-y-3">
-                        <div className="flex items-center justify-between gap-2">
-                          <div className="flex items-center gap-2 min-w-0">
-                            <Wand2 size={14} className="text-muted-foreground shrink-0" />
-                            <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                              {t("clip_editor.polish.enhance.visual_polish")}
-                            </span>
-                          </div>
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <button 
-                                type="button"
-                                onClick={() => {
-                                  const next = !isAutoColorEnabled;
-                                  setIsAutoColorEnabled(next);
-                                  if (next) setColorCorrection(75);
-                                }}
-                                className={cn(
-                                  "shrink-0 text-[10px] font-bold px-2 py-1 rounded transition-colors",
-                                  isAutoColorEnabled ? "text-primary bg-primary/10" : "text-muted-foreground hover:text-primary"
-                                )}
-                              >
-                                {isAutoColorEnabled ? t('clip_editor.polish.enhance.auto_applied') : t('clip_editor.polish.enhance.auto_correct')}
-                              </button>
-                            </TooltipTrigger>
-                            <TooltipContent side="left">
-                              {t('clip_editor.polish.enhance.auto_correct_tooltip')}
-                            </TooltipContent>
-                          </Tooltip>
-                        </div>
-
-                        <div className="space-y-4 p-4 bg-muted/30 rounded-xl border border-border">
-                          <p className="text-[11px] text-muted-foreground leading-relaxed">
-                            {t("clip_editor.polish.enhance.visual_polish_hint", {
-                              defaultValue:
-                                "Drag toward Vibrant — saturation and contrast update on the 9:16 preview immediately.",
-                            })}
-                          </p>
-                          <div className="space-y-3">
-                            <div className="flex justify-between items-center">
-                              <span className="text-xs font-bold">{t('clip_editor.polish.enhance.smart_color')}</span>
-                              <span className="text-xs font-mono font-bold text-primary">{colorCorrection}%</span>
-                            </div>
-                            <Slider 
-                              value={[colorCorrection]}
-                              min={0}
-                              max={100}
-                              step={1}
-                              onValueChange={(v) => {
-                                const val = Math.round(firstSliderValue(v));
-                                setColorCorrection(val);
-                                if (val > 0) setIsAutoColorEnabled(false);
-                              }}
-                              className="w-full py-2"
-                            />
-                            <div className="flex justify-between text-[9px] font-bold text-muted-foreground tracking-tighter">
-                              <span>{t('clip_editor.polish.enhance.natural')}</span>
-                              <span>{t('clip_editor.polish.enhance.vibrant')}</span>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-
-                      <Separator className="bg-border/50" />
-
-                      {/* Transition Suggestions Section */}
-                      <div className="space-y-4">
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-2">
-                            <Zap size={16} className="text-muted-foreground" />
-                            <span className="text-[10px] font-bold text-muted-foreground">{t('clip_editor.polish.enhance.transitions_title')}</span>
-                          </div>
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <Button 
-                                variant="ghost" 
-                                size="sm" 
-                                onClick={generateTransitionSuggestions}
-                                disabled={isGeneratingTransitions}
-                                className="h-auto p-0 text-[10px] font-bold text-primary hover:bg-transparent"
-                              >
-                                {isGeneratingTransitions ? <Loader2 size={12} className="animate-spin mr-1.5" /> : <Sparkles size={12} className="mr-1.5" />}
-                                {t('clip_editor.polish.enhance.analyze_clip')}
-                              </Button>
-                            </TooltipTrigger>
-                            <TooltipContent side="left">
-                              {t('clip_editor.polish.enhance.transitions_tooltip')}
-                            </TooltipContent>
-                          </Tooltip>
-                        </div>
-
-                        <div className="space-y-3">
-                          {isGeneratingTransitions ? (
-                            <div className="space-y-2">
-                              {[1, 2, 3].map(i => (
-                                <div key={i} className="h-12 bg-muted/50 animate-pulse rounded-lg border border-border/50" />
-                              ))}
-                            </div>
-                          ) : transitionSuggestions.length > 0 ? (
-                            <div className="grid gap-2">
-                              {transitionSuggestions.map((s, i) => (
-                                <div 
-                                  key={i}
-                                  className="flex items-center justify-between p-3 bg-muted/30 border border-border rounded-lg group hover:border-primary/30 transition-all"
-                                >
-                                  <div className="flex items-center gap-3">
-                                    <div className="w-8 h-8 rounded bg-primary/10 flex items-center justify-center text-primary text-[10px] font-bold">
-                                      {formatTime(s.time)}
-                                    </div>
-                                    <div>
-                                      <p className="text-xs font-bold">{s.type} {t('clip_editor.polish.enhance.transition', { defaultValue: 'Transition' })}</p>
-                                      <div className="flex flex-wrap items-center gap-2 mt-1">
-                                        {s.caption && (
-                                          <Badge variant="outline" className="text-[8px] bg-primary/5 border-primary/10 text-primary py-0 h-4">
-                                            "{s.caption}"
-                                          </Badge>
-                                        )}
-                                        {s.sfx && (
-                                          <div className="flex items-center gap-2 text-[8px] text-muted-foreground bg-muted/50 px-1.5 py-0.5 rounded font-black tracking-tighter">
-                                            <Volume2 size={8} />
-                                            {s.sfx}
-                                          </div>
-                                        )}
-                                      </div>
-                                    </div>
-                                  </div>
-                                  <Button 
-                                    variant="ghost" 
-                                    size="sm" 
-                                    className="px-2 text-[9px] font-bold text-primary hover:bg-primary/10"
-                                    onClick={() => applyTransitionPreview(s)}
-                                  >
-                                    {appliedTransitions.some(
-                                      (p) => Math.abs(p.time - s.time) < 0.05 && p.type === s.type,
-                                    )
-                                      ? t("clip_editor.polish.enhance.applied_btn", {
-                                          defaultValue: "Replay on clip",
-                                        })
-                                      : t("clip_editor.polish.enhance.apply_btn", {
-                                          defaultValue: "Preview on clip",
-                                        })}
-                                  </Button>
-                                </div>
-                              ))}
-                            </div>
-                          ) : (
-                            <div className="p-6 border border-dashed border-border rounded-xl text-center space-y-3">
-                              <div className="w-12 h-12 bg-muted rounded-full flex items-center justify-center mx-auto text-muted-foreground">
-                                <Layout size={20} />
-                              </div>
-                              <p className="text-xs text-muted-foreground font-medium">
-                                {t('clip_editor.polish.enhance.no_transitions')}
-                              </p>
-                              <p className="text-[10px] text-muted-foreground px-2">
-                                Suggestions load automatically on Polish. If empty, run AI Coach
-                                analyze first, then tap Analyze Clip here.
-                              </p>
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                className="text-[10px] font-bold"
-                                disabled={isGeneratingTransitions}
-                                onClick={() => void generateTransitionSuggestions()}
-                              >
-                                {isGeneratingTransitions ? (
-                                  <Loader2 size={12} className="animate-spin mr-1.5" />
-                                ) : (
-                                  <Sparkles size={12} className="mr-1.5" />
-                                )}
-                                {t('clip_editor.polish.enhance.analyze_clip')}
-                              </Button>
-                            </div>
-                          )}
-                        </div>
-                      </div>
-
-                      {/* AI Recommendations Footer */}
-                      <div className="p-4 sm:p-5 bg-primary/5 rounded-xl border border-primary/10 relative overflow-hidden group">
-                        <div className="absolute -top-2 -right-2 p-4 opacity-5 group-hover:opacity-10 transition-opacity">
-                          <Sparkles size={80} className="text-primary" />
-                        </div>
-                        <div className="flex items-center gap-2 mb-3">
-                          <div className="w-7 h-7 rounded-lg bg-primary/20 flex items-center justify-center text-primary">
-                            <BrainCircuit size={14} />
-                          </div>
-                          <p className="text-[10px] font-bold">{t('clip_editor.polish.enhance.coach_title')}</p>
-                        </div>
-                        <p className="text-[11px] text-muted-foreground leading-relaxed italic relative z-10">
-                          {coachAdvice?.context === prompt ? coachAdvice.advice : coachBeat
-                            ? t("clip_editor.polish.enhance.coach_tip_pick", {
-                                type: coachBeat.type,
-                                time: formatTime(coachBeat.time),
-                                duration: formatTime(enhanceClipWindow.duration),
-                              })
-                            : t("clip_editor.polish.enhance.coach_tip_empty", {
-                                duration: formatTime(enhanceClipWindow.duration),
-                              })}
-                        </p>
-                      </div>
-                      </AccordionContent>
-                    </AccordionItem>
-                  </div>
-                </Accordion>
-              </div>
-
-              <div className="hidden lg:flex flex-col space-y-3 pt-3 pb-2 shrink-0 border-t border-border/40">
-                <div
-                  className={cn(
-                    "rounded-xl border px-3 py-2 text-[11px] font-medium",
-                    renderReady
-                      ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
-                      : "border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-200",
-                  )}
-                >
-                  {isRendering && renderLayerPhase === "running"
-                    ? `Rendering ${renderLayers[Math.min(renderLayerIndex, Math.max(0, renderLayers.length - 1))]?.label || "clip"}…`
-                    : isRendering
-                      ? "Rendering your edits into the MP4…"
-                      : showingFinalRender
-                        ? "Final render ready — preview it before publishing or downloading."
-                        : renderReady
-                          ? "Render ready — loading final preview…"
-                          : "Edits pending — select Save & Render before publishing or downloading."}
-                </div>
-                <Button
-                  size="default"
-                  onClick={() => void handleSaveAndRender()}
-                  disabled={isPublishing || isRendering}
-                  className={cn(
-                    "w-full flex items-center justify-center gap-2 rounded-full font-bold transition-all h-11",
-                    renderReady
-                      ? "border border-border bg-muted/40 text-foreground hover:bg-muted"
-                      : "shadow-lg shadow-primary/20 bg-primary hover:bg-primary-strong text-primary-foreground",
-                  )}
-                  variant={renderReady ? "outline" : "default"}
-                >
-                  {isRendering ? (
-                    <>
-                      <Loader2 size={18} className="mr-1 animate-spin" />
-                      {renderStatus === "processing" || renderStatus === "queued"
-                        ? "Rendering…"
-                        : "Saving…"}
-                    </>
-                  ) : (
-                    <>
-                      <Save size={18} className="mr-1" />
-                      {renderReady ? "Re-render" : "Save & Render"}
-                    </>
-                  )}
-                </Button>
-                <SocialPublishTargets
-                  selected={socialPlatforms}
-                  onChange={setSocialPlatforms}
-                  disabled={isPublishing || isAlreadyPublished || !renderReady}
-                />
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <span className="block w-full">
-                      <Button
-                        size="default"
-                        onClick={openPublishPreview}
-                        disabled={isPublishing || isAlreadyPublished || !renderReady || isRendering}
-                        className="w-full flex items-center justify-center gap-2 rounded-full font-bold transition-all h-11 disabled:opacity-60"
-                        variant="outline"
-                      >
-                        {isPublishing ? (
-                          <>
-                            <span className="w-3.5 h-3.5 border-2 border-foreground border-t-transparent rounded-full animate-spin mr-2" />
-                            Publishing...
-                          </>
-                        ) : (
-                          <>
-                            {isAlreadyPublished
-                              ? "Already published"
-                              : t("clip_editor.polish.actions.publish")}
-                            {!isAlreadyPublished ? <ChevronRight size={18} /> : null}
-                          </>
-                        )}
-                      </Button>
-                    </span>
-                  </TooltipTrigger>
-                  <TooltipContent side="top" className="max-w-[280px]">
-                    {publishBlockedReason ||
-                      (!renderReady ? renderGateMessage : "Publish the rendered MP4 to your feed.")}
-                  </TooltipContent>
-                </Tooltip>
-                <Button
-                  variant="outline"
-                  size="default"
-                  onClick={() => void handleRenderDownload()}
-                  disabled={isPublishing || isRendering || !renderReady}
-                  className="w-full rounded-full font-bold transition-all h-11 disabled:opacity-60"
-                >
-                  <Download size={18} className="mr-2" />
-                  {t("clip_editor.polish.actions.download")}
-                </Button>
-              </div>
-
-              {/* Mobile Sticky Footer */}
-              <div className="lg:hidden space-y-3 pt-4 pb-28">
-                <div
-                  className={cn(
-                    "rounded-xl border px-3 py-2 text-[11px] font-medium",
-                    renderReady
-                      ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
-                      : "border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-200",
-                  )}
-                >
-                  {isRendering && renderLayerPhase === "running"
-                    ? `Rendering ${renderLayers[Math.min(renderLayerIndex, Math.max(0, renderLayers.length - 1))]?.short || "…"} · tap to expand status above`
-                    : renderReady
-                      ? "Render ready — Publish or Download."
-                      : "Save & Render required before Publish or Download."}
-                </div>
-                <SocialPublishTargets
-                  selected={socialPlatforms}
-                  onChange={setSocialPlatforms}
-                  disabled={isPublishing || isAlreadyPublished || !renderReady}
-                />
-              </div>
-              <div className="lg:hidden fixed bottom-20 left-0 right-0 p-4 bg-background/95 backdrop-blur-xl border-t border-border z-50 animate-in fade-in slide-in-from-bottom-5 duration-300 shadow-soft-xl">
-                <div className="max-w-md mx-auto grid grid-cols-6 gap-2">
-                  <Button
-                    onClick={() => void handleRenderDownload()}
-                    className="col-span-1 rounded-xl border-border bg-muted/50 hover:bg-muted active:scale-95 disabled:opacity-50"
-                    variant="outline"
-                    size="icon-2xl"
-                    disabled={isPublishing || isRendering || !renderReady}
-                    title={renderReady ? "Download" : "Save & Render first"}
-                  >
-                    <Download size={18} />
-                  </Button>
-                  <Button
-                    onClick={() => void handleSaveAndRender()}
-                    className={cn(
-                      "col-span-2 rounded-xl font-bold text-xs active:scale-95",
-                      !renderReady && "bg-primary text-primary-foreground",
-                    )}
-                    variant={renderReady ? "outline" : "default"}
-                    size="2xl"
-                    disabled={isPublishing || isRendering}
-                  >
-                    {isRendering ? (
-                      <Loader2 size={16} className="animate-spin" />
-                    ) : (
-                      <>
-                        <Save size={14} className="mr-1 shrink-0" />
-                        {renderReady ? "Re-render" : "Save & Render"}
-                      </>
-                    )}
-                  </Button>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <span className="col-span-3 block">
-                        <Button
-                          onClick={openPublishPreview}
-                          size="2xl"
-                          disabled={
-                            isPublishing || isAlreadyPublished || !renderReady || isRendering
-                          }
-                          className="w-full flex items-center justify-center gap-1.5 shadow-soft-lg rounded-xl font-bold text-sm bg-primary hover:bg-primary-strong transition-all active:scale-95 text-primary-foreground disabled:opacity-60"
-                        >
-                          {isPublishing
-                            ? "Publishing..."
-                            : isAlreadyPublished
-                              ? "Published"
-                              : t("clip_editor.polish.actions.publish")}
-                          {!isAlreadyPublished && renderReady ? <ChevronRight size={16} /> : null}
-                        </Button>
-                      </span>
-                    </TooltipTrigger>
-                    <TooltipContent side="top" className="max-w-[280px]">
-                      {publishBlockedReason ||
-                        (!renderReady ? renderGateMessage : "Publish the rendered MP4.")}
-                    </TooltipContent>
-                  </Tooltip>
-                </div>
-              </div>
-            </div>
+            {!isClipStudioV3 && polishControls}
           </div>
         </motion.div>
       )}
-          </div>
+
+</div>{isClipStudioV3&&id&&!videoLoading&&<aside aria-label="Clip inspector" className="clip-editor-inspector min-w-0 space-y-3 rounded-xl border border-border bg-card p-3 xl:sticky xl:top-3 xl:max-h-[calc(100dvh-2rem)] xl:overflow-y-auto">{projectControls}{step==='trim'&&<details aria-label="Text and typography" className="rounded-xl border border-border bg-card p-4"><summary className="cursor-pointer text-sm font-semibold">Text &amp; typography</summary><div className="mt-4">{t3Authorized?<fieldset disabled={editsLocked}><CanonicalTypographyControls draft={t3Composition} aspect={clipAspect} durationMs={t3DurationMs} playheadMs={t3PlayheadMs} busy={t3LayoutBusy} error={t3LayoutError} onChange={onT3CompositionChange} onPatchActive={onT3PatchActive}/></fieldset>:canonicalTypographyRaw?<p className="text-sm text-muted-foreground">This saved advanced layout is preserved. Advanced text editing must be available before changing it.</p>:<BasicClipTextControls top={topText} bottom={bottomText} font={captionFontId} color={captionTextColor} disabled={editsLocked} onTop={setTopText} onBottom={setBottomText} onFont={setCaptionFontId} onColor={setCaptionTextColor}/>}</div></details>}{step==='polish'?polishControls:<><ClipVideoInspector value={editorVideo} disabled={editsLocked} onChange={setEditorVideo}/><ClipImageOverlayInspector layers={clipOverlays} durationMs={t3DurationMs} playheadMs={t3PlayheadMs} disabled={editsLocked} onChange={setClipOverlays}/></>}</aside>}</div>
+</div>
         </div>
 
         {/* Polishing Overlay */}
         <AnimatePresence>
           {isReviewingTrim && (
-            <motion.div 
+            <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
@@ -6523,17 +6740,17 @@ export default function ClipEditor() {
                     {t('clip_editor.overlays.review_desc', { duration: formatSpan(trimStart, trimEnd) })}
                   </p>
                 </div>
-                
+
                 <div className="space-y-4">
                   <div className="h-1.5 w-full bg-muted rounded-full overflow-hidden">
-                    <motion.div 
+                    <motion.div
                       initial={{ width: 0 }}
                       animate={{ width: `${reviewProgress}%` }}
                       className="h-full bg-primary"
                     />
                   </div>
                   <div className="flex justify-between items-center">
-                    <button 
+                    <button
                       onClick={() => {
                         reviewAdvanceLockRef.current = true;
                         isReviewingTrimRef.current = false;
@@ -6550,7 +6767,7 @@ export default function ClipEditor() {
                     >
                       {t('clip_editor.overlays.cancel')}
                     </button>
-                    <Button 
+                    <Button
                       onClick={() => {
                         reviewAdvanceLockRef.current = true;
                         void startPolishing();
@@ -6568,7 +6785,7 @@ export default function ClipEditor() {
           )}
 
           {isPolishing && (
-            <motion.div 
+            <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
@@ -6577,7 +6794,7 @@ export default function ClipEditor() {
               <div className="w-full max-w-md space-y-8">
                 <div className="text-center space-y-4">
                   <div className="relative w-24 h-24 mx-auto">
-                    <motion.div 
+                    <motion.div
                       animate={{ rotate: 360 }}
                       transition={{ duration: 4, repeat: Infinity, ease: "linear" }}
                       className="absolute inset-0 rounded-full border-2 border-dashed border-primary/30"
@@ -6592,10 +6809,10 @@ export default function ClipEditor() {
 
                 <div className="space-y-6">
                   {polishSteps.map((s, i) => (
-                    <motion.div 
+                    <motion.div
                       key={i}
                       initial={{ opacity: 0, x: -20 }}
-                      animate={{ 
+                      animate={{
                         opacity: polishStep >= i ? 1 : 0.3,
                         x: 0,
                         scale: polishStep === i ? 1.02 : 1
@@ -6607,7 +6824,7 @@ export default function ClipEditor() {
                     >
                       <div className={cn(
                         "w-10 h-10 rounded-md flex items-center justify-center transition-colors",
-                        polishStep > i ? "bg-brand-secondary text-primary-foreground" : 
+                        polishStep > i ? "bg-brand-secondary text-primary-foreground" :
                         polishStep === i ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"
                       )}>
                         {polishStep > i ? <CheckCircle2 size={20} /> : <Clock size={20} />}
@@ -6631,7 +6848,7 @@ export default function ClipEditor() {
                     <span>{polishProgress}%</span>
                   </div>
                   <div className="h-2 w-full bg-muted rounded-full overflow-hidden">
-                    <motion.div 
+                    <motion.div
                       initial={{ width: 0 }}
                       animate={{ width: `${polishProgress}%` }}
                       className="h-full bg-primary shadow-[0_0_20px_rgba(var(--primary),0.5)]"

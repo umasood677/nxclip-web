@@ -1,0 +1,6 @@
+import {LockKeyhole,ArrowRight,LoaderCircle} from 'lucide-react';
+import type {AnalysisPrerequisiteReason} from './analysisPrerequisite';
+export function AnalysisPrerequisiteNotice({reason,onAction,renderActionLabel='Go to Polish'}:{reason:AnalysisPrerequisiteReason;onAction?:()=>void;renderActionLabel?:string}) {
+  if(!reason)return null;
+  return <div role="status" className="flex items-start gap-2 rounded-md border border-border bg-background/30 px-2.5 py-2 text-xs leading-4 text-muted-foreground">{reason==='rendering'?<LoaderCircle size={13} className="mt-0.5 shrink-0 animate-spin"/>:<LockKeyhole size={13} className="mt-0.5 shrink-0"/>}<div className="min-w-0"><p className="!m-0 !text-xs !leading-4">{reason==='apply'?'Apply your changes to check analysis readiness.':reason==='rendering'?'Analysis unlocks when the current render is ready.':'Render the current timeline to enable analysis.'}</p>{reason!=='rendering'&&onAction&&<button type="button" onClick={onAction} className="mt-1 inline-flex !h-auto !min-h-0 items-center gap-1 !p-0 text-xs font-medium text-primary hover:underline">{reason==='apply'?'Apply Changes':renderActionLabel}<ArrowRight size={12}/></button>}</div></div>;
+}

@@ -59,7 +59,8 @@ export interface AdShapeLayer extends AdSceneLayerBase {
   fontSize?: number;
 }
 
-export type AdSceneLayer = AdTextLayer | AdImageLayer | AdShapeLayer | AdSceneLayerBase;
+export interface AdGroupLayer extends AdSceneLayerBase { type: "group" }
+export type AdSceneLayer = AdTextLayer | AdImageLayer | AdShapeLayer | AdGroupLayer;
 
 export interface AdSceneGraph {
   creativeMetadata?: { mood?: string; lighting?: string };

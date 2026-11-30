@@ -1,15 +1,14 @@
 import { useEffect, useState } from 'react';
-import { identityApi } from '../../services/apiClient';
+import { contentApi } from '../../services/apiClient';
 
 /**
- * Environment-level T3 capability from GET /auth/me → features.canonicalTypography.
+ * Environment-level T3 capability from the Content Service that saves/renders edits.
  *
  * After the access-unification policy change, this bit reflects the environment kill
  * switch for every authenticated user (not per-user allowlisting). Fail-closed when
  * missing/false. Never treat a local boolean as authorization.
  *
- * @deprecated Prefer treating features.canonicalTypography as a transitional env flag;
- * clients already render canonical Typography controls for all authenticated sessions.
+ * Identity Service's /auth/me feature flags do not describe this service's runtime.
  */
 export function useCanonicalTypographyAuthorized(): {
   authorized: boolean;
@@ -22,10 +21,8 @@ export function useCanonicalTypographyAuthorized(): {
     let cancelled = false;
     (async () => {
       try {
-        const me = await identityApi.getMe();
-        const bit = Boolean(
-          me?.features?.canonicalTypography ?? me?.Features?.CanonicalTypography,
-        );
+        const capabilities = await contentApi.getEditorCapabilities();
+        const bit = capabilities?.canonicalTypography === true;
         if (!cancelled) setAuthorized(bit);
       } catch {
         if (!cancelled) setAuthorized(false);

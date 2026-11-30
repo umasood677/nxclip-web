@@ -84,18 +84,23 @@ test("project and editor URLs remain distinct and reload-safe", () => {
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 import ts from "typescript";
-test("the actual editor Back to Project uses the persisted association and respects unsaved guard", () => {
-  const source=readFileSync(process.cwd()+"/src/pages/AdStudio/AdStudioEditor.tsx","utf8");
-  const tree=ts.createSourceFile("editor.tsx",source,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
-  let expression:ts.Expression|undefined;
-  function visit(node:ts.Node){if(ts.isVariableDeclaration(node)&&node.name.getText(tree)==="goProjects") expression=node.initializer;ts.forEachChild(node,visit);}
-  visit(tree);assert.ok(expression);
-  const code=ts.transpileModule("const fn="+expression.getText(tree)+";fn;",{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
-  const calls:string[]=[];
-  const back=vm.runInNewContext(code,{templateDocument:null,projectId:project.id,navigate:(path:string)=>calls.push(path),confirmLeave:()=>true}) as ()=>void;
-  back();assert.deepEqual(calls,[projectWorkspacePath(project.id)]);
-  const blocked=vm.runInNewContext(code,{templateDocument:null,projectId:project.id,navigate:(path:string)=>calls.push(path),confirmLeave:()=>false}) as ()=>void;
-  blocked();assert.equal(calls.length,1);
+
+function actualBreadcrumb(context:Record<string,unknown>){
+ const source=readFileSync('src/pages/AdStudio/AdStudioEditor.tsx','utf8'),tree=ts.createSourceFile('editor.tsx',source,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
+ let href:ts.Expression|undefined,handler:ts.Expression|undefined;
+ function visit(node:ts.Node){if(ts.isJsxOpeningElement(node)&&node.tagName.getText(tree)==='Link'){
+  const attrs=node.attributes.properties.filter(ts.isJsxAttribute),to=attrs.find(a=>a.name.getText(tree)==='to'),click=attrs.find(a=>a.name.getText(tree)==='onClick');
+  if(to?.initializer&&ts.isJsxExpression(to.initializer)&&to.initializer.expression?.getText(tree).includes('editorReturnPath')){href=to.initializer.expression;if(click?.initializer&&ts.isJsxExpression(click.initializer))handler=click.initializer.expression;}
+ }ts.forEachChild(node,visit);}visit(tree);assert.ok(href);assert.ok(handler);
+ const code=ts.transpileModule(`({href:${href.getText(tree)},click:${handler.getText(tree)}})`,{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
+ return vm.runInNewContext(code,{editorReturnPath,retainTemplateTarget,canvasSearch:'',...context}) as {href:string;click:(event:unknown)=>void};
+}
+async function clickBreadcrumb(target:ReturnType<typeof actualBreadcrumb>){target.click({button:0,metaKey:false,ctrlKey:false,shiftKey:false,altKey:false,preventDefault:()=>{},currentTarget:{getAttribute:()=>target.href}});await Promise.resolve();}
+
+test("the actual editor Back to Project uses the persisted association and respects unsaved guard",async()=>{
+ const calls:string[]=[];
+ for(const allow of [false,true]){const target=actualBreadcrumb({templateDocument:null,projectId:project.id,saveState:'dirty',navigate:(path:string)=>calls.push(path),confirmLeave:async()=>allow});assert.equal(target.href,projectWorkspacePath(project.id));await clickBreadcrumb(target);}
+ assert.deepEqual(calls,[projectWorkspacePath(project.id)]);
 });
 test("application keeps the original creative route alongside the reload-safe project route", () => {
   const source=readFileSync(process.cwd()+"/src/App.tsx","utf8");
@@ -230,11 +235,8 @@ test("modern save-and-generate consumes an explicitly edited campaign idea only 
  const modern=await loadWorkspace({getProject:async()=>project,listCreatives:async()=>({items:[ad],templateDraftCount:3})},project.id);assert.equal(modern.templateDraftCount,3);
  assert.equal(editorReturnPath(draft),'/brands/kit-b/templates?tab=brand&mode=ai&source=draft&review=1');assert.equal(editorReturnPath(ad),projectWorkspacePath(project.id));
  });
- test('template Canvas returns to Brand Template review and preserves unsaved cancellation',()=>{
- const source=readFileSync(process.cwd()+'/src/pages/AdStudio/AdStudioEditor.tsx','utf8'),tree=ts.createSourceFile('editor.tsx',source,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);let expression:ts.Expression|undefined;
- function visit(node:ts.Node){if(ts.isVariableDeclaration(node)&&node.name.getText(tree)==='goProjects')expression=node.initializer;ts.forEachChild(node,visit);}visit(tree);assert.ok(expression);
- const code=ts.transpileModule('const fn='+expression.getText(tree)+';fn;',{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
+test('template Canvas returns to Brand Template review and preserves unsaved cancellation',async()=>{
  const calls:string[]=[],draft={id:'draft',projectId:'internal',name:'Draft',documentPurpose:'template-draft' as const,templateContext:{brandKitId:'brand',draftKind:'native' as const}};
- for(const allow of [false,true]){const back=vm.runInNewContext(code,{templateDocument:draft,projectId:'internal',editorReturnPath,retainTemplateTarget,canvasSearch:"",navigate:(path:string)=>calls.push(path),confirmLeave:()=>allow}) as ()=>void;back();}
+ for(const allow of [false,true]){const target=actualBreadcrumb({templateDocument:draft,projectId:'internal',saveState:'dirty',navigate:(path:string)=>calls.push(path),confirmLeave:async()=>allow});await clickBreadcrumb(target);}
  assert.deepEqual(calls,['/brands/brand/templates?tab=brand&mode=native&source=draft&review=1']);
- });
+});

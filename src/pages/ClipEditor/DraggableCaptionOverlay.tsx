@@ -1,3 +1,4 @@
+import { captionGrabOffset } from "./captionDrag";
 import { useRef, type RefObject } from "react";
 import { cn } from "../../lib/utils";
 
@@ -43,6 +44,7 @@ export function DraggableCaptionOverlay({
   color = "#FFFFFF",
 }: DraggableCaptionOverlayProps) {
   const draggingRef = useRef(false);
+  const grabOffset = useRef({ x: 0, y: 0 });
 
   const moveToPointer = (clientX: number, clientY: number) => {
     const stage = stageRef.current;
@@ -50,8 +52,12 @@ export function DraggableCaptionOverlay({
     const rect = stage.getBoundingClientRect();
     if (rect.width < 8 || rect.height < 8) return;
     onChange(
-      clampCaptionPct(((clientX - rect.left) / rect.width) * 100),
-      clampCaptionPct(((clientY - rect.top) / rect.height) * 100),
+      clampCaptionPct(
+        ((clientX - rect.left) / rect.width) * 100 + grabOffset.current.x,
+      ),
+      clampCaptionPct(
+        ((clientY - rect.top) / rect.height) * 100 + grabOffset.current.y,
+      ),
     );
   };
 
@@ -79,7 +85,16 @@ export function DraggableCaptionOverlay({
         e.stopPropagation();
         draggingRef.current = true;
         e.currentTarget.setPointerCapture(e.pointerId);
-        moveToPointer(e.clientX, e.clientY);
+        const rect = stageRef.current?.getBoundingClientRect();
+        grabOffset.current = rect
+          ? captionGrabOffset(
+              { x: xPct, y: yPct },
+              {
+                x: ((e.clientX - rect.left) / rect.width) * 100,
+                y: ((e.clientY - rect.top) / rect.height) * 100,
+              },
+            )
+          : { x: 0, y: 0 };
       }}
       onPointerMove={(e) => {
         if (!draggingRef.current) return;

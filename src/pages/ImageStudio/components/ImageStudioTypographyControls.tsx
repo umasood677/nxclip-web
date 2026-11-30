@@ -1,3 +1,5 @@
+import { CollapsiblePanel } from "../../../components/common/CollapsiblePanel";
+import { StudioFontPicker } from '../../../components/common/StudioFontPicker';
 import { useState } from 'react';
 import {
   Type,
@@ -19,7 +21,6 @@ import {
   ColorSwatchRow,
 } from '../../ClipEditor/CanonicalTypographyControls';
 import {
-  cssFamilyForFaceId,
   faceIdToEditFontId,
   resolveLayerFaceId,
   studioFontFamily,
@@ -126,7 +127,6 @@ export function ImageStudioTypographyControls({
     editLayers.find((l) => l.id === selectedLayerId && l.type === 'text') ||
     textLayers[0];
   const fill = selected?.color || '#FFFFFF';
-  const faceItems = Object.fromEntries(CANONICAL_FACE_OPTIONS.map((f) => [f.id, f.label]));
   const activeFaceId = selected ? resolveLayerFaceId(selected) : undefined;
   const maxLayers = 24;
   const [layerClipboard, setLayerClipboard] = useState<Partial<ImageEditTextLayer> | null>(null);
@@ -334,61 +334,23 @@ export function ImageStudioTypographyControls({
 
       {selected ? (
         <>
+          <CollapsiblePanel title="Font & text" defaultOpen><div className="space-y-3">
+          <label className="space-y-1.5 text-[10px] font-bold text-muted-foreground block">
+            <span className="ml-1">Caption text</span>
+            <textarea
+              className="min-h-[88px] w-full rounded-lg border border-border/50 bg-muted/30 px-3 py-2 text-xs font-medium text-foreground leading-relaxed focus:outline-none focus:border-primary/50 disabled:opacity-50"
+              value={selected.text || ''}
+              onChange={(e) => onUpdateSelectedLayer?.({ text: e.target.value })}
+              placeholder="Type this layer’s caption"
+              disabled={toolsLocked}
+            />
+          </label>
+
           <div className="space-y-1.5">
             <label className="text-[10px] font-bold text-muted-foreground ml-1">Font</label>
             {useCanonicalFaces ? (
-              <Select
-                value={activeFaceId}
-                onValueChange={(v) =>
-                  onUpdateSelectedLayer?.({
-                    faceId: v,
-                    fontId: faceIdToEditFontId(v),
-                  })
-                }
-                items={faceItems}
-                disabled={toolsLocked}
-              >
-                <SelectTrigger className="h-11 w-full text-xs bg-muted/30 border-border/50 rounded-lg">
-                  <SelectValue>
-                    {(value: string | null) => {
-                      const font = CANONICAL_FACE_OPTIONS.find((f) => f.id === value);
-                      if (!font) return 'Font';
-                      const css = cssFamilyForFaceId(font.id);
-                      return (
-                        <span
-                          className="truncate"
-                          style={{
-                            fontFamily: css.family,
-                            fontWeight: css.weight,
-                            fontStyle: css.style === 'italic' ? 'italic' : 'normal',
-                          }}
-                        >
-                          {font.label}
-                        </span>
-                      );
-                    }}
-                  </SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                  {CANONICAL_FACE_OPTIONS.map((font) => {
-                    const css = cssFamilyForFaceId(font.id);
-                    return (
-                      <SelectItem key={font.id} value={font.id} label={font.label}>
-                        <span
-                          style={{
-                            fontFamily: css.family,
-                            fontWeight: css.weight,
-                            fontStyle: css.style === 'italic' ? 'italic' : 'normal',
-                            fontSize: '14px',
-                          }}
-                        >
-                          {font.label}
-                        </span>
-                      </SelectItem>
-                    );
-                  })}
-                </SelectContent>
-              </Select>
+              <StudioFontPicker value={activeFaceId} text={selected.text || 'Aa'} disabled={toolsLocked}
+                onChange={faceId => onUpdateSelectedLayer?.({ faceId, fontId: faceIdToEditFontId(faceId) })} />
             ) : (
               <Select
                 value={selected.fontId || 'impact'}
@@ -425,21 +387,6 @@ export function ImageStudioTypographyControls({
             )}
           </div>
 
-          <label className="space-y-1.5 text-[10px] font-bold text-muted-foreground block">
-            <span className="ml-1">Caption text</span>
-            <textarea
-              className="min-h-[88px] w-full rounded-lg border border-border/50 bg-muted/30 px-3 py-2 text-xs font-medium text-foreground leading-relaxed focus:outline-none focus:border-primary/50 disabled:opacity-50"
-              value={selected.text || ''}
-              onChange={(e) => onUpdateSelectedLayer?.({ text: e.target.value })}
-              placeholder="Type this layer’s caption"
-              disabled={toolsLocked}
-            />
-          </label>
-
-          <div className="space-y-4 rounded-xl border border-border/40 bg-background/40 p-3">
-            <p className="text-[9px] font-black uppercase tracking-wider text-muted-foreground">
-              Characteristics
-            </p>
             <CharacteristicSlider
               label="Size"
               value={selected.fontSizePct ?? 8}
@@ -470,6 +417,41 @@ export function ImageStudioTypographyControls({
               disabled={toolsLocked}
               onChange={(letterSpacing) => onUpdateSelectedLayer?.({ letterSpacing })}
             />
+          </div></CollapsiblePanel>
+          <CollapsiblePanel title="Transform & alignment"><div className="space-y-3">
+          <div className="space-y-1.5">
+            <label className="text-[10px] font-bold text-muted-foreground ml-1">Align</label>
+            <div className="flex gap-1.5">
+              {(['left', 'center', 'right'] as const).map((align) => (
+                <button
+                  key={align}
+                  type="button"
+                  disabled={toolsLocked}
+                  className={cn(
+                    'h-9 flex-1 rounded-lg border text-[10px] font-bold capitalize transition-colors disabled:opacity-50',
+                    selected.align === align
+                      ? 'border-primary bg-primary/15 text-primary'
+                      : 'border-border/50 bg-muted/20 text-muted-foreground hover:border-primary/30',
+                  )}
+                  onClick={() => onUpdateSelectedLayer?.({ align })}
+                >
+                  {align}
+                </button>
+              ))}
+            </div>
+          </div>
+
+            <CharacteristicSlider label="Horizontal position" value={selected.xPct ?? 50} display={`${Math.round(selected.xPct ?? 50)}%`} min={6} max={94} step={1} disabled={toolsLocked} onChange={xPct => onUpdateSelectedLayer?.({xPct})} />
+            <CharacteristicSlider label="Vertical position" value={selected.yPct ?? 50} display={`${Math.round(selected.yPct ?? 50)}%`} min={6} max={94} step={1} disabled={toolsLocked} onChange={yPct => onUpdateSelectedLayer?.({yPct})} />
+          </div></CollapsiblePanel>
+          <CollapsiblePanel title="Color & appearance" defaultOpen><div className="space-y-3">
+          <ColorSwatchRow
+            label="Text color"
+            value={fill}
+            swatches={CANONICAL_FILL_COLORS}
+            disabled={toolsLocked}
+            onChange={(color) => onUpdateSelectedLayer?.({ color })}
+          />
             <CharacteristicSlider
               label="Stroke"
               value={selected.outline ?? 2}
@@ -504,37 +486,7 @@ export function ImageStudioTypographyControls({
               disabled={toolsLocked}
               onChange={(shadowColor) => onUpdateSelectedLayer?.({ shadowColor })}
             />
-          </div>
-
-          <div className="space-y-1.5">
-            <label className="text-[10px] font-bold text-muted-foreground ml-1">Align</label>
-            <div className="flex gap-1.5">
-              {(['left', 'center', 'right'] as const).map((align) => (
-                <button
-                  key={align}
-                  type="button"
-                  disabled={toolsLocked}
-                  className={cn(
-                    'h-9 flex-1 rounded-lg border text-[10px] font-bold capitalize transition-colors disabled:opacity-50',
-                    selected.align === align
-                      ? 'border-primary bg-primary/15 text-primary'
-                      : 'border-border/50 bg-muted/20 text-muted-foreground hover:border-primary/30',
-                  )}
-                  onClick={() => onUpdateSelectedLayer?.({ align })}
-                >
-                  {align}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <ColorSwatchRow
-            label="Text color"
-            value={fill}
-            swatches={CANONICAL_FILL_COLORS}
-            disabled={toolsLocked}
-            onChange={(color) => onUpdateSelectedLayer?.({ color })}
-          />
+          </div></CollapsiblePanel>
         </>
       ) : (
         <p className="text-[11px] text-muted-foreground leading-relaxed">

@@ -8,7 +8,7 @@ import type {WorkspaceCreative} from '../lib/projectWorkspace';
 const creative:WorkspaceCreative={id:'ad',projectId:'campaign',name:'Saved campaign ad',sceneGraph:{schemaVersion:'1.0',canvas:{width:1080,height:1350},layers:[]}};
 test('saved-ad review exposes campaign-aware AI variation, format adaptation and export without creating anything',()=>{
  const before=JSON.stringify(creative),html=renderToStaticMarkup(<CampaignAdReview project={{id:'campaign',name:'Campaign'}} creative={creative} assetUrls={{}} onEdit={()=>{throw Error('must not navigate during rendering');}} onSaved={()=>{throw Error('must not save during rendering');}}/>);
- for(const label of ['Review ad','Create AI variation','Adapt formats','Export','Customize in Canvas','Continue to export'])assert.ok(html.includes(label),label);
+ for(const label of ['Review ad','AI variations','Adapt formats','Export','Open in Canvas','Continue to export'])assert.ok(html.includes(label),label);
  assert.doesNotMatch(html,/Variations/);
  assert.equal(JSON.stringify(creative),before);
 });

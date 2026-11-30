@@ -175,7 +175,7 @@ export default function CreatorSpotlight() {
         ).filter((card) => card.image || card.handle);
 
         if (cancelled) return;
-        const merged = [...live];
+        const merged: SpotlightCard[] = [...live];
         for (const extra of examples) {
           if (merged.length >= 4) break;
           merged.push(extra);

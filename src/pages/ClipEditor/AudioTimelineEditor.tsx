@@ -1,5 +1,8 @@
+import {EditorTooltip} from './EditorTooltip';
+import {resizeMusicNote} from './libraryMusicTimeline';
+import {audioNoteDragStart} from './audioNoteDrag';
 import { useEffect, useMemo, useRef, useState } from "react";
-import { GripVertical, Pause, Play, Trash2, Volume2, VolumeX } from "lucide-react";
+import { GripVertical, Pause, Play, Square, Trash2, Volume2, VolumeX } from "lucide-react";
 import { cn } from "../../lib/utils";
 
 export type TimelineEdlItem = {
@@ -9,10 +12,12 @@ export type TimelineEdlItem = {
   endMs?: number;
   gainDb: number;
   enabled: boolean;
+  fadeInMs?:number;
+  fadeOutMs?:number;
   /** Kept so Review edits do not strip TTS/Foley refs before Final Render. */
   assetId?: string;
   sourceUrl?: string;
-  metadata?: { text?: string; type?: string };
+  metadata?: { text?: string; type?: string; [key:string]:unknown };
 };
 
 type Props = {
@@ -26,6 +31,7 @@ type Props = {
   previewingId?: string | null;
   /** Play / stop commentary or Foley for a single timeline note. */
   onPreviewClip?: (item: TimelineEdlItem) => void;
+  onAuditionVolume?: (item: TimelineEdlItem) => void;
   /**
    * Persist edited commentary text and regenerate TTS for that line.
    * Called when the creator saves the textarea (blur / Apply).
@@ -54,7 +60,7 @@ const LAYER_META: Record<
     short: "VO",
     name: "Commentary",
     accent: "bg-sky-400",
-    clip: "bg-gradient-to-b from-sky-300 to-sky-500 text-sky-950 border-sky-200/50",
+    clip: "bg-sky-500/20 text-sky-100 border-sky-400/35",
     muted: "bg-sky-950/80 text-sky-200/40 border-sky-800/40",
     fill: "bg-sky-400",
   },
@@ -62,7 +68,7 @@ const LAYER_META: Record<
     short: "SFX",
     name: "Foley",
     accent: "bg-amber-400",
-    clip: "bg-gradient-to-b from-amber-300 to-amber-500 text-amber-950 border-amber-200/50",
+    clip: "bg-amber-500/20 text-amber-100 border-amber-400/35",
     muted: "bg-amber-950/80 text-amber-200/40 border-amber-800/40",
     fill: "bg-amber-400",
   },
@@ -70,7 +76,7 @@ const LAYER_META: Record<
     short: "AMB",
     name: "Ambience",
     accent: "bg-teal-400",
-    clip: "bg-gradient-to-b from-teal-300 to-teal-500 text-teal-950 border-teal-200/40",
+    clip: "bg-teal-500/20 text-teal-100 border-teal-400/35",
     muted: "bg-teal-950/80 text-teal-200/40 border-teal-800/40",
     fill: "bg-teal-400",
   },
@@ -78,7 +84,7 @@ const LAYER_META: Record<
     short: "BGM",
     name: "Music",
     accent: "bg-violet-400",
-    clip: "bg-gradient-to-b from-violet-300 to-violet-500 text-violet-950 border-violet-200/40",
+    clip: "bg-violet-500/20 text-violet-100 border-violet-400/35",
     muted: "bg-violet-950/80 text-violet-200/40 border-violet-800/40",
     fill: "bg-violet-400",
   },
@@ -86,7 +92,7 @@ const LAYER_META: Record<
     short: "SRC",
     name: "Original",
     accent: "bg-zinc-300",
-    clip: "bg-gradient-to-b from-zinc-300 to-zinc-500 text-zinc-950 border-zinc-200/40",
+    clip: "bg-zinc-500/20 text-zinc-100 border-zinc-400/35",
     muted: "bg-zinc-900/80 text-zinc-400/50 border-zinc-700/40",
     fill: "bg-zinc-300",
   },
@@ -128,7 +134,7 @@ function clipDetailLabel(item: TimelineEdlItem): string {
   if (item.type === "ambience") {
     return String(item.metadata?.type || item.assetId || "ambience").replace(/[-_]/g, " ");
   }
-  if (item.type === "music") return item.assetId || "music";
+  if (item.type === "music") return item.metadata?.text || item.assetId || "Music";
   return "original";
 }
 
@@ -204,6 +210,7 @@ type GainBarProps = {
   fill: string;
   onGainLive: (id: string, gainDb: number) => void;
   onGainCommit: (id: string, gainDb: number) => void;
+  onAudition?: (item: TimelineEdlItem) => void;
   onToggleMute: (id: string) => void;
 };
 
@@ -213,6 +220,7 @@ function GainLevelBar({
   fill,
   onGainLive,
   onGainCommit,
+  onAudition,
   onToggleMute,
 }: GainBarProps) {
   const trackRef = useRef<HTMLDivElement | null>(null);
@@ -230,7 +238,7 @@ function GainLevelBar({
   return (
     <div
       className={cn(
-        "absolute inset-y-1.5 left-3 right-3 flex items-center gap-3 rounded-lg border px-3",
+        "audio-gain-bar absolute inset-y-1 left-2 right-2 flex items-center gap-2 rounded border px-2",
         item.enabled
           ? "border-white/12 bg-black/40"
           : "border-white/8 bg-black/25 opacity-55",
@@ -251,7 +259,7 @@ function GainLevelBar({
           aria-label={`${item.type} volume`}
           tabIndex={disabled ? -1 : 0}
           className={cn(
-            "relative h-2.5 touch-none rounded-full bg-white/10",
+            "relative h-1.5 touch-none rounded-full bg-white/10",
             disabled ? "cursor-not-allowed opacity-50" : "cursor-ew-resize",
           )}
           onPointerDown={(e) => {
@@ -269,9 +277,11 @@ function GainLevelBar({
           onPointerUp={(e) => {
             if (!dragging) return;
             setDragging(false);
-            onGainCommit(item.id, readGainFromEvent(e.clientX));
+            const gainDb=readGainFromEvent(e.clientX);
+            onGainCommit(item.id,gainDb);onAudition?.({...item,gainDb});
           }}
           onPointerCancel={() => setDragging(false)}
+          onKeyUp={event=>{if(['ArrowRight','ArrowLeft','ArrowUp','ArrowDown'].includes(event.key)&&!disabled)onAudition?.(item);}}
           onKeyDown={(e) => {
             if (disabled) return;
             const step = e.shiftKey ? 2 : 0.5;
@@ -300,16 +310,15 @@ function GainLevelBar({
             aria-hidden
           />
         </div>
-        <div className="mt-1 flex justify-between text-[8px] uppercase tracking-wide text-white/25">
-          <span>Quiet</span>
-          <span>Loud</span>
-        </div>
+
       </div>
 
-      <button
+      <EditorTooltip content={item.enabled ? "Mute this audio" : "Unmute this audio"}><button
         type="button"
         disabled={disabled}
-        title={item.enabled ? "Mute" : "Unmute"}
+
+        aria-label={`${item.enabled ? "Mute" : "Unmute"} ${item.type} audio`}
+        aria-pressed={!item.enabled}
         className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-white/50 hover:bg-white/10 hover:text-white disabled:opacity-40"
         onClick={(e) => {
           e.stopPropagation();
@@ -317,7 +326,7 @@ function GainLevelBar({
         }}
       >
         {item.enabled ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
-      </button>
+      </button></EditorTooltip>
     </div>
   );
 }
@@ -331,6 +340,7 @@ export function AudioTimelineEditor({
   comfortable,
   previewingId,
   onPreviewClip,
+  onAuditionVolume,
   onCommitVoiceText,
 }: Props) {
   const [dragId, setDragId] = useState<string | null>(null);
@@ -338,15 +348,17 @@ export function AudioTimelineEditor({
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [voiceDraft, setVoiceDraft] = useState("");
   const dragSpanRef = useRef(0);
+  const noteDragRef=useRef({pointerX:0,startMs:0,moved:false});
   /** Track lane element for drag math — must not use the clip button's box after setPointerCapture. */
   const dragTrackRef = useRef<HTMLElement | null>(null);
   /** Sync id for pointermove before React re-renders dragId state. */
   const dragIdRef = useRef<string | null>(null);
   const draftRef = useRef<TimelineEdlItem[] | null>(null);
+  const musicResizeRef=useRef<{item:TimelineEdlItem;edge:'start'|'end';pointerX:number;width:number}|null>(null);
   const widthMs = Math.max(1000, durationMs);
   const view = draft || items;
-  const railW = comfortable ? "w-[5.5rem]" : "w-[4.75rem]";
-  const rowH = comfortable ? "h-14" : "h-12";
+  const railW = comfortable ? "w-32" : "w-28";
+  const rowH = "h-[52px]";
 
   const byLayer = useMemo(() => {
     const map = new Map<TimelineEdlItem["type"], TimelineEdlItem[]>();
@@ -397,13 +409,16 @@ export function AudioTimelineEditor({
     onChange(next);
   };
 
+  const finishNoteVolume=()=>{const next=draftRef.current;if(!next||!selected)return;const item=next.find(row=>row.id===selected.id);commit(next);if(item)onAuditionVolume?.(item);};
+
   const moveClipToClientX = (clientX: number, trackEl: HTMLElement, id: string) => {
     if (disabled || dragIdRef.current !== id) return;
     const rect = trackEl.getBoundingClientRect();
     if (rect.width <= 0) return;
-    const x = Math.min(Math.max(0, clientX - rect.left), rect.width);
-    const rawStart = Math.round((x / rect.width) * widthMs);
     const span = dragSpanRef.current || 180;
+    const rawStart=audioNoteDragStart(noteDragRef.current.startMs,noteDragRef.current.pointerX,clientX,rect.width,widthMs,span);
+    if(rawStart===null)return;
+    noteDragRef.current.moved=true;setDragId(id);
     const fitted = fitStartForSpan(rawStart, span, widthMs);
     patchLocal(id, { startMs: fitted.startMs, endMs: fitted.endMs });
   };
@@ -414,7 +429,8 @@ export function AudioTimelineEditor({
     dragIdRef.current = null;
     dragTrackRef.current = null;
     setDragId(null);
-    if (id && next) commit(next);
+    if (id && next&&noteDragRef.current.moved) commit(next);
+    else {draftRef.current=null;setDraft(null);}
   };
 
   const commitSelectedStartSec = (rawSec: string) => {
@@ -444,7 +460,7 @@ export function AudioTimelineEditor({
   }, [view]);
 
   return (
-    <div className="overflow-hidden rounded-xl border border-white/10 bg-[#0a0c10] shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
+    <div className="clip-audio-timeline overflow-hidden rounded-xl border border-white/10 bg-[#0a0c10] shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
       {/* Layer chips + duration */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/8 bg-black/50 px-3 py-2">
         <div className="flex flex-wrap items-center gap-1.5">
@@ -527,7 +543,7 @@ export function AudioTimelineEditor({
             <div key={layer} className="flex items-stretch">
               <div
                 className={cn(
-                  "relative flex shrink-0 flex-col justify-center gap-1 border-r border-white/8 px-2 py-2",
+                  "audio-track-heading relative flex shrink-0 items-center justify-between gap-1 border-r border-white/8 px-2 py-1",
                   railW,
                   "bg-black/25",
                 )}
@@ -536,21 +552,22 @@ export function AudioTimelineEditor({
                   className={cn("absolute inset-y-2 left-0 w-0.5 rounded-full", meta.accent)}
                   aria-hidden
                 />
-                <div className="pl-1.5">
-                  <p className="text-[10px] font-semibold leading-none text-white/85">
+                <div className="min-w-0 flex-1 pl-1">
+                  <p className="audio-track-name truncate text-[11px] font-medium leading-tight text-white/85">
                     {meta.name}
                   </p>
-                  <p className="mt-0.5 font-mono text-[9px] text-white/35">
-                    {meta.short}
-                    {row.length > 0 ? ` · ${row.length}` : ""}
+                  <p className="audio-track-detail mt-0.5 truncate text-[10px] text-white/45" title={selected?.type===layer?clipDetailLabel(selected):undefined}>
+                    {selected?.type===layer&&layer==='foley'?clipDetailLabel(selected):`${row.length} ${row.length===1?'note':'notes'}`}
                   </p>
                 </div>
                 {row.length > 0 ? (
-                  <button
+                  <EditorTooltip content={`${layerMuted ? "Unmute" : "Mute"} ${meta.name}`}><button
                     type="button"
                     disabled={disabled}
-                    title={layerMuted ? "Unmute layer" : "Mute layer"}
-                    className="ml-1.5 flex h-6 w-6 items-center justify-center rounded-md text-white/40 hover:bg-white/10 hover:text-white disabled:opacity-40"
+                    aria-label={`${layerMuted ? "Unmute" : "Mute"} ${meta.name}`}
+                    aria-pressed={layerMuted}
+
+                    className="audio-track-mute flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-white/55 hover:bg-white/10 hover:text-white disabled:opacity-40"
                     onClick={() => {
                       const enable = layerMuted;
                       commit(
@@ -565,7 +582,7 @@ export function AudioTimelineEditor({
                     ) : (
                       <Volume2 className="h-3 w-3" />
                     )}
-                  </button>
+                  </button></EditorTooltip>
                 ) : null}
               </div>
 
@@ -577,8 +594,8 @@ export function AudioTimelineEditor({
                     ? row.length > 1
                       ? "min-h-[5.5rem]"
                       : comfortable
-                        ? "h-[3.75rem]"
-                        : "h-14"
+                        ? "h-[52px]"
+                        : "h-[52px]"
                     : rowH,
                   "bg-[#0c0f14]",
                 )}
@@ -613,7 +630,7 @@ export function AudioTimelineEditor({
                           } as TimelineEdlItem,
                         ]
                     ).map((item) => (
-                      <div key={item.id} className="relative h-11 w-full shrink-0">
+                      <div key={item.id} className="relative h-10 w-full shrink-0">
                         <GainLevelBar
                           item={item}
                           disabled={disabled || item.id.includes("placeholder")}
@@ -624,6 +641,7 @@ export function AudioTimelineEditor({
                             );
                           }}
                           onGainCommit={commitGain}
+                          onAudition={onAuditionVolume}
                           onToggleMute={(id) =>
                             commit(
                               view.map((it) =>
@@ -648,22 +666,15 @@ export function AudioTimelineEditor({
                     const isFoley = item.type === "foley";
                     const isVoice = item.type === "voice";
                     const canPreview =
-                      Boolean(onPreviewClip) && (isVoice || isFoley);
+                      Boolean(onPreviewClip) && (isVoice || isFoley || item.type==='music');
                     const isPreviewing = previewingId === item.id;
                     const audioReady = hasPlayableHint(item);
-                    const minW = isFoley
-                      ? canPreview
-                        ? 7
-                        : 5
-                      : isVoice
-                        ? 10
-                        : 8;
                     const isSelected = selectedId === item.id;
                     return (
                       <div
                         key={item.id}
                         className={cn(
-                          "absolute top-1.5 bottom-1.5 flex overflow-hidden rounded-md border text-left shadow-sm transition-[box-shadow,transform,opacity]",
+                          "audio-timeline-note absolute top-2 bottom-2 flex min-w-0 overflow-hidden rounded border text-left transition-[box-shadow,opacity]",
                           item.enabled ? meta.clip : meta.muted,
                           isSelected && "z-10 ring-2 ring-white/80",
                           dragId === item.id && "z-20 scale-[1.02] shadow-lg",
@@ -671,11 +682,21 @@ export function AudioTimelineEditor({
                         )}
                         style={{
                           left: `${left}%`,
-                          width: `${Math.max(minW, widthPct)}%`,
+                          width: `${Math.max(.1, widthPct)}%`,
+                          minWidth: 16,
+                          maxWidth: `${100-left}%`,
                         }}
                       >
                         {canPreview ? (
-                          <button
+                          <EditorTooltip content={
+                              isPreviewing
+                                ? "Stop preview"
+                                : isVoice
+                                  ? audioReady
+                                    ? "Preview this commentary"
+                                    : "Generate & preview commentary voice"
+                                  : item.type==='music'?'Preview this music':"Preview this Foley"
+                            }><button
                             type="button"
                             aria-label={
                               isPreviewing
@@ -684,20 +705,12 @@ export function AudioTimelineEditor({
                                   ? "Preview commentary"
                                   : "Preview Foley"
                             }
-                            title={
-                              isPreviewing
-                                ? "Stop preview"
-                                : isVoice
-                                  ? audioReady
-                                    ? "Preview this commentary"
-                                    : "Generate & preview commentary voice"
-                                  : "Preview this Foley"
-                            }
+
                             className={cn(
-                              "relative flex h-full w-7 shrink-0 items-center justify-center border-r border-black/20",
+                              "audio-note-preview relative flex h-full w-5 shrink-0 items-center justify-center border-r border-white/10",
                               isPreviewing
                                 ? "bg-black/45 text-white"
-                                : "bg-black/25 text-white hover:bg-black/40",
+                                : "bg-white/5 text-white/80 hover:bg-white/15",
                             )}
                             onPointerDown={(e) => {
                               e.stopPropagation();
@@ -710,7 +723,7 @@ export function AudioTimelineEditor({
                             {isPreviewing ? (
                               <Pause className="h-3.5 w-3.5" />
                             ) : (
-                              <Play className="h-3.5 w-3.5 fill-current" />
+                              <Play className="h-2.5 w-2.5 fill-current" />
                             )}
                             <span
                               className={cn(
@@ -719,14 +732,14 @@ export function AudioTimelineEditor({
                               )}
                               title={audioReady ? "Audio ready" : "Audio pending"}
                             />
-                          </button>
+                          </button></EditorTooltip>
                         ) : null}
-                        <button
+                        <EditorTooltip content={`${detail}\n${formatClock(item.startMs)}${
+                            item.endMs != null ? `–${formatClock(item.endMs)}` : ""
+                          }\nDrag to move · double-click mute`}><button
                           type="button"
                           disabled={disabled}
-                          title={`${detail}\n${formatClock(item.startMs)}${
-                            item.endMs != null ? `–${formatClock(item.endMs)}` : ""
-                          }\nDrag to move · double-click mute`}
+
                           onPointerDown={(e) => {
                             if (disabled) return;
                             // Capture on the clip (same element that receives move/up). Parent-track
@@ -741,7 +754,7 @@ export function AudioTimelineEditor({
                             dragSpanRef.current = itemSpanMs(item);
                             dragIdRef.current = item.id;
                             draftRef.current = view;
-                            setDragId(item.id);
+                            noteDragRef.current={pointerX:e.clientX,startMs:item.startMs,moved:false};
                             setSelectedId(item.id);
                             setDraft(view);
                           }}
@@ -792,7 +805,13 @@ export function AudioTimelineEditor({
                           >
                             {short}
                           </span>
-                        </button>
+                        </button></EditorTooltip>
+                        {item.type==='music'&&(['start','end'] as const).map(edge=><button key={edge} type="button" aria-label={`Adjust music ${edge}`} title={`Drag to adjust music ${edge}`} disabled={disabled} className={cn('absolute inset-y-0 z-30 w-2 cursor-ew-resize touch-none border-white/40 bg-white/10 hover:bg-white/25 focus:bg-white/30',edge==='start'?'left-0 border-l-2':'right-0 border-r-2')}
+                          onPointerDown={event=>{event.preventDefault();event.stopPropagation();const lane=event.currentTarget.closest('[data-timeline-track]');const width=lane?.getBoundingClientRect().width??0;if(width<=0)return;event.currentTarget.setPointerCapture(event.pointerId);musicResizeRef.current={item,edge,pointerX:event.clientX,width};draftRef.current=view;setSelectedId(item.id);}}
+                          onPointerMove={event=>{event.stopPropagation();const resize=musicResizeRef.current;if(!resize)return;const next=resizeMusicNote(resize.item,resize.edge,(event.clientX-resize.pointerX)/resize.width*widthMs,widthMs);patchLocal(item.id,next);}}
+                          onPointerUp={event=>{event.stopPropagation();if(!musicResizeRef.current)return;musicResizeRef.current=null;if(draftRef.current)commit(draftRef.current);}}
+                          onPointerCancel={()=>{musicResizeRef.current=null;draftRef.current=null;setDraft(null);}}
+                          onKeyDown={event=>{if(event.key!=='ArrowLeft'&&event.key!=='ArrowRight')return;event.preventDefault();event.stopPropagation();const next=resizeMusicNote(item,edge,(event.key==='ArrowLeft'?-1:1)*(event.shiftKey?500:100),widthMs);setSelectedId(item.id);commit(view.map(row=>row.id===item.id?next:row));}}/>)}
                       </div>
                     );
                   })
@@ -816,7 +835,7 @@ export function AudioTimelineEditor({
                 min={0}
                 step={0.1}
                 disabled={disabled}
-                aria-label="Commentary start seconds"
+                aria-label={`${selected.type==='voice'?'Commentary':selected.type==='music'?'Music':'Foley'} start seconds`}
                 data-timeline-start="1"
                 className="h-6 w-16 rounded border border-white/15 bg-black/40 px-1 font-mono text-[10px] text-white"
                 value={(selected.startMs / 1000).toFixed(1)}
@@ -844,9 +863,9 @@ export function AudioTimelineEditor({
               {formatClock(selected.startMs)}
               {selected.endMs != null ? ` → ${formatClock(selected.endMs)}` : ""}
             </span>
-            <span className={selected.enabled ? "text-emerald-300/80" : "text-amber-300/80"}>
-              {selected.enabled ? "Audible" : "Muted"}
-            </span>
+            {selected.type==='music'&&<label className="inline-flex items-center gap-1 text-white/55">End<input type="number" aria-label="Music end seconds" min={(selected.startMs+34)/1000} max={widthMs/1000} step={.1} value={((selected.endMs??widthMs)/1000).toFixed(1)} disabled={disabled} className="h-6 w-16 rounded border border-white/15 bg-black/40 px-1 font-mono text-[10px] text-white" onChange={event=>{const value=Number(event.target.value);if(Number.isFinite(value))patchLocal(selected.id,resizeMusicNote(selected,'end',value*1000-(selected.endMs??widthMs),widthMs));}} onBlur={()=>{if(draftRef.current)commit(draftRef.current);}}/>s</label>}
+            {(selected.type==='foley'||selected.type==='music')&&(['fadeInMs','fadeOutMs'] as const).map(key=><label key={key} className="inline-flex items-center gap-2 text-xs text-muted-foreground">{key==='fadeInMs'?'Fade in':'Fade out'}<input aria-label={`${selected.type==='music'?'Music':'Sound effect'} ${key==='fadeInMs'?'fade in':'fade out'} milliseconds`} type="number" disabled={disabled} min={0} max={itemSpanMs(selected)} step={10} value={selected[key]??0} className="h-7 w-20 rounded-md border border-input bg-background px-2 text-xs text-foreground" onChange={event=>patchLocal(selected.id,{[key]:Math.max(0,Math.min(itemSpanMs(selected),Number(event.target.value)||0))})} onBlur={()=>commit(draftRef.current||view)}/><span>ms</span></label>)}
+
             {selected.type === "voice" ? (
               <span
                 className={
@@ -865,65 +884,22 @@ export function AudioTimelineEditor({
                 Line reaches clip end — drag earlier or shorten so it is not cut off
               </span>
             ) : null}
-            {onPreviewClip &&
-            (selected.type === "voice" || selected.type === "foley") ? (
-              <button
-                type="button"
-                className="inline-flex items-center gap-1 rounded-md bg-white/10 px-1.5 py-0.5 font-semibold text-white/80 hover:bg-white/15"
-                onClick={() => onPreviewClip(selected)}
-              >
-                {previewingId === selected.id ? (
-                  <Pause className="h-3 w-3" />
-                ) : (
-                  <Play className="h-3 w-3" />
-                )}
-                {previewingId === selected.id ? "Stop" : "Preview"}
-              </button>
-            ) : null}
-            {(selected.type === "voice" || selected.type === "foley") && (
-              <>
-                <button
-                  type="button"
-                  disabled={disabled}
-                  className={cn(
-                    "inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 font-semibold",
-                    selected.enabled
-                      ? "bg-white/10 text-white/80 hover:bg-white/15"
-                      : "bg-amber-500/20 text-amber-100 hover:bg-amber-500/30",
-                  )}
-                  onClick={() => {
-                    commit(
-                      view.map((it) =>
-                        it.id === selected.id
-                          ? { ...it, enabled: !it.enabled }
-                          : it,
-                      ),
-                    );
-                  }}
-                >
-                  {selected.enabled ? (
-                    <VolumeX className="h-3 w-3" />
-                  ) : (
-                    <Volume2 className="h-3 w-3" />
-                  )}
-                  {selected.enabled ? "Mute" : "Unmute"}
-                </button>
-                <button
-                  type="button"
-                  disabled={disabled}
-                  className="inline-flex items-center gap-1 rounded-md bg-rose-500/20 px-1.5 py-0.5 font-semibold text-rose-100 hover:bg-rose-500/30 disabled:opacity-40"
-                  onClick={() => {
-                    const next = view.filter((it) => it.id !== selected.id);
-                    setSelectedId(null);
-                    commit(next);
-                  }}
-                >
-                  <Trash2 className="h-3 w-3" />
-                  Remove
-                </button>
-              </>
-            )}
+
+
           </div>
+          {(selected.type==='voice'||selected.type==='foley'||selected.type==='music')&&<div className="audio-note-volume flex min-w-0 flex-nowrap items-center gap-2 rounded-md border border-white/10 bg-white/[.025] px-2 py-1.5">
+            <label htmlFor={`note-volume-${selected.id}`} className="shrink-0 text-xs font-medium text-white/75">Volume</label>
+            <input id={`note-volume-${selected.id}`} type="range" aria-label={`${LAYER_META[selected.type].name} note volume`} aria-valuetext={`${formatGain(selected.gainDb)} decibels${!selected.enabled?', muted':''}`} min={GAIN_MIN_DB} max={GAIN_MAX_DB} step={.5} value={selected.gainDb} disabled={disabled} className="h-6 w-0 min-w-0 flex-1 accent-violet-400" onChange={event=>patchLocal(selected.id,{gainDb:Number(event.target.value)})} onPointerUp={()=>finishNoteVolume()} onKeyUp={()=>finishNoteVolume()} onBlur={()=>{if(draftRef.current)commit(draftRef.current);}}/>
+            <output htmlFor={`note-volume-${selected.id}`} className="w-14 shrink-0 text-right font-mono text-xs tabular-nums text-white/80">{formatGain(selected.gainDb)} dB</output>
+            <EditorTooltip content="Reset this note to its original volume"><button type="button" disabled={disabled||selected.gainDb===0} className="shrink-0 rounded border border-white/10 px-2 py-1 text-xs text-white/55 hover:bg-white/5 disabled:opacity-40"  onClick={()=>commitGain(selected.id,0)}>Reset</button></EditorTooltip>
+            {(selected.type==='voice'||selected.type==='foley')&&<div className="audio-note-tools flex shrink-0 items-center gap-0.5" role="group" aria-label="Selected audio note actions">
+              {onPreviewClip&&<EditorTooltip content="Stop audio preview"><button type="button" disabled={disabled||previewingId!==selected.id} aria-label="Stop audio preview"  className="audio-note-tool inline-flex items-center justify-center rounded text-white/60 hover:bg-white/10 hover:text-white disabled:opacity-25" onClick={()=>onPreviewClip(selected)}><Square size={12}/></button></EditorTooltip>}
+
+              <EditorTooltip content={selected.enabled?'Mute note':'Unmute note'}><button type="button" disabled={disabled} aria-label={selected.enabled?'Mute selected note':'Unmute selected note'}  aria-pressed={!selected.enabled} className={cn('audio-note-tool inline-flex items-center justify-center rounded text-white/60 hover:bg-white/10 hover:text-white disabled:opacity-40',!selected.enabled&&'text-violet-300')} onClick={()=>commit(view.map(item=>item.id===selected.id?{...item,enabled:!item.enabled}:item))}>{selected.enabled?<Volume2 size={13}/>:<VolumeX size={13}/>}</button></EditorTooltip>
+              <EditorTooltip content="Delete note"><button type="button" disabled={disabled} aria-label="Delete selected note"  className="audio-note-tool inline-flex items-center justify-center rounded text-white/60 hover:bg-rose-500/10 hover:text-rose-300 disabled:opacity-40" onClick={()=>{const next=view.filter(item=>item.id!==selected.id);setSelectedId(null);commit(next);}}><Trash2 size={13}/></button></EditorTooltip>
+            </div>}
+
+          </div>}
           {selected.type === "voice" && onCommitVoiceText ? (
             <div className="space-y-1.5">
               <label className="block text-[9px] font-semibold uppercase tracking-wide text-white/40">
@@ -962,24 +938,18 @@ export function AudioTimelineEditor({
                   Apply &amp; regenerate voice
                 </button>
                 <span className="text-[9px] text-white/30">
-                  Edits only this line · timing stays action-synced unless you drag Start
+                  Updates the voice for this note. Its start time stays unchanged.
                 </span>
               </div>
             </div>
-          ) : (
-            <p className="text-[12px] font-medium leading-snug text-white/90">
-              {clipDetailLabel(selected)}
-            </p>
-          )}
-          <p className="text-[9px] text-white/30">
-            Drag to place · Mute / Remove this note · mute SRC/AMB/BGM rails for VO+Foley only · ▶
-            to preview
+          ) : null}
+          <p className="audio-timeline-help text-xs text-white/50">
+            Drag this note to change its timing. Release the volume slider to listen.
           </p>
         </div>
       ) : (
-        <p className="border-t border-white/8 px-3 py-1.5 text-[9px] text-white/30">
-          Select a commentary or Foley note for Mute / Remove · mute SRC/AMB/BGM rails for VO+Foley
-          only · Save &amp; Render for Final Preview
+        <p className="audio-timeline-help border-t border-white/8 px-3 py-2 text-xs text-white/50">
+          Drag notes to adjust timing. Select a note for more options.
         </p>
       )}
     </div>

@@ -135,6 +135,7 @@ export function validateCreativeBlueprint(input: unknown): BlueprintValidationRe
   if (blueprint.editableLayers.length > blueprint.output.maxLayers)
     add('$.editableLayers', 'Layer budget exceeded');
   for (const kind of ['text', 'logo'] as const) {
+    if(kind==='logo'&&!blueprint.requirements.some(r=>r.role.startsWith('logo')&&r.minCount>0))continue;
     if (!blueprint.editableLayers.some((l) => l.kind === kind && l.required))
       add('$.editableLayers', 'Required editable ' + kind + ' layer missing');
   }

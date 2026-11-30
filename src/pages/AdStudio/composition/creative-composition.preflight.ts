@@ -50,7 +50,7 @@ export function preflightCreativeComposition(input: {
     return result;
   }
   const validation = validateCreativeBlueprint(input.blueprint);
-  if (!validation.valid) {
+  if (validation.valid === false) {
     validation.issues.forEach((i) => block('INVALID_BLUEPRINT', i.path, i.message));
     return result;
   }

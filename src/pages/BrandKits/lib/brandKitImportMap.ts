@@ -17,7 +17,7 @@ import {
 const HEX_RE = /^#[0-9A-Fa-f]{6}$/;
 const COLOR_ROLES = ["primary", "secondary", "accent", "background", "text"] as const;
 
-function asString(value: unknown, max = PORTABLE_LIMITS.maxString): string | undefined {
+function asString(value: unknown, max: number = PORTABLE_LIMITS.maxString): string | undefined {
   if (typeof value !== "string") return undefined;
   const t = value.trim();
   if (!t) return undefined;

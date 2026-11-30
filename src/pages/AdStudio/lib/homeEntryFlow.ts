@@ -46,7 +46,7 @@ export function homeBannerTemplates(items: BrandTemplate[], brandId: string) {
 export function entryProjectBody(input: {
   name: string;
   idea: string;
-  brandId: string;
+  brandId?: string;
   example?: FeaturedExample;
   defaultTemplateId?: string;
   format?: string;

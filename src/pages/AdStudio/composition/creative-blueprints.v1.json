@@ -1,6 +1,373 @@
 [
   {
     "schemaVersion": "1.0.0",
+    "blueprintId": "template:project-workspace",
+    "revision": 1,
+    "entryPoint": {
+      "kind": "template",
+      "id": "project-workspace",
+      "version": "1.0.0"
+    },
+    "catalog": {
+      "templateId": "project-workspace",
+      "templateVersion": "1.1.0",
+      "catalogVersion": "1.0.0"
+    },
+    "creative": {
+      "objective": "product_promotion",
+      "audience": "User must provide target audience",
+      "productOrService": "User must select product or service",
+      "coreMessage": "User must provide creative message"
+    },
+    "references": [
+      {
+        "id": "unmapped-project-workspace",
+        "availability": "missing",
+        "approval": "pendingMapping",
+        "locator": null,
+        "sha256": null,
+        "approvalEvidence": null,
+        "provenance": null,
+        "allowedUses": [
+          "internalDesignReview"
+        ]
+      }
+    ],
+    "requirements": [
+      {
+        "slotId": "logo",
+        "role": "logo_primary",
+        "minCount": 0,
+        "maxCount": 1,
+        "distinctBy": "assetId",
+        "acceptedMime": [
+          "image/png",
+          "image/jpeg",
+          "image/webp"
+        ],
+        "minimumWidth": 128,
+        "minimumHeight": 64
+      }
+    ],
+    "artDirection": {
+      "expectedComposition": "Modern software launch ad with an editable illustration of a collaborative project board.",
+      "background": "solid",
+      "lighting": "Coherent soft key light, material-appropriate reflection and grounded contact shadows; reference-led direction needs review.",
+      "mood": "Adapt approved reference to user brand; do not reuse demo brand identity.",
+      "camera": "Use supplied subject view; novel product perspective or model pose is unsupported.",
+      "avoid": [
+        "generated labels or logos",
+        "invented product shades",
+        "AI-baked headlines",
+        "unverified offer facts"
+      ]
+    },
+    "composition": {
+      "regions": [
+        {
+          "id": "bg",
+          "x": 0,
+          "y": 0,
+          "width": 1,
+          "height": 1
+        },
+        {
+          "id": "headline",
+          "x": 0.06,
+          "y": 0.13,
+          "width": 0.51,
+          "height": 0.21
+        },
+        {
+          "id": "supporting",
+          "x": 0.06,
+          "y": 0.35,
+          "width": 0.46,
+          "height": 0.1
+        },
+        {
+          "id": "cta",
+          "x": 0.06,
+          "y": 0.47,
+          "width": 0.34,
+          "height": 0.06
+        },
+        {
+          "id": "project-list",
+          "x": 0.09,
+          "y": 0.77,
+          "width": 0.32,
+          "height": 0.13
+        },
+        {
+          "id": "project-label",
+          "x": 0.1,
+          "y": 0.78,
+          "width": 0.3,
+          "height": 0.04
+        },
+        {
+          "id": "in-progress",
+          "x": 0.11,
+          "y": 0.84,
+          "width": 0.17,
+          "height": 0.04
+        },
+        {
+          "id": "team-card",
+          "x": 0.72,
+          "y": 0.82,
+          "width": 0.24,
+          "height": 0.1
+        },
+        {
+          "id": "team-label",
+          "x": 0.73,
+          "y": 0.83,
+          "width": 0.22,
+          "height": 0.03
+        },
+        {
+          "id": "team-dot-one",
+          "x": 0.76,
+          "y": 0.87,
+          "width": 0.04,
+          "height": 0.03
+        },
+        {
+          "id": "team-dot-two",
+          "x": 0.82,
+          "y": 0.87,
+          "width": 0.04,
+          "height": 0.03
+        },
+        {
+          "id": "team-dot-three",
+          "x": 0.88,
+          "y": 0.87,
+          "width": 0.04,
+          "height": 0.03
+        },
+        {
+          "id": "logo",
+          "x": 0.06,
+          "y": 0.03,
+          "width": 0.18,
+          "height": 0.07
+        }
+      ],
+      "safeArea": {
+        "id": "safe",
+        "x": 0.04,
+        "y": 0.04,
+        "width": 0.92,
+        "height": 0.92
+      },
+      "focalPoint": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "visualReferenceDifference": "Reference is an artistic target; catalog geometry and new safe-area proposal require visual review."
+    },
+    "branding": {
+      "source": "userBrandKitOrExplicitUnbranded",
+      "preserveLogo": true,
+      "neverUseDemoBrand": true
+    },
+    "typography": {
+      "headline": "",
+      "supporting": "",
+      "cta": "",
+      "fontSource": "brandKitOrUserSelection",
+      "minimumFontPx": 24,
+      "minimumContrast": 4.5,
+      "renderAsEditableLayers": true
+    },
+    "identity": {
+      "mode": "sourcePixels",
+      "generativeIdentityGuaranteed": false,
+      "protectedFeatures": [
+        "silhouette",
+        "packaging",
+        "label",
+        "logo",
+        "color",
+        "modelFace"
+      ],
+      "allowedTransforms": [
+        "translate",
+        "uniformScale",
+        "crop",
+        "rotate"
+      ],
+      "novelPose": "unsupported",
+      "humanReviewRequired": true
+    },
+    "editableLayers": [
+      {
+        "id": "background:bg:0",
+        "kind": "image",
+        "required": true
+      },
+      {
+        "id": "shapeAccent:project-list:1",
+        "kind": "shape",
+        "required": true
+      },
+      {
+        "id": "shapeAccent:project-label:2",
+        "kind": "shape",
+        "required": true
+      },
+      {
+        "id": "shapeAccent:in-progress:3",
+        "kind": "shape",
+        "required": true
+      },
+      {
+        "id": "shapeAccent:team-card:4",
+        "kind": "shape",
+        "required": true
+      },
+      {
+        "id": "shapeAccent:team-label:5",
+        "kind": "shape",
+        "required": true
+      },
+      {
+        "id": "shapeAccent:team-dot-one:6",
+        "kind": "shape",
+        "required": true
+      },
+      {
+        "id": "shapeAccent:team-dot-two:7",
+        "kind": "shape",
+        "required": true
+      },
+      {
+        "id": "shapeAccent:team-dot-three:8",
+        "kind": "shape",
+        "required": true
+      },
+      {
+        "id": "headline:headline:9",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "id": "supporting:supporting:10",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "id": "cta:cta:11",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "id": "logoSlot:logo:12",
+        "kind": "logo",
+        "required": false
+      }
+    ],
+    "output": {
+      "formatId": "portrait_1080x1350",
+      "width": 1080,
+      "height": 1350,
+      "aspectRatio": "4:5",
+      "exports": [
+        "png",
+        "jpeg"
+      ],
+      "maxLayers": 80,
+      "sceneGraphVersion": "1.0"
+    },
+    "qualityChecks": [
+      {
+        "id": "productIdentity",
+        "verification": "automatic",
+        "severity": "hard",
+        "evaluator": "sourceHash",
+        "acceptance": "Verify selected source asset/hash provenance only; this does not certify visible identity after integration."
+      },
+      {
+        "id": "packagingGeometry",
+        "verification": "aiAssistedUncertain",
+        "severity": "hard",
+        "evaluator": "geometryComparison",
+        "acceptance": "Compare silhouette, proportions and protected regions against source; uncertain results require human review."
+      },
+      {
+        "id": "logoLabelIntegrity",
+        "verification": "humanReviewRequired",
+        "severity": "hard",
+        "evaluator": "visualComparison",
+        "acceptance": "Review packaging labels, logo shapes and exact text against original; source hash alone is insufficient."
+      },
+      {
+        "id": "modelConsistency",
+        "verification": "humanReviewRequired",
+        "severity": "hard",
+        "evaluator": "visualComparison",
+        "acceptance": "Review supplied model face, clothing and crop when a model is selected; no generative guarantee."
+      },
+      {
+        "id": "brandColor",
+        "verification": "automatic",
+        "severity": "hard",
+        "evaluator": "brandTokens",
+        "acceptance": "Compare configured scene color tokens to approved brand snapshot; photographed colors still need visual review."
+      },
+      {
+        "id": "brandTypography",
+        "verification": "automatic",
+        "severity": "hard",
+        "evaluator": "fontResolution",
+        "acceptance": "Verify selected font ids, resolved fonts and editable typography tokens; inspect exported typography separately."
+      },
+      {
+        "id": "compositionFocalPoint",
+        "verification": "aiAssistedUncertain",
+        "severity": "review",
+        "evaluator": "visualComparison",
+        "acceptance": "Assess subject hierarchy and focal point against reference; human review for aesthetic acceptance."
+      },
+      {
+        "id": "safeAreas",
+        "verification": "automatic",
+        "severity": "hard",
+        "evaluator": "layoutBounds",
+        "acceptance": "Check text/logo bounds within output-safe regions and reject clipping."
+      },
+      {
+        "id": "textLegibility",
+        "verification": "aiAssistedUncertain",
+        "severity": "hard",
+        "evaluator": "contrastAndGlyphs",
+        "acceptance": "Measure font size/contrast/glyph coverage and review raster text against complex backgrounds; no preflight pass."
+      }
+    ],
+    "providerRequirements": [
+      {
+        "capability": "generateImage",
+        "reason": "Generate scene background only; preserve supplied subject pixels."
+      },
+      {
+        "capability": "referenceGuidedImage",
+        "reason": "Use approved reference for artistic scene guidance, not sample product identity."
+      },
+      {
+        "capability": "segmentForeground",
+        "reason": "Create validated alpha masks using existing segmentation infrastructure."
+      },
+      {
+        "capability": "sourcePixelComposite",
+        "reason": "Integrate exact supplied foreground with editable text/logo layers."
+      }
+    ]
+  },
+  {
+    "schemaVersion": "1.0.0",
     "blueprintId": "template:product-hero",
     "revision": 1,
     "entryPoint": {
@@ -3596,10 +3963,10 @@
       }
     ],
     "output": {
-      "formatId": "square_1080",
-      "width": 1080,
+      "formatId": "landscape_1920x1080",
+      "width": 1920,
       "height": 1080,
-      "aspectRatio": "1:1",
+      "aspectRatio": "16:9",
       "exports": [
         "png",
         "jpeg"

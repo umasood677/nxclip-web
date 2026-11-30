@@ -1,10 +1,13 @@
-import React from "react";
+import React, { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { History, Image as ImageIcon, Sparkles } from "lucide-react";
+import { History, Sparkles } from "lucide-react";
 import { Button } from "../../../../components/ui/button";
 import { cn } from "../../../../lib/utils";
 import { GenerationHistoryItem } from "../../types";
 import { GenerationMasonry } from "./GenerationMasonry";
+import { EmptyState } from "../../../../components/common/EmptyState";
+import { getStatusBadge } from "./statusStyles";
+import { historyStatus, recentHistory } from "./historyFilters";
 
 export interface RecentGenerationsGalleryProps {
   items: GenerationHistoryItem[];
@@ -26,6 +29,11 @@ export function RecentGenerationsGallery({
   className,
 }: RecentGenerationsGalleryProps) {
   const { t } = useTranslation();
+  const [status, setStatus] = useState('all');
+  const statuses = useMemo(() => Array.from(new Set([
+    'draft', 'published', ...items.map(historyStatus),
+  ])), [items]);
+  const visibleItems = useMemo(() => recentHistory(items, status), [items, status]);
 
   return (
     <section
@@ -34,7 +42,7 @@ export function RecentGenerationsGallery({
         className,
       )}
     >
-      <div className="flex items-center justify-between gap-4 px-5 md:px-8 py-5 border-b border-border/40">
+      <div className="flex flex-wrap items-center justify-between gap-4 px-5 md:px-8 py-5 border-b border-border/40">
         <div className="flex items-center gap-3.5 min-w-0">
           <div className="w-11 h-11 rounded-2xl bg-primary/10 flex items-center justify-center text-primary shrink-0">
             <History size={22} />
@@ -44,16 +52,32 @@ export function RecentGenerationsGallery({
               {t("image_studio.history.title", { defaultValue: "Recent Generations" })}
             </h4>
             <p className="text-[10px] text-muted-foreground uppercase tracking-[0.2em] font-bold">
-              {t("image_studio.history.studio_history", { defaultValue: "Studio history" })}
+              {t("image_studio.history.latest_activity", { defaultValue: "Recently created or edited first" })}
             </p>
           </div>
         </div>
-        <div className="flex items-center gap-2.5 shrink-0">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <label className="flex items-center gap-2 text-xs text-muted-foreground">
+            Status
+            <select
+              aria-label="Filter generations by status"
+              value={status}
+              onChange={event => setStatus(event.target.value)}
+              className="h-9 rounded-lg border border-border bg-background px-3 text-xs text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            >
+              <option className="bg-background text-foreground" value="all">All statuses</option>
+              {Array.from(new Set([...statuses, ...(status !== 'all' ? [status] : [])])).map(value => (
+                <option className="bg-background text-foreground" key={value} value={value}>
+                  {value === 'unknown' ? 'Unknown status' : getStatusBadge(value)?.label}
+                </option>
+              ))}
+            </select>
+          </label>
           {items.length > 0 ? (
             <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground tabular-nums">
               {t("image_studio.history.items_count", {
-                count: items.length,
-                defaultValue: `${items.length} ${items.length === 1 ? "item" : "items"}`,
+                count: visibleItems.length,
+                defaultValue: `${visibleItems.length} ${visibleItems.length === 1 ? "item" : "items"}`,
               })}
             </span>
           ) : null}
@@ -72,25 +96,26 @@ export function RecentGenerationsGallery({
 
       <div className="p-4 md:p-6 lg:p-8">
         {items.length === 0 ? (
-          <div className="py-16 md:py-20 flex flex-col items-center justify-center border border-dashed border-border/50 rounded-[24px] bg-muted/10 px-6 text-center">
-            <div className="relative w-16 h-16 rounded-full bg-muted/30 flex items-center justify-center mb-5">
-              <ImageIcon className="h-8 w-8 text-muted-foreground/40" />
-              <Sparkles className="absolute -top-1 -right-1 h-4 w-4 text-primary/70" />
-            </div>
-            <h5 className="text-sm font-bold text-foreground mb-1">No generations yet</h5>
-            <p className="text-xs text-muted-foreground max-w-sm mb-5">
-              Generate your first image above. Reference uploads stay out of this gallery.
-            </p>
-            {onGenerateFirst ? (
+          <EmptyState
+            title="No generations yet"
+            description="Generate your first image above. Reference uploads stay out of this gallery."
+            action={onGenerateFirst ? (
               <Button variant="brand-gradient" size="sm" className="gap-2 font-bold" onClick={onGenerateFirst}>
                 <Sparkles className="h-3.5 w-3.5" />
                 Generate your first image
               </Button>
-            ) : null}
-          </div>
+            ) : undefined}
+          />
+        ) : visibleItems.length === 0 ? (
+          <EmptyState
+            title="No images with this status"
+            description="Choose another status to see more of your generations."
+            actionLabel="Show all statuses"
+            onAction={() => setStatus('all')}
+          />
         ) : (
           <GenerationMasonry
-            items={items}
+            items={visibleItems}
             onReuse={onReuse}
             onDownload={onDownload}
             onOpen={onOpen}

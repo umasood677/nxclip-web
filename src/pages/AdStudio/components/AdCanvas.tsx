@@ -1,10 +1,12 @@
+import { wrapVisualText } from '@/lib/storyCore/contracts/text-layout';
+import { useCanonicalFacesReady } from "../../../lib/clipTypography/useCanonicalFacesReady";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { cn } from "../../../lib/utils";
 import {
   resolveLayerAssetUrl,
   type BrandAssetUrlMap,
 } from "../canvas/brandAssetUrls";
-import { resolveAdFontFamily } from "../lib/adFonts";
+import { canonicalAdFontStyle, resolveAdFaceId, resolveAdFontFamily } from "../lib/adFonts";
 import { inspectLayerAsset, missingAssetMessage } from "../lib/motionAssets";
 import { sortLayers } from "../lib/sceneGraph";
 import type { AdSceneGraph, AdSceneLayer } from "../types";
@@ -249,6 +251,18 @@ function LayerVisual({
   storageKeyUrls?: BrandAssetUrlMap;
   onAssetLoadError?: (assetId: string) => void;
 }) {
+  const textLayer = layer.type === 'text' ? layer as Extract<AdSceneLayer, {type:'text'}> : null;
+  const faceId = textLayer ? resolveAdFaceId(textLayer.fontId || textLayer.fontFamily, textLayer.fontWeight) : undefined;
+  const fontReady = useCanonicalFacesReady(faceId ? [faceId] : []);
+  const wrappedText = useMemo(() => {
+    if (!textLayer || !fontReady || typeof document === 'undefined') return textLayer?.text ?? '';
+    const context = document.createElement('canvas').getContext('2d');
+    if (!context) return textLayer.text;
+    const style = canonicalAdFontStyle(faceId);
+    context.font = `${style.fontStyle ?? 'normal'} ${style.fontWeight ?? 700} ${textLayer.fontSize ?? 48}px ${resolveAdFontFamily(faceId)}`;
+    const text = textLayer.uppercase ? textLayer.text.toUpperCase() : textLayer.text;
+    return wrapVisualText(text, textLayer.width, value => context.measureText(value).width + Math.max(0, Array.from(value).length - 1) * (textLayer.letterSpacing ?? 0)).join('\n');
+  }, [textLayer, faceId, fontReady]);
   const [failed, setFailed] = useState(false);
   const imgLayer =
     layer.type === "image" || layer.type === "logo"
@@ -268,12 +282,16 @@ function LayerVisual({
       <div
         className="w-full h-full overflow-hidden"
         style={{
-          fontFamily: resolveAdFontFamily(t.fontId || t.fontFamily),
+          visibility: fontReady ? "visible" : "hidden",
+          fontFamily: resolveAdFontFamily(faceId),
           fontSize: t.fontSize ?? 48,
           fontWeight: t.fontWeight ?? 700,
+          ...canonicalAdFontStyle(faceId),
           color: t.color ?? "#fff",
           textAlign: t.align ?? "left",
           lineHeight: t.lineHeight ?? 1.15,
+          whiteSpace: "pre-wrap",
+          overflowWrap: "anywhere",
           letterSpacing: t.letterSpacing,
           textTransform: t.uppercase ? "uppercase" : undefined,
           WebkitTextStroke: t.strokeWidth
@@ -284,7 +302,7 @@ function LayerVisual({
             : undefined,
         }}
       >
-        {t.text}
+        {wrappedText}
       </div>
     );
   }

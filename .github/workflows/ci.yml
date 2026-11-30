@@ -16,6 +16,10 @@ jobs:
           node-version: 20
           cache: npm
       - run: npm ci
+      - name: TypeScript validation
+        run: npx tsc --noEmit
+      - name: Provider-free frontend regressions
+        run: npm test
       - name: Production build
         env:
           VITE_API_GATEWAY_URL: https://api-gateway-216098834386.us-central1.run.app

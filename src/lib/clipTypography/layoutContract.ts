@@ -1,4 +1,5 @@
 /** Canonical Clip typography v1. No legacy object is implicitly upgraded. */
+/** Compile-time hard default OFF. Runtime targeting: canonical-typography-activation.ts */
 export const CANONICAL_TYPOGRAPHY_ENABLED = false;
 export interface TypographyLine { text: string; x: number; baseline: number; width: number }
 export interface TypographyLayer {
@@ -9,7 +10,10 @@ export interface TypographyLayer {
   outlineColor?: string;
   /** Optional shadow color (#RRGGBB). Default black when omitted. */
   shadowColor?: string;
-  /** Optional per-layer face; omit to inherit plan-level faceId. */
+  /**
+   * Optional per-layer face. When omitted, the plan-level `faceId` applies.
+   * Plan `faceId` / `rendererSha256` remain the primary face identity for v1.
+   */
   faceId?: string;
   lines: TypographyLine[];
 }
@@ -114,3 +118,5 @@ export function wrapTypographyText(text: string, maxWidth: number, measure: (tex
   }
   return lines;
 }
+
+/** Runtime env kill switch (identity-agnostic) lives in canonical-typography-activation.ts. */

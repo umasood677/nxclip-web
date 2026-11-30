@@ -62,7 +62,7 @@ export function VersionHistoryPanel({
     if (!ok) return;
     setBusyVersion(version);
     try {
-      await adStudioApi.restoreCreativeVersion(creativeId, version);
+      await adStudioApi.restoreCreativeVersion(creativeId, version, currentVersion);
       toast.success(`Restored from v${version}`);
       await onRestored();
       await refresh();

@@ -3,7 +3,8 @@ import {
   CANONICAL_FILL_COLORS,
   ColorSwatchRow,
 } from "../../ClipEditor/CanonicalTypographyControls";
-import { AD_STUDIO_FONTS, resolveAdFontFamily } from "../lib/adFonts";
+import { AD_STUDIO_FONTS, resolveAdFaceId } from "../lib/adFonts";
+import { StudioFontPicker } from "../../../components/common/StudioFontPicker";
 import type { AlignMode } from "../lib/sceneGraph";
 import type { AdSceneLayer, AdTextLayer } from "../types";
 import { cn } from "../../../lib/utils";
@@ -286,24 +287,11 @@ export function AdStudioTypographyPanel({
             <label className="text-[10px] font-bold text-muted-foreground ml-0.5">
               Font
             </label>
-            <select
-              className="h-11 w-full rounded-lg border border-border/50 bg-muted/30 px-3 text-xs disabled:opacity-50"
-              style={{
-                fontFamily: resolveAdFontFamily(text.fontId || text.fontFamily),
-              }}
-              value={text.fontId || "montserrat"}
-              disabled={locked}
-              onChange={(e) =>
-                onChange({ fontId: e.target.value } as Partial<AdTextLayer>)
-              }
-              aria-label="Font"
-            >
-              {AD_STUDIO_FONTS.map((font) => (
-                <option key={font.id} value={font.id}>
-                  {font.label}
-                </option>
-              ))}
-            </select>
+            <StudioFontPicker value={resolveAdFaceId(text.fontId || text.fontFamily, text.fontWeight)}
+              text={text.text} disabled={locked} onChange={fontId => {
+                const face = AD_STUDIO_FONTS.find(face => face.id === fontId)!;
+                onChange({ fontId, fontFamily: face.family, fontWeight: face.weight });
+              }} />
           </div>
 
           <div className="space-y-4 rounded-xl border border-border/40 bg-background/40 p-3">
@@ -330,9 +318,13 @@ export function AdStudioTypographyPanel({
               max={900}
               step={100}
               disabled={locked}
-              onChange={(fontWeight) =>
-                onChange({ fontWeight } as Partial<AdTextLayer>)
-              }
+              onChange={(fontWeight) => {
+                const current = AD_STUDIO_FONTS.find(face => face.id === text.fontId);
+                if (!current) { onChange({ fontWeight }); return; }
+                const next = AD_STUDIO_FONTS.filter(face => face.family === current.family && face.style === current.style)
+                  .sort((a, b) => Math.abs(a.weight - fontWeight) - Math.abs(b.weight - fontWeight))[0];
+                if (next) onChange({ fontId: next.id, fontWeight: next.weight });
+              }}
             />
             <CharacteristicSlider
               label="Line height"

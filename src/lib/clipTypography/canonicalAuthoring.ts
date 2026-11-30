@@ -1,5 +1,7 @@
+import {clipOutputDimensions,isClipOutputAspect} from '@/lib/storyCore/contracts/clip-video';
+import {positionCanonicalLayer} from "./canonicalPosition";
 import { prepareCanonicalLayout, PARITY_FONT_PACKAGE, type CanonicalTypographyLayout } from './canonicalLayout';
-import { CANONICAL_FACE_DEFAULT, type CanonicalFaceId } from './canonicalFaces';
+import { CLIP_TEXT_FACE_DEFAULT as CANONICAL_FACE_DEFAULT, type CanonicalFaceId } from './canonicalFaces';
 
 /** One caption layer on the clip (style + placement + time range). */
 export type CanonicalLayerDraft = {
@@ -35,6 +37,19 @@ export type CanonicalCompositionDraft = {
 /** @deprecated Prefer CanonicalLayerDraft — kept for gradual call-site migration. */
 export type CanonicalAuthoringDraft = CanonicalLayerDraft & { safeInset?: number };
 
+/** Percentage controls scale new captions to the composition, never rewrite saved sizes. */
+export const FONT_SIZE_PCT_MIN = 2;
+export const FONT_SIZE_PCT_MAX = 24;
+export const FONT_SIZE_PCT_DEFAULT = 8;
+export function fontSizePctFromPx(px: number, canvasHeight: number): number {
+  return Math.round(Math.min(FONT_SIZE_PCT_MAX, Math.max(FONT_SIZE_PCT_MIN,
+    px / Math.max(1, canvasHeight) * 100)) * 10) / 10;
+}
+export function fontSizePxFromPct(pct: number, canvasHeight: number): number {
+  return Math.min(512, Math.max(8, Math.round(Math.max(1, canvasHeight) *
+    Math.min(FONT_SIZE_PCT_MAX, Math.max(FONT_SIZE_PCT_MIN, pct)) / 100)));
+}
+
 export const DEFAULT_LAYER_DRAFT: Omit<CanonicalLayerDraft, 'id' | 'startMs' | 'endMs'> = {
   faceId: CANONICAL_FACE_DEFAULT,
   text: '',
@@ -61,9 +76,7 @@ export const DEFAULT_CANONICAL_DRAFT: CanonicalAuthoringDraft = {
 };
 
 export function aspectToPixelSize(aspect: string | undefined): { width: number; height: number } {
-  if (aspect === '16:9') return { width: 1920, height: 1080 };
-  if (aspect === '1:1') return { width: 1080, height: 1080 };
-  return { width: 1080, height: 1920 };
+  return clipOutputDimensions(isClipOutputAspect(aspect)?aspect:'9:16');
 }
 
 function nextLayerId(existing: string[]): string {
@@ -83,7 +96,7 @@ export function createLayerDraft(
     seed?: Partial<CanonicalLayerDraft>;
   },
 ): CanonicalLayerDraft {
-  const durationMs = Math.max(1000, Math.round(opts.durationMs));
+  const durationMs = Math.max(34, Math.round(opts.durationMs));
   const startMs = Math.min(
     Math.max(0, Math.round(opts.seed?.startMs ?? 0)),
     Math.max(0, durationMs - 500),
@@ -191,7 +204,7 @@ export async function buildLayoutFromComposition(
   draft: CanonicalCompositionDraft,
   opts: { aspect?: string; durationMs: number },
 ): Promise<CanonicalTypographyLayout> {
-  const durationMs = Math.max(1000, Math.round(opts.durationMs));
+  const durationMs = Math.max(34, Math.round(opts.durationMs));
   const { width, height } = aspectToPixelSize(opts.aspect);
   const inset = Math.min(0.2, Math.max(0.05, draft.safeInset));
   const insetPx = Math.round(width * inset);
@@ -251,12 +264,8 @@ export async function buildLayoutFromComposition(
     };
   });
 
-  return prepareCanonicalLayout({
-    faceId: primaryFace,
-    width,
-    height,
-    layers,
-  });
+  const measured=await prepareCanonicalLayout({faceId:primaryFace,width,height,layers});
+  return source.reduce((plan,layer)=>positionCanonicalLayer(plan,layer.id,layer,draft.safeInset),measured);
 }
 
 /** @deprecated Use buildLayoutFromComposition */

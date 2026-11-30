@@ -1,4 +1,4 @@
-import type { ContentDto, PlatformStatDto } from "../services/apiClient";
+import type { ContentDto, PlatformStatDto } from "../../../services/apiClient";
 
 export const ANALYTICS_PLATFORMS = ["tiktok", "youtube", "instagram", "facebook"] as const;
 export type AnalyticsPlatformId = (typeof ANALYTICS_PLATFORMS)[number];

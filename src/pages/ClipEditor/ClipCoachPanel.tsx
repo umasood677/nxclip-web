@@ -27,6 +27,7 @@ import {
   type ClipCaptionFontId,
 } from "../../lib/clipCaptionFonts";
 import { waitForClipTranscript } from "./clipPolishPrep";
+import { creatorContextMissesCoachNiche } from './lib/coachContextReview';
 import {
   coachBgmTitle,
   resolveCoachImpactPack,
@@ -176,6 +177,10 @@ export function ClipCoachPanel({
   onCaptionFontId,
   captionStyle,
   onCaptionStyle,
+  categoryLabel,
+  niches,
+  suggestedBrief,
+  onApplySuggestedBrief,
 }: {
   id: string;
   context: string;
@@ -202,9 +207,15 @@ export function ClipCoachPanel({
   captionFontId?: ClipCaptionFontId;
   onCaptionFontId?: (id: ClipCaptionFontId) => void;
   captionStyle?: "clean_subtitle" | "kinetic_hormozi";
+  categoryLabel?: string | null;
+  niches?: string[];
+  suggestedBrief?: string;
+  onApplySuggestedBrief?: () => void;
   onCaptionStyle?: (style: "clean_subtitle" | "kinetic_hormozi") => void;
 }) {
   const sidebar = layout === "sidebar";
+  const [dismissedContext, setDismissedContext] = useState<string | null>(null);
+  const contextReviewKey = JSON.stringify([id, context, categoryLabel, niches]);
   const [mode, setMode] = useState<CoachMode>("auto");
   const [result, setResult] = useState<ClipCoachResult | null>(null);
   const [draftPlan, setDraftPlan] = useState<
@@ -215,7 +226,6 @@ export function ClipCoachPanel({
   const [applied, setApplied] = useState(false);
   const [transcript, setTranscript] = useState("");
   const [reviewed, setReviewed] = useState(false);
-  const [showAdvanced, setShowAdvanced] = useState(false);
   const [checked, setChecked] = useState<Record<string, boolean>>({});
   const [cutTransitions, setCutTransitions] = useState<CutJoin[]>([]);
   const [textOnCut, setTextOnCut] = useState<boolean[]>([]);
@@ -641,24 +651,25 @@ export function ClipCoachPanel({
   return (
     <section
       className={cn(
-        "rounded-xl border border-border bg-card/60 shadow-sm",
+        "clip-coach-panel rounded-xl border border-border bg-card/60 shadow-sm",
         sidebar ? "p-3 space-y-2.5" : "p-4 space-y-3",
       )}
     >
-      <div className="flex items-start justify-between gap-2">
+      <div className={sidebar?"space-y-3":"flex items-start justify-between gap-2"}>
         <div className="flex items-center gap-2 min-w-0">
           <div className="ui-icon-chip-primary w-8 h-8 shrink-0">
             <BrainCircuit size={16} />
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-1.5">
-              <h2 className="text-sm font-semibold leading-tight">AI Coach</h2>
+              <h2 className="whitespace-nowrap text-sm font-semibold leading-tight">AI Coach</h2>
               <TooltipProvider>
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <button
                       type="button"
                       className="inline-flex size-5 items-center justify-center rounded-full text-muted-foreground hover:text-foreground hover:bg-muted"
+                      data-coach-info
                       aria-label="How AI Coach works"
                     >
                       <Info size={13} />
@@ -681,7 +692,7 @@ export function ClipCoachPanel({
         </div>
         <select
           aria-label="AI Coach editing mode"
-          className="rounded-md border border-border bg-background px-2 py-1.5 text-[11px] shrink-0 max-w-[9.5rem]"
+          className={cn("rounded-lg border border-border bg-background px-2.5 py-2 text-xs",sidebar?"w-full min-w-0":"shrink-0 max-w-[9.5rem]")}
           value={mode}
           disabled={busy}
           onChange={(e) => applyMode(e.target.value as CoachMode)}
@@ -710,10 +721,21 @@ export function ClipCoachPanel({
           className={cn("text-sm", sidebar ? "min-h-[3.25rem]" : "min-h-[4.5rem]")}
           placeholder="e.g. Product launch booth demo — focus on the crowd reaction"
         />
+        {dismissedContext !== contextReviewKey && creatorContextMissesCoachNiche(context, categoryLabel, niches) && (
+          <div className="rounded-lg border border-border bg-muted/30 p-2.5 space-y-2" role="status">
+            <p className="text-xs text-muted-foreground">This saved context may differ from your current niche. Keep it or use today's brief.</p>
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(110px,1fr))] gap-2">
+              <Button type="button" size="sm" variant="outline" disabled={busy}
+                onClick={() => setDismissedContext(contextReviewKey)}>Keep my context</Button>
+              {suggestedBrief?.trim() && onApplySuggestedBrief && <Button type="button" size="sm" variant="outline" disabled={busy}
+                onClick={onApplySuggestedBrief}>Use today's brief</Button>}
+            </div>
+          </div>
+        )}
       </div>
 
       <Button
-        className="w-full font-bold gap-2"
+        className="w-full gap-2 text-xs font-semibold"
         onClick={() => void analyze()}
         disabled={busy || duration <= 0 || duration > 900}
       >
@@ -1003,7 +1025,7 @@ export function ClipCoachPanel({
                   key={`seg-${i}-${s.start}-${s.end}`}
                   className="flex flex-col gap-1.5 rounded-md border border-border bg-background/70 px-2 py-1.5"
                 >
-                  <div className="flex items-start gap-2">
+                  <div className="grid grid-cols-[1.25rem_minmax(0,1fr)] items-start gap-2">
                     <button
                       type="button"
                       aria-pressed={checked[`seg-${i}`] !== false}
@@ -1028,7 +1050,7 @@ export function ClipCoachPanel({
                         {i === 0 ? " · opens the clip" : ""}
                       </p>
                     </div>
-                    <div className="flex shrink-0 items-center gap-0.5">
+                    <div className="col-start-2 flex min-w-0 flex-wrap items-center gap-1">
                       <button
                         type="button"
                         aria-pressed={textOnCut[i] !== false}
@@ -1137,7 +1159,7 @@ export function ClipCoachPanel({
                       })}
                     </div>
                   ) : null}
-                  <div className="flex items-center gap-2 pl-7">
+                  <div className="grid grid-cols-2 items-center gap-2 pl-7">
                     <label className="flex items-center gap-1 text-[10px] text-muted-foreground">
                       Start
                       <input
@@ -1324,26 +1346,9 @@ export function ClipCoachPanel({
             </Button>
           </div>
 
-          <button
-            type="button"
-            className="flex w-full items-center justify-between text-[11px] text-muted-foreground hover:text-foreground"
-            onClick={() => setShowAdvanced((v) => !v)}
-          >
-            Advanced options
-            <ChevronDown
-              size={14}
-              className={cn("transition-transform", showAdvanced && "rotate-180")}
-            />
-          </button>
 
-          {showAdvanced ? (
-            <div className="space-y-2 rounded-md border border-border p-3 text-xs">
-              <p className="text-[10px] text-muted-foreground leading-relaxed">
-                Drag Hook/Context on the player to reposition. More caption tools: Polish → Captions.
-                Enhance is color/noise only.
-              </p>
-            </div>
-          ) : null}
+
+
         </div>
       ) : null}
     </section>

@@ -33,7 +33,9 @@ import { ADMIN_EMAILS } from "../constants";
 import { useAppSelector, useAppDispatch } from "../store/hooks";
 import { selectAuthProfile, selectAuthUser, selectResolvedUserPhoto, logoutUser } from "../store/slices/authSlice";
 import { selectAuthProvider } from "../store/slices/uiSlice";
-import { identityApi, notificationApi } from "../services/apiClient";
+import { identityApi, notificationApi,contentApi } from "../services/apiClient";
+import {clipStudioV3Enabled,clipStudioModes,clipWorkspaceHref,clipProjectHref} from '../pages/ClipUpload/clipStudioEntryModel';
+import {toast} from 'sonner';
 import { clearPersistedUser } from "../services/auth/authService";
 import { normalizeNotificationList, type NormalizedNotification } from "../lib/notifications";
 import { buildUpgradeNudge, markUpgradeNudgeShown } from "../lib/upgradeNudge";
@@ -235,6 +237,10 @@ export default function TopBar({ title, subtitle, titleIcon }: TopBarProps) {
           <CommandList>
             <CommandEmpty>{t('top_bar.no_results')}</CommandEmpty>
             <CommandGroup heading={t('top_bar.quick_actions')}>
+              {clipStudioV3Enabled(import.meta.env.VITE_CLIP_STUDIO_V3)&&<>
+                {clipStudioModes.map(mode=><CommandItem key={mode.id} onSelect={()=>runCommand(()=>navigate(clipWorkspaceHref(mode.id)))}><Video className="mr-2 h-4 w-4 text-primary"/><span>Clip Studio · {mode.title}</span></CommandItem>)}
+                <CommandItem onSelect={()=>runCommand(()=>{void contentApi.listClipProjects().then(rows=>{const latest=rows.filter(row=>row.contentType==='clip'&&row.status!=='deleted').sort((a,b)=>Date.parse(b.updatedAt??b.createdAt)-Date.parse(a.updatedAt??a.createdAt))[0];navigate(latest?clipProjectHref(latest):'/create/clip');}).catch(()=>toast.error('Saved clips could not load.'));})}><Video className="mr-2 h-4 w-4 text-primary"/><span>Clip Studio · Open last project</span></CommandItem>
+              </>}
               <CommandItem onSelect={() => runCommand(() => navigate("/create/clip"))}>
                 <Video className={cn("h-4 w-4 text-primary", isAr ? "ml-2" : "mr-2")} />
                 <span>{t('top_bar.actions.editor')}</span>

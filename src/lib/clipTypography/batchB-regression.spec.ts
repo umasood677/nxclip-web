@@ -1,3 +1,4 @@
+import {positionCanonicalLayer} from "./canonicalPosition";
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -16,7 +17,7 @@ test('canonical renderer retains timed playback while explicit authoring can sho
  draw(context,plan,99);assert.equal(draws,0);draw(context,plan,100);assert.equal(draws,1);draw(context,plan,200);assert.equal(draws,1);draw(context,plan,999,{ignoreTime:true});assert.equal(draws,2);
 });
 test('live drag changes only its target layer and keeps glyph boxes in frame',()=>{
- const shift=loadFunction('src/pages/ClipEditor/ClipTypographyOverlay.tsx','planWithLivePosition',{});
+ const shift=loadFunction('src/pages/ClipEditor/ClipTypographyOverlay.tsx','planWithLivePosition',{positionCanonicalLayer});
  const other={id:'other',lines:[]},plan={width:100,height:100,layers:[{id:'target',lines:[{x:20,baseline:30,width:40}]},other]};
  const result=shift(plan,{layerId:'target',positionX:.94,verticalAnchor:.94});
  assert.equal(result.layers[1],other);assert.equal(plan.layers[0].lines[0].x,20);assert.ok(result.layers[0].lines[0].x+result.layers[0].lines[0].width<=100);assert.ok(result.layers[0].lines[0].baseline<=100);

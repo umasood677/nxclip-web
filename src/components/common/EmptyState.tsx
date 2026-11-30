@@ -16,6 +16,7 @@ import {
 export type EmptyStateVariant = "posts" | "plan" | "scheduled" | "trending" | "insights" | "generic" | "notifications";
 
 interface EmptyStateProps {
+  compact?: boolean;
   variant?: EmptyStateVariant;
   icon?: LucideIcon;
   title: string;
@@ -88,6 +89,7 @@ const VARIANT_CONFIGS: Record<EmptyStateVariant, {
 };
 
 export const EmptyState: React.FC<EmptyStateProps> = ({
+  compact = false,
   variant = "generic",
   icon: CustomIcon,
   title,
@@ -103,6 +105,14 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
   const config = VARIANT_CONFIGS[variant] || VARIANT_CONFIGS.generic;
   const IconComponent = CustomIcon || config.icon;
   const displayBadge = badge || config.badge;
+
+  if (compact) return <div className={cn('flex items-start gap-3 rounded-lg border border-white/10 p-4',className)}>
+    <IconComponent size={18} className="mt-0.5 shrink-0 text-muted-foreground"/>
+    <div className="min-w-0"><h3 className="text-sm font-semibold">{title}</h3><p className="mt-1 text-xs leading-relaxed text-muted-foreground">{description}</p>
+      {action ?? (actionLabel&&onAction&&<Button variant="ghost" size="sm" className="mt-2" onClick={onAction}>{actionLabel}</Button>)}
+      {secondaryActionLabel&&onSecondaryAction&&<Button variant="ghost" size="sm" className="mt-2" onClick={onSecondaryAction}>{secondaryActionLabel}</Button>}
+    </div>
+  </div>;
 
   return (
     <div className={cn(

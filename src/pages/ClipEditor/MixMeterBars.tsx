@@ -6,6 +6,7 @@ type MixMeterBarsProps = {
   bgmRef: RefObject<HTMLAudioElement | null>;
   tap: boolean;
   animate: boolean;
+  compact?: boolean;
   videoKey?: string | null;
   bgmKey?: string | null;
   wake?: boolean;
@@ -40,6 +41,7 @@ export function MixMeterBars({
   bgmRef,
   tap,
   animate,
+  compact = false,
   videoKey,
   bgmKey,
 }: MixMeterBarsProps) {
@@ -54,8 +56,7 @@ export function MixMeterBars({
 
   return (
     <div
-      className="flex items-end gap-1 h-[18px]"
-      title="Live mix meter — follows clip + music volume and bass"
+      className={compact ? "flex items-end gap-0.5 h-4" : "flex items-end gap-1 h-[18px]"}
       aria-hidden
     >
       {Array.from({ length: MIX_METER_BAR_COUNT }, (_, i) => {
@@ -63,9 +64,9 @@ export function MixMeterBars({
         return (
           <div
             key={i}
-            className="w-1 bg-primary rounded-full origin-bottom"
+            className={compact ? "w-0.5 bg-primary rounded-full origin-bottom" : "w-1 bg-primary rounded-full origin-bottom"}
             style={{
-              height: `${4 + level * 14}px`,
+              height: `${compact ? 2 + level * 12 : 4 + level * 14}px`,
               opacity: 0.2 + level * 0.8,
             }}
           />

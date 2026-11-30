@@ -11,7 +11,7 @@ function harness(){
  const state:{loading:boolean;kit:unknown;error:string}={loading:false,kit:null,error:''};
  const load=vm.runInNewContext(code,{enabled:true,brandId:'brand',templateId:undefined,authoring:false,handoffPending:{current:null},currentLocation:{current:'fixture-location'},requestVersion:version,
  brandApi:{getKit:()=>requests[index++].promise},brandTemplateApi:{list:async()=>({items:[]}),listDrafts:async()=>({items:[]})},
- setLoading:(v:boolean)=>{state.loading=v;},setKit:(v:unknown)=>{state.kit=v;},setError:(v:string)=>{state.error=v;},setItems:()=>{},setProjects:()=>{},setBusy:()=>{},setTemplateDrafts:()=>{}}) as ()=>Promise<void>;
+ setGalleryReload:()=>{},setLoading:(v:boolean)=>{state.loading=v;},setKit:(v:unknown)=>{state.kit=v;},setError:(v:string)=>{state.error=v;},setItems:()=>{},setProjects:()=>{},setBusy:()=>{},setTemplateDrafts:()=>{}}) as ()=>Promise<void>;
  return {requests,version,state,load};
 }
 for(const outcome of ['resolve','reject'] as const)test('stale '+outcome+' cannot flash unavailable while the current request is pending',async()=>{

@@ -614,7 +614,7 @@ export default function BrandTemplateLibrary() {
                       {AD_FORMATS.filter((f) =>
                         TEMPLATE_CATALOG_V1.find(
                           (t) => t.templateId === draft.templateId,
-                        )?.formats.includes(f.id),
+                        )?.formats.some(format => format === f.id),
                       ).map((f) => (
                         <option key={f.id} value={f.id}>
                           {f.label}

@@ -2,6 +2,8 @@ import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { 
   Calendar,
+  Pause,
+  Play,
   Image as ImageIcon,
   Video,
   Trash2,
@@ -92,6 +94,7 @@ export default function ContentLibrary() {
   const [activeStatus, setActiveStatus] = useState<string>(
     VALID_STATUSES.has(statusFromUrl) ? statusFromUrl : "all",
   );
+  const [animatePreviews, setAnimatePreviews] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
 
   const [items, setItems] = useState<ContentDto[]>([]);
@@ -375,6 +378,9 @@ export default function ContentLibrary() {
               </DropdownMenuContent>
             </DropdownMenu>
 
+            <Button variant="outline" className="h-10 gap-2 text-xs" onClick={()=>setAnimatePreviews(value=>!value)} aria-label={animatePreviews?'Pause clip previews':'Play clip previews'}>
+              {animatePreviews?<Pause size={14}/>:<Play size={14}/>}{animatePreviews?'Pause previews':'Play previews'}
+            </Button>
             {/* Sort Menu */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -477,6 +483,7 @@ export default function ContentLibrary() {
             options={LIBRARY_LAYOUT}
             renderItem={({ item, resolvedRatio, reportRatio, index }) => (
               <ContentCard
+                animatePreviews={animatePreviews}
                 item={item}
                 index={index}
                 aspectRatio={resolvedRatio ?? undefined}
@@ -550,7 +557,8 @@ export default function ContentLibrary() {
                             "https://picsum.photos/seed/1/400/225"
                           }
                           className="w-full h-full object-cover"
-                          showPlayBadge={resolveContentKind(item) === "clip"}
+                          previewLoopSeconds={resolveContentKind(item) === "clip" && animatePreviews ? 3 : undefined}
+                          showPlayBadge={resolveContentKind(item) === "clip" && !animatePreviews}
                         />
                         {isSelectionMode || selectedIds.has(item.id) ? (
                           <MediaTileSelectCheckbox

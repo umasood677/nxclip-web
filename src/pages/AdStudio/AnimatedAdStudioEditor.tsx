@@ -1,3 +1,5 @@
+import { useMotionAudio } from './lib/useMotionAudio';
+import { evaluateMotionGraphAtFrame, frameIndexForCompositionTime } from '@/lib/storyCore/contracts/motion-evaluate';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
@@ -528,9 +530,11 @@ export default function AnimatedAdStudioEditor() {
     [graph],
   );
 
+  useMotionAudio(animatedId ?? '', graph?.audioTracks ?? [], currentTimeMs, playing);
+
   const motionPreview = useMemo(() => {
     if (!graph) return null;
-    return evaluatedToPreviewStyles(evaluateMotionGraph(graph, currentTimeMs));
+    return evaluatedToPreviewStyles(evaluateMotionGraphAtFrame(graph, frameIndexForCompositionTime(currentTimeMs, graph.canvas.fps)));
   }, [graph, currentTimeMs]);
 
   const selectedLayer =
@@ -649,6 +653,7 @@ export default function AnimatedAdStudioEditor() {
     abortSaveTokenRef.current += 1;
     const updated = await adStudioApi.restoreAnimatedVersion(animatedId, {
       version: versionNumber,
+      expectedVersion: versionRef.current,
     });
     const motion = updated.motionGraph as AdMotionSceneGraph;
     editEpochRef.current += 1;

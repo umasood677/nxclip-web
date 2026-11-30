@@ -1,0 +1,25 @@
+{
+  "schemaVersion": "1.0",
+  "canonical": "nxclip/libs/contracts/src/lib/story-core",
+  "files": {
+    "camera-motion.ts": "7c07ac2c1d976a1a53cfe7bd147b6d8d459e7bf6b2ffaa45bc1c17745733707d",
+    "music-catalog.ts": "1671005cf2b24429b786733c62ab7ef7b26a35bf9c3c47cec940332846a00372",
+    "transition-catalog.ts": "2baa61f181b58f33c8262c8641fbc36fac1924fe296b5bfd65cbd9f6e93bbb5d",
+    "transition-kernel.ts": "e0b6bf9c105ca8a5a2a0c962d075e2440917bb4d38df36bc150062d1a07d4f04",
+    "model.ts": "872349a9888ddc3248b79982cdd6e6079b08c01a6f022fb764fd8892bceae13f",
+    "timing.ts": "137cd320bac3e62c2379c4a17662f6525b18103b0c3fbda4d57e9dec7c481da1",
+    "validation.ts": "9fffb3af124952e0349d18c5ed352d096e332712873074747372ab368e1cba7a",
+    "legacy-adapters.ts": "56ce4a83e4a25c9776e773bed8c30e290ac803955d3bacabe071effd863e1b88",
+    "clip-transitions.ts": "4729f78d1943c4c950a919b6d197d8a9f2eb0e3e82f8a164d4252c8fcbf0714a",
+    "audio.ts": "62e93058eb25fcf827d2e9e245b8bdc5cd7109d501bacbc76ccfb4076599e47b",
+    "text-layout.ts": "4834d4c693deeb92d4c2d6651a7dc048959bb2fd347137d5bd776919f9177645",
+    "clip-video.ts": "c22bb14cac99de94c9f0724bb162efcdf9bf439f475290b81e1db5d65868d0f7",
+    "clip-overlays.ts": "474a89861e9fffffb515ab3b519db82ae9d02a5e391cfd6e2b9a0e01aec7eb0f",
+    "planning.ts": "76ae4e1a87472bdd9e4f08797bbd9ad5ffcdb3776ee375a539a6b1b32e7385b3",
+    "planning-lifecycle.ts": "dcbbdda028b378325506a1981c7a3ca305f641fb610f8a8dbb53d5b032cdba21",
+    "director.ts": "0efdcae11ce4b2bab0d82887815d5494d72fb7e24bbc94b6d8e449b7ffd1e4a8",
+    "production.ts": "0bd83c5e2ad9ae76e7a9c5bf838b495d14bc594cc08a992efb72296557ada178",
+    "render-adapters.ts": "7da489f02b9bf6fddbd0c06f1e978d3f75536c4d276faa5e87e836d0160c9190",
+    "motion-evaluate.ts": "7a00c045b78dc5e3c7b0fa15c4055fdb27307e9f83d3f5771ea2100068fd8db9"
+  }
+}

@@ -24,6 +24,16 @@ async function loadFace(faceId: string, sampleText: string): Promise<typeof pari
   return face;
 }
 
+/** Shared authoring picker and canvas use the same static bytes as export. */
+export async function loadCanonicalFace(faceId: string, sampleText = 'Aa'): Promise<void> {
+  await loadFace(faceId, sampleText);
+}
+
+export function isCanonicalFaceLoaded(faceId: string): boolean {
+  const face = parity.faces.find(item => item.id === faceId);
+  return !!face && loader.getFontLoadStatus(faceId.replace(/-\d+-(normal|italic)$/, ''), face.weight, face.style as FontStyle, 'Aa') === 'loaded';
+}
+
 export async function loadCanonicalLayoutFont(plan: CanonicalTypographyLayout): Promise<void> {
   const faceIds = [...new Set(plan.layers.map((layer) => resolveLayerFaceId(plan, layer)))];
   for (const faceId of faceIds) {

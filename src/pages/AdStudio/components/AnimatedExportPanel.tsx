@@ -1,11 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import { Download, Loader2, RotateCcw } from "lucide-react";
+import { Check, Download, Loader2, RotateCcw } from "lucide-react";
 import { Button } from "../../../components/ui/button";
 import { Label } from "../../../components/ui/label";
 import { Badge } from "../../../components/ui/badge";
 import { adStudioApi } from "../../../services/apiClient";
 import { isAdStudioAnimatedEnabled } from "../lib/adStudioAnimatedFlag";
+import { approveSavedMotionVersion } from "../lib/motionApproval";
 import {
   formatAnimatedExportFailure,
   formatAnimatedExportStatus,
@@ -33,10 +34,28 @@ export function AnimatedExportPanel({
   const animatedEnabled = isAdStudioAnimatedEnabled();
   const [quality, setQuality] = useState<ExportQuality>("standard");
   const [busy, setBusy] = useState(false);
+  const [approving,setApproving]=useState(false);
+  const [approvedVersion,setApprovedVersion]=useState<number|null>(null);
   const [statusText, setStatusText] = useState<string | null>(null);
   const [exports, setExports] = useState<any[]>([]);
   const [lastJob, setLastJob] = useState<any | null>(null);
   const abortRef = useRef<AbortController | null>(null);
+  useEffect(()=>{
+    let cancelled=false;setApprovedVersion(null);
+    if(animatedEnabled)void adStudioApi.getAnimated(animatedId).then(saved=>{
+      if(!cancelled&&saved.status==='ready'&&saved.currentVersion===motionVersion)setApprovedVersion(motionVersion);
+    }).catch(()=>{});
+    return ()=>{cancelled=true;};
+  },[animatedId,motionVersion,animatedEnabled]);
+  const approve=async()=>{
+    if(dirty||saving||busy)return;
+    setApproving(true);
+    try {
+      const saved=await approveSavedMotionVersion(adStudioApi,animatedId,motionVersion);
+      if(saved.status==='ready'&&saved.currentVersion===motionVersion){setApprovedVersion(motionVersion);toast.success(`Approved motion v${motionVersion}`);}
+    }catch(error){toast.error(error instanceof Error?error.message:'Could not approve this motion version');}
+    finally{setApproving(false);}
+  };
 
   const dimsLabel = useMemo(() => {
     const job = lastJob ?? exports[0];
@@ -131,6 +150,13 @@ export function AnimatedExportPanel({
 
   return (
     <div className="space-y-3">
+      <section className="rounded-md border border-border bg-white/5 p-3 space-y-2" aria-label="Review motion version">
+        <p className="text-xs text-muted-foreground">Review the saved preview, copy and motion before approving this version. Edited or restored versions need separate approval.</p>
+        <Button type="button" size="sm" variant="outline" className="w-full" disabled={dirty||saving||busy||approving||approvedVersion===motionVersion} onClick={()=>void approve()}>
+          {approving?<Loader2 size={14} className="mr-1 animate-spin" aria-hidden/>:<Check size={14} className="mr-1" aria-hidden/>}
+          {dirty||saving?'Save changes before approval':approvedVersion===motionVersion?`Approved motion v${motionVersion}`:`Approve motion v${motionVersion}`}
+        </Button>
+      </section>
       <div>
         <div className="text-sm font-medium">Export video</div>
         <p className="text-[11px] text-muted-foreground mt-0.5">

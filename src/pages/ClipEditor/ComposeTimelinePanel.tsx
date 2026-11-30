@@ -1,3 +1,5 @@
+import type {ClipTransitionType,TransitionOptions} from '@/lib/storyCore/contracts/transition-catalog';
+import { clipTransitionPlan } from '@/lib/storyCore/contracts/clip-transitions';
 /**
  * Manual override panel for AI Story Engine compose timelines.
  */
@@ -24,21 +26,9 @@ export type ComposeSourceRow = {
   outMs: number;
 };
 
-export type ComposeTransitionRow = {
-  afterIndex: number;
-  type:
-    | "none"
-    | "cut"
-    | "crossfade"
-    | "fade_in"
-    | "fade_out"
-    | "flash"
-    | "dissolve"
-    | "split"
-    | "wipe"
-    | "slide"
-    | "zoom"
-    | "circle";
+export type ComposeTransitionRow = TransitionOptions & {
+  afterIndex:number;
+  type:ClipTransitionType;
   durationMs?: number;
   sfxId?: string;
 };
@@ -85,8 +75,8 @@ export function ComposeTimelinePanel({ contentId, sources, transitions, onUpdate
   const [busy, setBusy] = useState(false);
 
   const totalSec = useMemo(
-    () => rows.reduce((acc, r) => acc + Math.max(0, r.outMs - r.inMs), 0) / 1000,
-    [rows],
+    () => { try { const plan=clipTransitionPlan(rows,xfades); return plan.durationFrames/plan.fps; } catch { return 0; } },
+    [rows,xfades],
   );
 
   const saveManual = async () => {

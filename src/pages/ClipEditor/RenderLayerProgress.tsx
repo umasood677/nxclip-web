@@ -1,4 +1,4 @@
-import { Check, ChevronDown, Circle, Loader2, X } from "lucide-react";
+import { Check, ChevronDown, Circle, Clock3, Loader2, X } from "lucide-react";
 import { cn } from "../../lib/utils";
 import type { PersistedSoundDesign } from "./SoundDesignPanel";
 
@@ -19,7 +19,7 @@ export type RenderLayer = {
   short: string;
 };
 
-export type RenderLayerPhase = "idle" | "running" | "completed" | "failed";
+export type RenderLayerPhase = "idle" | "running" | "waiting" | "blocked" | "completed" | "failed";
 
 type EdlRow = {
   type?: string;
@@ -130,6 +130,8 @@ type BannerProps = {
   expanded: boolean;
   onToggle: () => void;
   className?: string;
+  rendering?: boolean;
+  message?: string | null;
 };
 
 export function RenderLayerProgressBanner({
@@ -139,8 +141,12 @@ export function RenderLayerProgressBanner({
   expanded,
   onToggle,
   className,
+  rendering = false,
+  message,
 }: BannerProps) {
-  if (!layers.length || phase === "idle") return null;
+  if ((!layers.length || phase === "idle") && !rendering) return null;
+  const hasSteps=layers.length>0&&phase!=="idle";
+  const running=phase==="running"||(!hasSteps&&rendering);
 
   const safeIndex = Math.max(0, Math.min(layers.length - 1, currentIndex));
   const doneCount =
@@ -159,16 +165,16 @@ export function RenderLayerProgressBanner({
         : `${Math.min(doneCount + 1, layers.length)}/${layers.length}`;
 
   const header =
-    phase === "completed"
+    phase === "blocked" ? "Render needs attention" : phase === "waiting" ? "Waiting for render" : phase === "completed"
       ? `Ready · ${stepLabel}`
       : phase === "failed"
-        ? `Failed · ${current?.short || "layer"}`
-        : `${current?.short || "…"} · ${stepLabel}`;
+        ? `Failed · ${current?.label || "render"}`
+        : `${current?.label || "Preparing"} · ${stepLabel}`;
 
   return (
     <div
       className={cn(
-        "sticky top-0 z-40 overflow-hidden rounded-md border shadow-sm backdrop-blur-md",
+        "relative overflow-hidden rounded-md border shadow-sm",
         phase === "completed"
           ? "border-emerald-500/30 bg-emerald-500/10"
           : phase === "failed"
@@ -181,7 +187,8 @@ export function RenderLayerProgressBanner({
         type="button"
         onClick={onToggle}
         className="flex w-full items-center gap-2 px-2.5 py-1 text-left transition-colors hover:bg-black/5 dark:hover:bg-white/5"
-        aria-expanded={expanded}
+        aria-expanded={hasSteps ? expanded : undefined}
+        disabled={!hasSteps}
       >
         <span
           className={cn(
@@ -193,32 +200,28 @@ export function RenderLayerProgressBanner({
                 : "bg-amber-500/20 text-amber-800 dark:text-amber-200",
           )}
         >
-          {phase === "running" ? (
+          {running ? (
             <Loader2 className="h-3 w-3 animate-spin" />
+          ) : phase === "waiting" ? (
+            <Clock3 className="h-3 w-3" />
           ) : phase === "completed" ? (
             <Check className="h-3 w-3" />
           ) : (
             <X className="h-3 w-3" />
           )}
         </span>
-        <span className="min-w-0 flex-1 truncate text-[11px] font-medium text-foreground">
-          {header}
-          {phase === "running" ? (
-            <span className="ml-1.5 font-normal text-muted-foreground">
-              · edits locked
-            </span>
-          ) : null}
+        <span className="min-w-0 flex-1 py-1">
+          <span className="block text-xs font-medium leading-4 text-foreground">
+            {running?`Rendering preview${hasSteps?` · ${header}`:'…'}`:header}
+          </span>
+          {phase==="blocked"?<span className="mt-0.5 block text-[11px] font-normal leading-4 text-muted-foreground">{message}</span>:phase==="waiting"?<span className="mt-0.5 block text-[11px] font-normal leading-4 text-muted-foreground">Still waiting for a result. Your saved edits are safe.</span>:rendering&&<span className="mt-0.5 block text-[11px] font-normal leading-4 text-muted-foreground">Editing resumes when the preview is ready.</span>}
         </span>
-        <ChevronDown
-          className={cn(
-            "h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform",
-            expanded && "rotate-180",
-          )}
-        />
+        {hasSteps&&<ChevronDown className={cn("h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform",expanded&&"rotate-180")}/>}
+
       </button>
 
-      {expanded ? (
-        <ul className="flex flex-wrap gap-x-2 gap-y-0.5 border-t border-border/50 px-2.5 py-1">
+      {hasSteps && expanded ? (
+        <ul className="grid grid-cols-2 gap-x-3 gap-y-1.5 border-t border-border/50 px-2.5 py-2">
           {layers.map((layer, i) => {
             const state =
               phase === "completed" || i < safeIndex
@@ -248,10 +251,7 @@ export function RenderLayerProgressBanner({
                 ) : (
                   <Circle className="h-2 w-2" />
                 )}
-                <span>{layer.short}</span>
-                {i < layers.length - 1 ? (
-                  <span className="text-muted-foreground/30">·</span>
-                ) : null}
+                <span>{layer.label==='Foley'?'Sound effects':layer.label==='Final encode'?'Final video':layer.label}</span>
               </li>
             );
           })}

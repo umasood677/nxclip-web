@@ -1,3 +1,4 @@
+import { useCanonicalFacesReady } from "../../../lib/clipTypography/useCanonicalFacesReady";
 import React from "react";
 import "./image-edit-fonts.css";
 import { useTranslation } from "react-i18next";
@@ -34,7 +35,7 @@ import { StatusPill } from "./RecentGenerations/StatusPill";
 import { MemeTemplatePreview } from "./MemeTemplatePreview";
 import { MemeWeekPlanCanvas } from "./MemeWeekPlanCanvas";
 import { layerPreviewStyle, resolveLayerFaceId } from "../lib/imageStudioTypography";
-import { CANONICAL_FACE_OPTIONS } from "../../../lib/clipTypography/canonicalFaces";
+import { loadCanonicalFace } from "../../../lib/clipTypography/canonicalLayout";
 import nxclipLogo from "../../../contents/images/nexa-logo.png";
 
 
@@ -112,6 +113,7 @@ export function CanvasPanel({
 }: CanvasPanelProps) {
   const { t, i18n } = useTranslation();
   const isRTL = i18n.dir() === "rtl";
+  const fontsReady = useCanonicalFacesReady(useCanonicalTypography ? editLayers.filter(layer => layer.type === 'text').map(resolveLayerFaceId) : []);
   const canvasImage = editBaseImage || resultImage;
   const [loadedImageSize, setLoadedImageSize] = React.useState<{ src: string; width: number; height: number } | null>(null);
   const stageRef = React.useRef<HTMLDivElement | null>(null);
@@ -128,34 +130,10 @@ export function CanvasPanel({
       ),
     ];
     if (!faceIds.length) return;
-    let cancelled = false;
-    void (async () => {
-      try {
-        const { FontLoaderService } = await import("../../../lib/clipTypography/FontLoaderService");
-        const loader = new FontLoaderService();
-        await Promise.all(
-          faceIds.map(async (faceId) => {
-            const face = CANONICAL_FACE_OPTIONS.find((f) => f.id === faceId);
-            if (!face || cancelled) return;
-            const fontId = faceId.replace(/-\d+-(normal|italic)$/, "");
-            await loader.loadFont(
-              fontId,
-              face.weight,
-              face.style as "normal" | "italic",
-              editLayers
-                .filter((l) => l.type === "text" && resolveLayerFaceId(l) === faceId)
-                .map((l) => l.text || "")
-                .join(" ") || "Aa",
-            );
-          }),
-        );
-      } catch {
-        // Preview falls back to Studio fonts if a face fails to load.
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
+    void Promise.all(faceIds.map(faceId => loadCanonicalFace(faceId,
+      editLayers.filter(layer => layer.type === 'text' && resolveLayerFaceId(layer) === faceId)
+        .map(layer => layer.text || '').join(' ') || 'Aa',
+    ))).catch(() => { /* The font picker reports loading failures without applying a fallback. */ });
   }, [useCanonicalTypography, editLayers]);
 
   const moveLayerToPointer = (layerId: string, clientX: number, clientY: number) => {
@@ -260,8 +238,8 @@ export function CanvasPanel({
       : aspectRatio;
 
   return (
-    <div className="flex-1 flex flex-col gap-4 h-full min-h-0">
-      <Card className="flex-1 flex flex-col relative overflow-hidden glass border-border group min-h-[400px] h-full">
+    <div className="flex-1 flex flex-col gap-4 h-full min-h-0 min-w-0">
+      <Card className="flex-1 flex flex-col relative overflow-hidden glass border-border group min-h-[400px] lg:min-h-0 h-full">
         <div className="absolute inset-0 bg-gradient-to-br from-primary/5 via-transparent to-secondary/5 pointer-events-none" />
         <div className="absolute inset-0 dots-pattern opacity-[0.15] pointer-events-none" />
 
@@ -610,12 +588,12 @@ export function CanvasPanel({
                                     : "pointer-events-none",
                                   active && interactive ? "ring-1 ring-primary/40 rounded-sm" : null,
                                 )}
-                                style={layerPreviewStyle(layer, {
+                                style={{ visibility: fontsReady ? "visible" : "hidden", ...layerPreviewStyle(layer, {
                                   useCanonicalFaces: useCanonicalTypography,
                                   brightness,
                                   contrast,
                                   saturation,
-                                })}
+                                }) }}
                                 onPointerDown={
                                   interactive
                                     ? (e) => {

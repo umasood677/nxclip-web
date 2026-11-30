@@ -1,3 +1,4 @@
+import {clipProjectAspect} from '@/lib/clipListingAspect';
 import { ContentDto } from "../../../services/apiClient";
 import { normalizeAspectToken } from "../../../components/JustifiedGallery";
 
@@ -10,6 +11,8 @@ import { normalizeAspectToken } from "../../../components/JustifiedGallery";
  * decide between cropping and letterboxing).
  */
 export function resolveItemAspectRatio(item: ContentDto): string | undefined {
+  const output=clipProjectAspect(item);
+  if(output)return output;
   const direct = item.aspectRatio || (item as { aspect_ratio?: string }).aspect_ratio || undefined;
   if (direct && normalizeAspectToken(direct)) return direct;
 

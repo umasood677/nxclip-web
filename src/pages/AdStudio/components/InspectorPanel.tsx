@@ -1,9 +1,10 @@
+import { StudioFontPicker } from "../../../components/common/StudioFontPicker";
 import { Label } from "../../../components/ui/label";
 import { Input } from "../../../components/ui/input";
 import { Button } from "../../../components/ui/button";
-import { AD_STUDIO_FONTS } from "../lib/adFonts";
+import { AD_STUDIO_FONTS, resolveAdFaceId } from "../lib/adFonts";
 import type { AlignMode } from "../lib/sceneGraph";
-import type { AdSceneLayer } from "../types";
+import type { AdSceneLayer, AdTextLayer } from "../types";
 
 interface InspectorPanelProps {
   layer: AdSceneLayer | null;
@@ -138,15 +139,11 @@ export function InspectorPanel({
           </div>
           <div>
             <Label className="text-xs">Font</Label>
-            <select
-              className="w-full h-9 rounded-md border border-input bg-background px-2 text-sm"
-              value={(layer as any).fontId ?? "montserrat"}
-              onChange={(e) => onChange({ fontId: e.target.value } as any)}
-            >
-              {AD_STUDIO_FONTS.map((f) => (
-                <option key={f.id} value={f.id}>{f.label}</option>
-              ))}
-            </select>
+            <StudioFontPicker value={resolveAdFaceId((layer as AdTextLayer).fontId || (layer as AdTextLayer).fontFamily, (layer as AdTextLayer).fontWeight)}
+              text={(layer as AdTextLayer).text} onChange={fontId => {
+                const face = AD_STUDIO_FONTS.find(face => face.id === fontId)!;
+                onChange({ fontId, fontFamily: face.family, fontWeight: face.weight } as Partial<typeof layer>);
+              }} />
           </div>
           <div className="grid grid-cols-2 gap-2">
             <div>
@@ -162,7 +159,13 @@ export function InspectorPanel({
               <Input
                 type="number"
                 value={Number((layer as any).fontWeight ?? 700)}
-                onChange={(e) => onChange({ fontWeight: Number(e.target.value) } as any)}
+                onChange={e => {
+                  const current = AD_STUDIO_FONTS.find(face => face.id === (layer as AdTextLayer).fontId);
+                  const requested = Number(e.target.value);
+                  const next = current && AD_STUDIO_FONTS.filter(face => face.family === current.family && face.style === current.style)
+                    .sort((a, b) => Math.abs(a.weight - requested) - Math.abs(b.weight - requested))[0];
+                  onChange(next ? { fontId: next.id, fontWeight: next.weight } as Partial<AdTextLayer> : { fontWeight: requested } as Partial<AdTextLayer>);
+                }}
               />
             </div>
             <div>

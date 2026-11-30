@@ -1,0 +1,4 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';
+import {captionGrabOffset,applyCaptionGrabOffset} from './captionDrag';
+test('picking a caption at any edge preserves its anchor until the pointer moves',()=>{const anchor={x:.5,y:.72};for(const pointer of [{x:.31,y:.66},{x:.69,y:.78},anchor]){const offset=captionGrabOffset(anchor,pointer);const position=applyCaptionGrabOffset(pointer,offset);assert.ok(Math.abs(position.x-anchor.x)<1e-9);assert.ok(Math.abs(position.y-anchor.y)<1e-9);}});
+test('drag delta follows pointer without snapping the grab point to the center',()=>{const offset=captionGrabOffset({x:.5,y:.4},{x:.3,y:.3});const point=applyCaptionGrabOffset({x:.4,y:.5},offset);assert.ok(Math.abs(point.x-.6)<1e-9);assert.ok(Math.abs(point.y-.6)<1e-9);assert.deepEqual(applyCaptionGrabOffset({x:2,y:-2},offset),{x:1,y:0});});

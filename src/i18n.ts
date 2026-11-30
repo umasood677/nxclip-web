@@ -1638,6 +1638,7 @@ const resources = {
           "insane_clutch": "INSANE CLUTCH!",
           "tabs": {
             "details": "Details",
+            "clip_information": "Clip information",
             "meme": "Typography",
             "captions": "Captions",
             "audio": "Audio",
@@ -1647,10 +1648,14 @@ const resources = {
             "title": "Clip Details",
             "duration": "Duration",
             "change": "Change",
-            "context_label": "Creator Context",
+            "trim": "Trim",
+            "context_label": "Creative context",
             "context_placeholder": "e.g., Epic 1v5 clutch in Valorant...",
             "context_help": "This helps AI generate better titles and captions.",
-            "clip_title": "Clip Title",
+            "clip_title": "Clip title",
+            "post_caption": "Post caption",
+            "suggest_title": "Suggest title",
+            "suggest_caption": "Suggest caption",
             "ai_suggest": "AI Suggest",
             "title_tooltip": "Uses Gemini AI to generate catchy, high-CTR titles based on your clip's visual content and context.",
             "title_placeholder": "Enter a catchy title...",
@@ -1663,7 +1668,7 @@ const resources = {
             "hashtags_placeholder": "Add #hashtag and press Enter",
             "generate_hooks": "Generate hooks",
             "viral_hooks": "Viral hooks",
-            "cut_silence": "Cut dead air (silence)"
+            "cut_silence": "Cut dead air"
           },
           "meme": {
             "title": "Typography / Overlays",
@@ -1690,14 +1695,14 @@ const resources = {
           "audio": {
             "title": "Audio Mixer",
             "master_mix": "Master Mix",
-            "final_output": "Final Output",
+            "final_output": "Overall volume",
             "original_clip": "Original Clip",
             "bg_music": "Background Music",
             "sound_library": "Sound Library",
             "previews": "15s Previews",
             "play_mix": "Play clip + music mix",
-            "mix_hint": "Tap Play on the preview to hear clip audio plus BGM only when a track is selected. Final Output scales both, including above 100%.",
-            "animate_no_source": "Animated clips often have no source audio — raise BGM or keep this low."
+            "mix_hint": "Controls the volume of the full mix.",
+            "animate_no_source": "This clip may have no recorded audio."
           },
           "enhance": {
             "title": "AI Enhancements",
@@ -1718,7 +1723,7 @@ const resources = {
             "visual_polish": "Visual Polish",
             "visual_polish_hint": "Drag toward Vibrant — saturation and contrast update on the 9:16 preview immediately.",
             "auto_applied": "Auto Applied",
-            "auto_correct": "Auto Correct",
+            "auto_correct": "Auto color",
             "auto_correct_tooltip": "Instantly balances exposure, contrast, and saturation to professional standards using AI analysis.",
             "smart_color": "Smart Color Correction",
             "natural": "Natural",
@@ -3735,12 +3740,16 @@ const resources = {
           "insane_clutch": "لقطة جنونية!",
           "tabs": {
             "details": "التفاصيل",
+            "clip_information": "معلومات المقطع",
             "meme": "الخطوط",
             "captions": "التعليقات",
             "audio": "الصوت",
             "enhance": "تحسين"
           },
           "details": {
+            "post_caption": "وصف المنشور",
+            "suggest_title": "اقتراح عنوان",
+            "suggest_caption": "اقتراح وصف",
             "title": "تفاصيل المقطع",
             "duration": "المدة",
             "change": "تغيير",

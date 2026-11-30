@@ -1,5 +1,5 @@
 import './polyfill';
-import {StrictMode} from 'react';
+import {StrictMode, captureOwnerStack} from 'react';
 import {createRoot} from 'react-dom/client';
 import { HelmetProvider } from 'react-helmet-async';
 import App from './App.tsx';
@@ -14,6 +14,7 @@ const originalConsoleLog = console.log;
 const originalConsoleError = console.error;
 const originalConsoleWarn = console.warn;
 const originalConsoleInfo = console.info;
+let lastUpdateLoopTraceAt = 0;
 
 function sanitizeConsoleArg(arg: any, seen = new WeakSet()): any {
   if (arg === null || typeof arg !== "object") {
@@ -88,6 +89,15 @@ console.error = (...args: any[]) => {
       }
       return String(arg);
     }).join(' ');
+
+    if (import.meta.env.DEV && stringifiedArgs.includes('Maximum update depth exceeded') && Date.now() - lastUpdateLoopTraceAt > 5000) {
+      lastUpdateLoopTraceAt = Date.now();
+      // Keep this as a native Error: sanitizing it would hide the triggering
+      // setter/effect behind this console wrapper again.
+      originalConsoleError(new Error('[nxClip update-loop trace] Expand this error and copy the stack, including the first src/ or @base-ui frame.'));
+      const ownerStack = captureOwnerStack?.();
+      if (ownerStack) originalConsoleError('[nxClip component stack]', ownerStack);
+    }
 
     if (
       stringifiedArgs.includes("Could not reach Cloud Firestore backend") || 

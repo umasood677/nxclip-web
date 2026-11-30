@@ -505,8 +505,14 @@ export default function AdStudioEditor() {
     }
     setAnimating(true);
     try {
+      const source = await adStudioApi.getCreative(creativeId);
+      if (source.status !== 'ready' || source.currentVersion !== versionRef.current) {
+        toast.message('Review and approve this saved version in Compare & Approve before animating.');
+        return;
+      }
       const animated = await adStudioApi.animateCreative(creativeId, {
         durationMs: 15_000,
+        sourceVersion: versionRef.current,
       });
       toast.success("Animated derivative created — static original unchanged");
       navigate(`/create/ad/animated/${animated.id}`);

@@ -34,16 +34,16 @@ export function ReimaginePresets({
 }: Props) {
   const locked = Boolean(lockedUntilAnalyze);
   return (
-    <div className="space-y-2">
-      <div className="flex flex-nowrap items-center justify-between gap-2 min-w-0">
-        <div className="text-xs font-medium text-white/80 whitespace-nowrap shrink-0">
-          Creative leap · Reimagine as…
+    <div className="clip-reimagine min-w-0 space-y-2">
+      <div className="flex flex-wrap items-center justify-between gap-1.5 min-w-0">
+        <div className="text-xs font-medium text-foreground">
+          Reimagine sound
         </div>
         {locked ? (
           <span className="text-[10px] text-amber-200/80 whitespace-nowrap shrink-0">Analyze first</span>
         ) : suggestedIds.length ? (
-          <span className="text-[10px] text-emerald-300/80 whitespace-nowrap shrink-0">
-            Best match highlighted
+          <span className="rounded-full border border-emerald-400/20 bg-emerald-500/10 px-2 py-0.5 text-[10px] text-emerald-300">
+            Best match
           </span>
         ) : null}
       </div>
@@ -57,7 +57,7 @@ export function ReimaginePresets({
           Reimagining sound package…
         </div>
       ) : null}
-      <div className="relative flex flex-wrap gap-1.5">
+      <div className="relative grid grid-cols-2 gap-1.5">
         {PRESETS.map((p) => {
           const suggested = suggestedIds.includes(p.id);
           const selected = lastPresetId === p.id;
@@ -69,13 +69,9 @@ export function ReimaginePresets({
               disabled={disabled || busy || locked}
               title={locked ? "Run Analyze first" : p.hint}
               onClick={() => onSelect(p.id)}
-              className={
-                selected
-                  ? "inline-flex items-center gap-1.5 rounded-full bg-emerald-500/90 px-2.5 py-1 text-[11px] text-black disabled:opacity-70"
-                  : suggested
-                    ? "rounded-full bg-emerald-500/25 px-2.5 py-1 text-[11px] text-emerald-100 ring-1 ring-emerald-400/40 hover:bg-emerald-500/40 disabled:opacity-40"
-                    : "rounded-full bg-white/10 px-2.5 py-1 text-[11px] text-white/85 hover:bg-emerald-500/30 disabled:opacity-40"
-              }
+              aria-pressed={selected}
+              className={`flex min-w-0 items-center gap-1.5 rounded-lg border px-2 py-2 text-left text-xs leading-snug transition-colors disabled:opacity-40 ${selected?'border-primary/60 bg-primary/15 text-foreground':suggested?'border-emerald-400/30 bg-emerald-500/5 text-foreground':'border-border bg-white/[.025] text-muted-foreground hover:border-primary/40 hover:text-foreground'}`}
+
             >
               {processing ? <Loader2 className="h-3 w-3 animate-spin" /> : null}
               {p.name}

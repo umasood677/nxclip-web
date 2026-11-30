@@ -458,7 +458,7 @@ export const PostCard = memo(
 
             {/* Share → social publish (colored square platform icons) */}
             <DropdownMenu>
-              <TooltipProvider delayDuration={200}>
+              <TooltipProvider delay={200}>
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <DropdownMenuTrigger asChild>
@@ -591,7 +591,7 @@ export const PostCard = memo(
             </DropdownMenu>
 
             {/* Copy post link */}
-            <TooltipProvider delayDuration={200}>
+            <TooltipProvider delay={200}>
               <Tooltip>
                 <TooltipTrigger asChild>
                   <Button

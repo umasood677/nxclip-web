@@ -1,10 +1,11 @@
+import { useCanonicalFacesReady } from "../../../lib/clipTypography/useCanonicalFacesReady";
 import React, { useMemo } from "react";
 import { cn } from "../../../lib/utils";
 import {
   resolveLayerAssetUrl,
   type BrandAssetUrlMap,
 } from "../canvas/brandAssetUrls";
-import { resolveAdFontFamily } from "../lib/adFonts";
+import { canonicalAdFontStyle, resolveAdFontFamily } from "../lib/adFonts";
 import { sortLayers } from "../lib/sceneGraph";
 import type { AdSceneGraph } from "../types";
 
@@ -29,6 +30,7 @@ export function SceneThumb({
   assetUrls,
   storageKeyUrls,
 }: Props) {
+  const fontsReady = useCanonicalFacesReady((graph?.layers ?? []).flatMap(layer => layer.type === 'text' && 'fontId' in layer && typeof layer.fontId === 'string' && /-\d+-(normal|italic)$/.test(layer.fontId) ? [layer.fontId] : []));
   const dims = graph?.canvas;
   const scale = useMemo(() => {
     if (!dims?.width || !dims?.height) return 0.1;
@@ -81,9 +83,11 @@ export function SceneThumb({
                     top: layer.y,
                     width: layer.width,
                     height: layer.height,
+                    visibility: fontsReady ? "visible" : "hidden",
                     fontFamily: resolveAdFontFamily(t.fontId || t.fontFamily),
                     fontSize: t.fontSize ?? 48,
                     fontWeight: t.fontWeight ?? 700,
+          ...canonicalAdFontStyle(t.fontId),
                     color: t.color ?? "#fff",
                     textAlign: t.align ?? "left",
                     opacity: layer.opacity ?? 1,

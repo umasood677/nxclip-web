@@ -8,7 +8,7 @@ import {
 import type { AdMotionSceneGraph } from "./motionTypes";
 
 function graphWithLayer(
-  overrides: Partial<AdMotionSceneGraph["layers"][0]> & { id?: string } = {},
+  overrides: Partial<Extract<AdMotionSceneGraph["layers"][0], {type:"shape"}>> = {},
 ): AdMotionSceneGraph {
   return {
     schemaVersion: "2.0",

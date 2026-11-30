@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "license": "Mixkit Stock Video Free License",
+  "licenseUrl": "https://mixkit.co/license/#videoFree",
+  "retrieved": "2026-11-30",
+  "purpose": "NxClip AI Story Engine reusable illustrative cinematic landing montage; stock footage, not generated user output",
+  "sources": [
+    {
+      "title": "Sunset Reveal Over Scenic Lagoon",
+      "page": "https://mixkit.co/free-stock-video/sunset-reveal-over-scenic-lagoon-101208/",
+      "download": "https://assets.mixkit.co/5vif9s1s3dvv7rt940hpye5y97kx",
+      "license": "https://mixkit.co/license/#videoFree",
+      "sha256": "ee6a6fd26a92b10c264777042dfce74a9a7a676a880ea75a63f8ac7e3198942a",
+      "bytes": 5500294
+    },
+    {
+      "title": "Face of a model with jewelry posing in a photoshoot",
+      "page": "https://mixkit.co/free-stock-video/face-of-a-model-with-jewelry-posing-in-a-photoshoot-34425/",
+      "download": "https://assets.mixkit.co/videos/34425/34425-720.mp4",
+      "license": "https://mixkit.co/license/#videoFree",
+      "sha256": "d06ee37868c14007670e2830dc143d1c7f11276a292aa419e4bbfde5f1b85d73",
+      "bytes": 2846038
+    },
+    {
+      "title": "Close up to a coffee latte with art",
+      "page": "https://mixkit.co/free-stock-video/close-up-to-a-coffee-latte-with-art-43245/",
+      "download": "https://assets.mixkit.co/videos/43245/43245-720.mp4",
+      "license": "https://mixkit.co/license/#videoFree",
+      "sha256": "3d6f1cda4a1cc00653e1491ef192cce114ffd2c0328b8099e5e6af8f1170285e",
+      "bytes": 2134269
+    },
+    {
+      "title": "Two people working out",
+      "page": "https://mixkit.co/free-stock-video/two-people-working-out-1318/",
+      "download": "https://assets.mixkit.co/videos/1318/1318-720.mp4",
+      "license": "https://mixkit.co/license/#videoFree",
+      "sha256": "a8adc477ec7caf3b364f2e2ee4cf6ea2b7f7818fee4e4c5e3d9f70a50eb76e15",
+      "bytes": 7813136
+    },
+    {
+      "title": "Tibetan horses running across tundra in Himalayan landscape",
+      "page": "https://mixkit.co/free-stock-video/tibetan-horses-running-across-tundra-in-himalayan-landscape-15829/",
+      "download": "https://assets.mixkit.co/videos/15829/15829-720.mp4",
+      "license": "https://mixkit.co/license/#videoFree",
+      "sha256": "bb34e1ddffb7dcaae474f5588fbaf77017db78e4a06930656ebe3395394c21c9",
+      "bytes": 4798600
+    },
+    {
+      "title": "Majestic Hills and Sky Reflections",
+      "page": "https://mixkit.co/free-stock-video/majestic-hills-and-sky-reflections-101510/",
+      "download": "https://assets.mixkit.co/cyzci5cvpzab8x2o0n0ieze6hicd",
+      "license": "https://mixkit.co/license/#videoFree",
+      "sha256": "94741fba2fcbb9b40a50bfa26ff55377b47cc7beef4cf790fc39d99bddea8133",
+      "bytes": 7869205
+    }
+  ],
+  "output": {
+    "file": "cinematic-montage-v1.mp4",
+    "sha256": "3b893588403e00968ed3aa2b8d214380429eb59bdc024ce4f355582619d8756b",
+    "bytes": 4161099
+  }
+}

@@ -1,4 +1,9 @@
-import { Upload, FileVideo, AlertCircle, ChevronRight, Sparkles } from "lucide-react";
+import { ClipStudioLibrary } from './ClipStudioLibrary';
+import ClipStudioV3 from './ClipStudioV3';
+import StoryDirectorWorkspace from '../StoryDirector/StoryDirectorWorkspace';
+import LiveStoryDirector from '../StoryDirector/LiveStoryDirector';
+import {clipStudioV3Enabled} from './clipStudioEntryModel';
+import { Upload, FileVideo, AlertCircle, ChevronRight, Sparkles, Image, Film, ArrowRight } from "lucide-react";
 import { useState, useRef, type ChangeEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Button } from "../../components/ui/button";
@@ -10,6 +15,15 @@ import { useCreatorStudioContext } from "../../hooks/useCreatorStudioContext";
 import { buildStudioHrefForPlanDay, inferClipCreationPath, recordedFootagePhrase } from "../../lib/weekPlan";
 
 export default function ClipUpload() {
+  const [entryQuery]=useSearchParams();
+  if (entryQuery.get('workspace') === 'story-director' && entryQuery.get('example') === '1') return <StoryDirectorWorkspace/>;
+  if (entryQuery.get('workspace') === 'story-director') return <LiveStoryDirector/>;
+  return clipStudioV3Enabled(import.meta.env.VITE_CLIP_STUDIO_V3)&&entryQuery.get('legacy')!=='1' ? <ClipStudioV3/> : <LegacyClipUpload/>;
+}
+
+function LegacyClipUpload() {
+  const [entry,setEntry]=useState<"footage"|"image"|"ai">("footage");
+  const [idea,setIdea]=useState("");
   const [isDragging, setIsDragging] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -59,7 +73,7 @@ export default function ClipUpload() {
       );
 
       toast.info(`Uploading ${file.name}`, {
-        description: "Signed URL → binary PUT → confirm-upload",
+        description: "Your original video is preserved while you edit.",
       });
 
       setProgress(35);
@@ -87,7 +101,7 @@ export default function ClipUpload() {
       // Do not pass ?prompt= calendar brief into Clip Studio for raw uploads.
       const planQs = planDayParam ? `&planDay=${encodeURIComponent(planDayParam)}` : "";
       setTimeout(() => {
-        navigate(`/create/clip/${contentId}/edit?step=trim${planQs}`);
+        navigate(`/create/clip/${contentId}/edit?step=trim&manual=1${planQs}`);
       }, 400);
     } catch (err: any) {
       console.error(err);
@@ -113,7 +127,7 @@ export default function ClipUpload() {
   const footagePhrase = recordedFootagePhrase(categoryLabel, niches);
 
   return (
-    <div className="w-full max-w-5xl mx-auto px-4 sm:px-0 space-y-6">
+    <div className="w-full max-w-[1440px] mx-auto space-y-5 px-1 sm:px-2">
       <StudioPlanBanner
         toolLabel="Clip Studio"
         categoryLabel={categoryLabel}
@@ -129,6 +143,19 @@ export default function ClipUpload() {
         onConfirmNicheChange={confirmNicheChange}
       />
 
+      <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs text-muted-foreground"><Link to="/create" className="hover:text-foreground">Create</Link><span>/</span><span className="text-foreground">Clip Studio</span></nav>
+      <div className="grid gap-3 md:grid-cols-3" aria-label="Start a clip">
+        {([{id:'image',title:'Animate Image',description:'Bring a still to life with controlled camera motion or AI animation.',icon:Image,detail:'Start with your image'}, {id:'footage',title:'Edit Footage',description:'Shape your video with precise edits, typography and sound.',icon:Film,detail:'Upload or open a clip'}, {id:'ai',title:'Create AI Clip',description:'Develop an image from your idea, then animate it into a clip.',icon:Sparkles,detail:'Idea → Image → Motion'}] as const).map(item=><button key={item.id} type="button" onClick={()=>setEntry(item.id)} aria-pressed={entry===item.id} className={`group rounded-2xl border p-5 text-left transition-all ${entry===item.id?'border-violet-400/50 bg-gradient-to-br from-violet-500/15 to-transparent shadow-[0_0_28px_#8b5cf60d]':'border-white/10 bg-white/[0.025] hover:border-white/25 hover:bg-white/5'}`}>
+          <div className="mb-6 flex items-center justify-between"><span className="rounded-xl border border-violet-300/20 bg-violet-400/10 p-3 text-violet-300"><item.icon size={23}/></span><ArrowRight size={16} className="text-muted-foreground transition-transform group-hover:translate-x-1"/></div>
+          <h2 className="text-base font-semibold">{item.title}</h2><p className="mt-2 min-h-10 max-w-sm text-xs leading-relaxed text-muted-foreground">{item.description}</p><p className="mt-5 text-[10px] font-medium text-violet-200/80">{item.detail}</p>
+        </button>)}
+      </div>
+      {entry!=='footage'?<section className="rounded-xl border border-white/10 bg-white/[0.025] p-5 space-y-3" aria-label={entry==='image'?'Choose an image':'Create an AI clip'}>
+        <p className="text-sm font-medium">{entry==='image'?'Choose your starting image':'Describe your clip idea'}</p>
+        {entry==='ai'?<textarea aria-label="Clip idea" value={idea} onChange={event=>setIdea(event.target.value)} maxLength={2000} placeholder="Describe the scene and the movement you have in mind…" className="min-h-24 w-full rounded-lg border border-white/10 bg-black/20 p-3 text-xs placeholder:text-muted-foreground"/>:<p className="text-xs text-muted-foreground">Open Image Studio to upload an image or choose a saved visual, then select Animate in Clip Studio.</p>}
+        <Button disabled={entry==='ai'&&!idea.trim()} className="gap-2 bg-gradient-to-r from-[#e8d5a7] to-[#bc985e] text-[#181510] hover:brightness-110" onClick={()=>navigate(entry==='ai'?`/create/image?forClip=1&ratio=9:16&prompt=${encodeURIComponent(idea.trim())}`:imageStudioHref)}><Sparkles size={14}/>{entry==='ai'?'Create the starting visual':'Choose an image'}<ArrowRight size={14}/></Button>
+        <p className="text-[11px] text-muted-foreground">AI generation starts only after you confirm it in the creation workspace.</p>
+      </section>:<>
       {aiClipPath ? (
         <div className="rounded-xl border border-primary/30 bg-primary/5 p-4 space-y-3">
           <div className="flex items-start gap-3">
@@ -158,8 +185,8 @@ export default function ClipUpload() {
       ) : null}
 
       <div className="mb-2 md:mb-4">
-        <h2 className="ui-title text-2xl md:text-3xl mb-2">Upload your clip</h2>
-        <p className="ui-subtitle text-sm md:text-base">
+        <h2 className="text-sm font-semibold mb-1">Import footage</h2>
+        <p className="text-xs text-muted-foreground">
           Drop raw footage for {nicheHint}. We’ll open the editor with your real video after confirm-upload.
         </p>
         {coachDay && !aiClipPath && (
@@ -178,7 +205,7 @@ export default function ClipUpload() {
           const file = e.dataTransfer.files?.[0];
           if (file) await handleUploadFlow(file);
         }}
-        className={`relative border-2 border-dashed rounded-2xl p-10 md:p-16 text-center transition-colors ${
+        className={`relative border-2 border-dashed rounded-2xl p-7 md:p-9 text-center transition-colors ${
           isDragging ? "border-teal-400 bg-teal-500/10" : "border-border/60 bg-muted/10"
         }`}
       >
@@ -222,6 +249,8 @@ export default function ClipUpload() {
         </p>
       </div>
 
+      </>}
+      <ClipStudioLibrary/>
       <Button
         type="button"
         variant="ghost"

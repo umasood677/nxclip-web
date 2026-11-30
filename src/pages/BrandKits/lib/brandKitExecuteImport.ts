@@ -1,6 +1,7 @@
 import { brandApi } from "../../../services/apiClient";
 import type { BrandKitSummary } from "./brandKitTypes";
-import { isImportable, type MappedImportKit } from "./brandKitImportMap";
+import { isImportable } from "./brandKitImportMap";
+import type { MappedImportKit } from "./brandKitPortable";
 
 export type ImportMode = "create" | "update";
 

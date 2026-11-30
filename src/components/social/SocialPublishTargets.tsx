@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import {Button} from "../ui/button";
 import { ConnectedSocialAccountAvatar } from "./ConnectedSocialAccountAvatar";
 import { cn } from "../../lib/utils";
 import { socialApi, type SocialAccountDto, type SocialPlatform } from "../../services/apiClient";
@@ -38,28 +39,31 @@ export function SocialPublishTargets({
 }: SocialPublishTargetsProps) {
   const [accounts, setAccounts] = useState<Partial<Record<SocialPlatform, SocialAccountDto>>>({});
 
+  const [unavailable,setUnavailable]=useState(false),[attempt,setAttempt]=useState(0);
   useEffect(() => {
     let cancelled = false;
+    setUnavailable(false);
     void socialApi
       .listAccounts()
       .then((items) => {
-        if (!cancelled) setAccounts(accountsMapFromList(items));
+        if (!cancelled) {setAccounts(accountsMapFromList(items));setUnavailable(false);}
       })
       .catch(() => {
-        if (!cancelled) setAccounts({});
+        if (!cancelled) {setAccounts({});setUnavailable(true);}
       });
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [attempt]);
 
   return (
     <div className="space-y-2">
+      {unavailable&&<div role="status" className="flex items-start gap-2 rounded-md border border-border px-2 py-1.5"><p className="min-w-0 flex-1 text-xs font-normal text-muted-foreground">Social connections are unavailable. You can still render and download your clip.</p><Button type="button" size="sm" variant="ghost" disabled={disabled} className="shrink-0" onClick={()=>setAttempt(value=>value+1)}>Retry</Button></div>}
       <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
         Platforms
       </p>
       {caption ? (
-        <p className="text-[11px] text-muted-foreground leading-relaxed">{caption}</p>
+        <p data-social-publish-caption className="text-xs font-normal text-muted-foreground leading-normal">{caption}</p>
       ) : null}
       <div className="grid grid-cols-2 gap-2">
         {ALL.map((platform) => {

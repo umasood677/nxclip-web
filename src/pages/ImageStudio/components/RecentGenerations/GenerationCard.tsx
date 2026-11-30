@@ -1,3 +1,4 @@
+import {MediaAspectRatio} from '@/components/MediaAspectRatio';
 import React, { memo, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import {
@@ -174,6 +175,7 @@ function GenerationCardComponent({
             <div className="pointer-events-auto space-y-1.5">
               <div className="flex flex-wrap items-center gap-1.5">
                 <StatusPill badge={typeBadge} />
+                <MediaAspectRatio value={item.aspectRatio} measured={aspectRatio} className="rounded bg-black/35 px-1.5 py-0.5 text-white/90"/>
                 {statusBadge ? <StatusPill badge={statusBadge} /> : null}
               </div>
               <button

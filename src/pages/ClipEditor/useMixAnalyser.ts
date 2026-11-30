@@ -202,15 +202,29 @@ export function useMixGraphTap({
 }: Omit<MixAnalyserOptions, "animate">) {
   useEffect(() => {
     if (!tap) return;
-    const graph = ensureMixGraph();
-    if (!graph) return;
-    void graph.ctx.resume().catch(() => {});
-    // Only tap the clip — never BGM (cross-origin MediaElementSource → silent preview).
-    tapMediaElement(videoRef.current, graph.clipInsert, graph);
-    void bgmRef;
-    void bgmKey;
-    applyPreviewGains(graph, { ...lastPreviewGains, musicOn: false });
-    if (noiseReduced !== undefined) setMixClipNoiseReduction(noiseReduced);
+    const connect = () => {
+      const graph = ensureMixGraph();
+      if (!graph) return null;
+      // BGM stays on native media playback to preserve cross-origin audio.
+      tapMediaElement(videoRef.current, graph.clipInsert, graph);
+      applyPreviewGains(graph, { ...lastPreviewGains, musicOn: false });
+      if (noiseReduced !== undefined) setMixClipNoiseReduction(noiseReduced);
+      return graph;
+    };
+    const unlock = (event: Event) => {
+      if (!event.isTrusted) return;
+      const graph = connect();
+      if (graph && graph.ctx.state === 'suspended') void graph.ctx.resume().catch(() => {});
+    };
+    // Never construct or resume Web Audio from an automatic mount effect.
+    // Capture runs inside the same trusted gesture as the user's Play action.
+    if (mixGraph?.ctx.state === 'running') connect();
+    window.addEventListener('pointerdown', unlock, true);
+    window.addEventListener('keydown', unlock, true);
+    return () => {
+      window.removeEventListener('pointerdown', unlock, true);
+      window.removeEventListener('keydown', unlock, true);
+    };
   }, [tap, wake, videoRef, bgmRef, videoKey, bgmKey, noiseReduced]);
 }
 
@@ -243,7 +257,6 @@ export function useMixAnalyser({
       return;
     }
 
-    void graph.ctx.resume().catch(() => {});
     const { analyser } = graph;
     const freq = new Uint8Array(analyser.frequencyBinCount);
     const wave = new Uint8Array(analyser.fftSize);

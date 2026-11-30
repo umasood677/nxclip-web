@@ -11,7 +11,7 @@ function guessExtension(contentType: string | null | undefined, kind: "image" | 
   if (ct.includes("webp")) return "webp";
   if (ct.includes("jpeg") || ct.includes("jpg")) return "jpg";
   if (ct.includes("svg")) return "svg";
-  return kind === "clip" ? "mp4" : "png";
+  return "png";
 }
 
 /**
