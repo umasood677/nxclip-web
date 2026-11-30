@@ -79,6 +79,7 @@ export function AuthenticatedImage({
 
     const isGatewayUrl =
       targetUrl.startsWith("/content/") ||
+      targetUrl.startsWith("/brands/") ||
       targetUrl.startsWith("/api/gateway") ||
       targetUrl.startsWith(baseGateway) ||
       targetUrl.includes("api-gateway-") ||
