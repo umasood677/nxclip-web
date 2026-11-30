@@ -50,6 +50,24 @@ export interface StoryCreativeInput {
   title: string; idea: string; motionDirection: string; durationFrames: number; aspect: string;
   style: string; objective: string; audience: string; sources: StoryReference[];
   protectedCopy: string[]; identityConstraints: string[];
+  /** Additive composer intent; source authority still comes from the pinned source references. */
+  context?: StoryComposerContext;
+}
+export interface StoryComposerContext {
+  creationMode:'original'|'product'|'image';
+  creativeControl:'ai-assisted'|'custom';
+  originalIdea:string;
+  brandKitId?:string;
+  referenceRoles:Array<{kind:StoryReference['kind'];id:string;role:'reference'|'product'|'character'|'environment'|'style'}>;
+  additionalRestrictions:string[];
+}
+export function validateComposerContext(input:StoryCreativeInput):void {
+  const c=input.context;if(c===undefined)return;
+  if(!c||typeof c!=='object'||Array.isArray(c))throw Error('Invalid composer context');
+  if(Object.keys(c).some(k=>!['creationMode','creativeControl','originalIdea','brandKitId','referenceRoles','additionalRestrictions'].includes(k))||!['original','product','image'].includes(c.creationMode)||!['ai-assisted','custom'].includes(c.creativeControl)||typeof c.originalIdea!=='string'||c.originalIdea.length>12000)throw Error('Invalid composer context');
+  if(c.brandKitId!==undefined&&(typeof c.brandKitId!=='string'||!input.sources.some(r=>r.kind==='brand-kit'&&r.id===c.brandKitId)))throw Error('Selected Brand Kit is not attached');
+  if(!Array.isArray(c.referenceRoles)||c.referenceRoles.length>12||c.referenceRoles.some(r=>!r||Object.keys(r).some(k=>!['kind','id','role'].includes(k))||!['reference','product','character','environment','style'].includes(r.role)||!input.sources.some(s=>s.kind===r.kind&&s.id===r.id))||new Set(c.referenceRoles.map(r=>r.kind+':'+r.id)).size!==c.referenceRoles.length)throw Error('Reference roles must match selected authorized sources');
+  if(!Array.isArray(c.additionalRestrictions)||c.additionalRestrictions.length>50||c.additionalRestrictions.some(s=>typeof s!=='string'||s.length>2000))throw Error('Invalid creative restrictions');
 }
 export function storyTargetFrames(doc: MasterStoryDraft): number {
   return doc.input?.durationFrames ?? (doc.example === 'beauty' ? 900 : doc.example === 'single' ? 180 : 540);

@@ -1,4 +1,5 @@
 import type {ClipOutputAspect} from '@/lib/storyCore/contracts/clip-video';
+export type StoryDirectorSourceOption={id:string;title:string;mediaType:string;mediaPath?:string;brandKitId?:string;assetRole?:string;reference:import('@/lib/storyCore/contracts/model').StoryReference};
 import axios from "axios";
 import type { ClipCoachResult, CoachMode } from '../pages/ClipEditor/ClipCoachPanel';
 import { apiGatewayInstance } from "./api/interceptors";
@@ -1325,7 +1326,8 @@ export const contentApi = {
     productionGet:(id:string)=>performApiRequest<import('@/lib/storyCore/contracts/production').StoryProductionWorkspace|null>(`/content/story-director/stories/${id}/production`,{cache:'no-store'}),
     productionCommand:<T=import('@/lib/storyCore/contracts/production').StoryProductionWorkspace>(id:string,action:string,body:unknown)=>performApiRequest<T>(`/content/story-director/stories/${id}/production/${action}`,{method:'POST',body:JSON.stringify(body)}),
     readiness: () => performApiRequest<{ownerId:string;available:boolean;migrationRequired:boolean;activationRequired:boolean;limits:import('@/lib/storyCore/contracts/planning').StoryReleaseLimits}>('/content/story-director/readiness',{cache:'no-store'}),
-    sources: () => performApiRequest<Array<{id:string;title:string;mediaType:string;mediaPath?:string;reference:import('@/lib/storyCore/contracts/model').StoryReference}>>('/content/story-director/sources',{cache:'no-store'}),
+    sources: () => performApiRequest<StoryDirectorSourceOption[]>('/content/story-director/sources',{cache:'no-store'}),
+    sourcePage:(offset=0,selectedIds:string[]=[])=>performApiRequest<{items:StoryDirectorSourceOption[];hasMore:boolean;nextOffset:number}>(`/content/story-director/source-page?offset=${offset}&limit=60${selectedIds.length?'&selected='+encodeURIComponent(selectedIds.join(',')):''}`,{cache:'no-store'}),
     list: () => performApiRequest<Array<{id:string;title:string;version:number;project_id:string;created_at?:string;aspect?:string;duration_frames?:number;thumbnail_content_id?:string;phase?:string}>>('/content/story-director/stories',{cache:'no-store'}),
     get: (id:string) => performApiRequest<{document:import('@/lib/storyCore/contracts/planning').MasterStoryDraft;contentHash:string;version:number;approval:{approvalId:string;contentHash:string;version:number}|null}>(`/content/story-director/stories/${id}`,{cache:'no-store'}),
     save: (body:unknown) => performApiRequest<{document:import('@/lib/storyCore/contracts/planning').MasterStoryDraft;contentHash:string;version:number}>('/content/story-director/stories/save',{method:'POST',body:JSON.stringify(body)}),

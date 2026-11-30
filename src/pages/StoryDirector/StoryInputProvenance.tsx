@@ -1,0 +1,18 @@
+import type {MasterStoryDraft} from '@/lib/storyCore/contracts/planning';
+
+/** User intent and inferred production detail remain distinguishable after development. */
+export function StoryInputProvenance({story}:{story:MasterStoryDraft}){
+ const input=story.input;if(!input)return null;
+ const original=input.context?.originalIdea??input.idea,auto=!input.style.trim()||input.style.trim().toLowerCase()==='auto';
+ return <details className="sd-input-provenance"><summary>Your input & developed details</summary><dl>
+  <dt>Original idea · your input</dt><dd>{original||'Image or product reference only'}</dd>
+  {original!==input.idea&&<><dt>Working creative idea</dt><dd>{input.idea}</dd></>}
+  <dt>Title</dt><dd>{story.title}<small>{input.title&&story.title===input.title?'Your title':'AI-developed title'}</small></dd>
+  {input.motionDirection&&<><dt>Motion & visual direction · your input</dt><dd>{input.motionDirection}</dd></>}
+  {input.objective&&<><dt>Objective · your input</dt><dd>{input.objective}</dd></>}
+  {input.audience&&<><dt>Audience · your input</dt><dd>{input.audience}</dd></>}
+  <dt>Visual style</dt><dd>{story.bible.continuity.style}<small>{auto?'AI-developed from your context':'Guided by your selected style: '+input.style}</small></dd>
+  {!!input.protectedCopy.length&&<><dt>Exact wording · protected</dt><dd>{input.protectedCopy.join(' · ')}</dd></>}
+  {!!input.context?.additionalRestrictions.length&&<><dt>Additional restrictions · your input</dt><dd>{input.context.additionalRestrictions.join(' · ')}</dd></>}
+ </dl></details>;
+}

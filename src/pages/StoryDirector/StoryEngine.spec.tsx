@@ -17,23 +17,23 @@ test('cinematic home contains the required section order and three distinct shar
  for(const mode of ['original','product','image'])assert.ok(html.includes(`?mode=${mode}`));
  assert.match(html,/muted=""/);assert.match(html,/loop=""/);assert.match(html,/cinematic-poster-v1.jpg/);assert.match(html,/Play cinematic banner/);
  assert.match(html,/Illustrative concept reel/);for(const label of ['Shots','Scenes','Story','Animation'])assert.ok(html.includes(label));
- assert.match(html,/<label for="story-start-idea">Your story idea<\/label>/);assert.match(html,/Type your story idea here/);assert.match(html,/Continue with your story idea/);
+ assert.match(html,/h-64/); // Shared live composer shows a matching skeleton until owner-bound context loads.
 });
 test('Original Story keeps references optional and retains contextual Director tools',()=>{
  const html=render('original',{...input,idea:'A documentary about morning light.'});
- assert.match(html,/What story do you want to tell/);assert.match(html,/Your idea is enough to begin/);assert.match(html,/Choose references/);assert.match(html,/AI Story Director for Creative Idea/);
- for(const action of ['Improve storytelling','Visual direction','Cinematography','Refine motion','Continuity','Pacing'])assert.ok(html.includes(action));
+ assert.match(html,/What story do you want to tell/);assert.match(html,/Unified Story Composer/);assert.match(html,/Story Composer tools/);assert.doesNotMatch(html,/sd-source-guide|sd-idea-director-prompt/);
+ for(const action of ['References','Brand Kit','AI Director','Advanced','AI-Assisted','Custom Direction'])assert.ok(html.includes(action));assert.doesNotMatch(html,/Motion &amp; visual direction/);
  assert.match(html,/sd-develop-action/);assert.doesNotMatch(html,/Open Content Library|No sources available/);
 });
 test('Product Story requires a product visual as well as its creative idea',()=>{
- const noImage=render('product',{...input,idea:'A product story.'});assert.match(noImage,/Give your product a story/);
- assert.match(noImage,/<button[^>]*disabled=""[^>]*>[^]*?Develop Story/);
+ const noImage=render('product',{...input,idea:'A product story.'});assert.match(noImage,/Your product. Your story./);
+ assert.match(noImage,/<button[^>]*disabled=""[^>]*>[^]*?Develop My Story/);
  const withImage=render('product',{...input,idea:'A product story.',sources:[image.reference]},[image]);
- assert.match(withImage,/Your product/);assert.match(withImage,/Owned reference/);assert.match(withImage,/Your reference library/);
+ assert.match(withImage,/Your product/);assert.match(withImage,/Owned reference/);assert.match(withImage,/Selected story references/);
 });
 test('Image to Story permits image-only input and offers explicit multimodal suggestion',()=>{
  const html=render('image',{...input,sources:[image.reference]},[image]);
- assert.match(html,/Find the story in your image/);assert.match(html,/Creative idea · optional/);assert.match(html,/Analyze image &amp; suggest idea/);
+ assert.match(html,/Find the story in your image/);assert.match(html,/Creative idea · optional/);assert.match(html,/AI Director/);
  assert.doesNotMatch(html,/<button[^>]*sd-develop-action[^>]*disabled/);
- assert.match(html,/Review the planning estimate/);
+ assert.match(html,/Review the estimate/);
 });
