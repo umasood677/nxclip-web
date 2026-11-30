@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("../../../", import.meta.url));
 const local = fileURLToPath(new URL("./", import.meta.url));
-const fontkit = createRequire(resolve(root, "../NxClip/package.json"))("fontkit");
+const fontkit = createRequire(import.meta.url)("fontkit");
 const revision = "47d54ca1ebb14fd864695f1d39dc734f39017c33";
 const assetVersion = "1.0.0";
 const base = `public/fonts/clip-typography/${assetVersion}`;

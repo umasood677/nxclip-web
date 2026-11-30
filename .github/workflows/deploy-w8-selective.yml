@@ -78,6 +78,8 @@ jobs:
       - name: Verify approved frontend source builds
         if: inputs.mode == 'deploy'
         working-directory: application
+        env:
+          NXCLIP_BACKEND_ROOT: ${{ github.workspace }}/automation
         run: npm ci && npx tsc --noEmit && npm test && npm run build
       - name: Authenticate using existing repository deployment credential
         uses: google-github-actions/auth@v2

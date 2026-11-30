@@ -11,3 +11,5 @@ dist/
 # Local visual QA profiles, screenshots and isolated build output.
 .stage2-acceptance/
 
+# Read-only sibling sources checked out by CI for canonical parity tests.
+.ci/

@@ -11,6 +11,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Checkout pinned canonical backend font and layout sources
+        uses: actions/checkout@v4
+        with:
+          repository: umasood677/nxclip
+          ref: 766be05f89cf25c0536409015dbee6101de98c2e
+          path: .ci/backend
+          token: ${{ secrets.W8_RELEASE_READ_TOKEN }}
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 20
@@ -19,6 +27,8 @@ jobs:
       - name: TypeScript validation
         run: npx tsc --noEmit
       - name: Provider-free frontend regressions
+        env:
+          NXCLIP_BACKEND_ROOT: ${{ github.workspace }}/.ci/backend
         run: npm test
       - name: Production build
         env:
