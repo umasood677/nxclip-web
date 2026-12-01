@@ -12,3 +12,8 @@
 @media(max-width:1000px){.sd-stage-production{margin-right:0}.sd-direction-cards{grid-template-columns:1fr}.sd-production-preview{--sd-preview-height:320px;max-height:320px}.sd-lifecycle-director{position:static!important;width:100%!important}}
 
 .sd-direction-director{margin:10px 0}.sd-direction-director pre{white-space:pre-wrap;max-height:220px;overflow:auto;font-size:10px}.sd-direction-director header select{margin-left:auto}.sd-stage-production:has(.sd-direction-director){margin-right:0}
+
+/* Give scene titles and contextual creative controls room to breathe. */
+@media(min-width:1351px){.sd-workspace .sd-grid{grid-template-columns:260px minmax(0,1fr) 330px}.sd-workspace .sd-grid.sd-grid-collapsed{grid-template-columns:260px minmax(0,1fr) 44px}}
+@media(min-width:761px) and (max-width:1350px){.sd-workspace .sd-grid{grid-template-columns:220px minmax(0,1fr) 295px}.sd-workspace .sd-grid.sd-grid-collapsed{grid-template-columns:220px minmax(0,1fr) 44px}}
+.sd-director-tools button[aria-pressed=true]{display:inline-flex;align-items:center;gap:4px;color:#ead7b0;border-color:#cbb68e;background:#b49acb24}.sd-director-tools button:focus-visible{outline:2px solid #b8a6ea;outline-offset:2px}.sd-inspector .sd-director-tools button{font-size:11px;padding:7px 9px}.sd-inspector .sd-director-prompt textarea{height:140px;resize:vertical}
