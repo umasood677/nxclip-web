@@ -21,7 +21,7 @@ type Props={mode?:CreationMode;quick?:boolean;assistedReady?:boolean;developLabe
 const roles:Array<{value:ReferenceRole;label:string}>=[{value:'reference',label:'Reference'},{value:'character',label:'Character'},{value:'environment',label:'Environment'},{value:'product',label:'Product'},{value:'style',label:'Visual style'}];
 const actions=['Improve storytelling','Enhance visual direction','Improve cinematography','Add emotional depth','Refine motion','Improve continuity','Adjust pacing'];
 const actionIcons:Record<string,LucideIcon>={'Improve storytelling':BookOpen,'Enhance visual direction':Palette,'Improve cinematography':Camera,'Add emotional depth':Heart,'Refine motion':Move,'Improve continuity':Link2,'Adjust pacing':Timer};
-const styles=[['auto','Auto · Let AI decide'],['Cinematic','Cinematic'],['Natural','Natural'],['Documentary','Documentary'],['Editorial','Editorial']];
+const styles=[['auto','Auto · Let AI decide'],['Cinematic','Cinematic'],['Cinematic Realism','Cinematic Realism · Photorealistic'],['Natural','Natural'],['Documentary','Documentary'],['Editorial','Editorial']];
 
 /** One shared composer; selecting references never authorizes generation. */
 export function StoryCreativeInputPanel({mode='original',quick=false,assistedReady=false,developLabel,actionBlocked=false,input,onChange,limits,sources,sourceState,onReload,busy,canDevelop,canOpenStory=false,unavailableReason,onDevelop,onRefine,directorStatus='idle',proposal,authorization,feedback,preparation,directorAuthorization,onStartNew,startNewBlocked=false,onLoadMore,hasMore=false,hasMoreByKind,loadingMore=false}:Props){

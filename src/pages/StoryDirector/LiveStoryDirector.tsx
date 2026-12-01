@@ -107,6 +107,6 @@ export default function LiveStoryDirector({embedded=false,mode='original',quick=
       request:async(current,scope,instruction)=>{if(requestUncertain)throw Error('Check saved request first');const req=request('refine',current,scope,instruction),quote=await api.quote(req);return {estimate:quote.estimatedCostUsd,authorize:async()=>{const result=await execute(req,quote);if(result.baseHash!==storyFingerprint(current))throw Error('Stale result');return result.documents[0];}};},
     }}/>}
 
-    {doc&&<div className="sd-live-status" role="status">{query.get('assisted')==='1'&&authorization?null:message}{!owner&&<Button variant="ghost" disabled={busy||loading} onClick={()=>setConnectionEpoch(value=>value+1)}>Retry connection</Button>}{activeRequest.current&&requestUncertain&&<Button variant="ghost" disabled={busy} onClick={()=>quick?navigate('/create/story-engine?mode='+mode):void status()}>Check saved request</Button>}</div>}
+    {doc&&(requestUncertain||!owner)&&<div className="sd-live-status" role="status">{query.get('assisted')==='1'&&authorization?null:message}{!owner&&<Button variant="ghost" disabled={busy||loading} onClick={()=>setConnectionEpoch(value=>value+1)}>Retry connection</Button>}{activeRequest.current&&requestUncertain&&<Button variant="ghost" disabled={busy} onClick={()=>quick?navigate('/create/story-engine?mode='+mode):void status()}>Check saved request</Button>}</div>}
   </div>;
 }

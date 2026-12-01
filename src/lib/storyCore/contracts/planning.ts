@@ -37,6 +37,11 @@ export type PlanningTimeline = Omit<TimelineIR, 'schemaVersion' | 'tracks' | 'as
 };
 export type ProductionTimeline = Omit<TimelineIR, 'schemaVersion'> & { schemaVersion: '1.1'; phase: 'production' };
 /** Complete root. Timing lives only in canonical Timeline IR items; scene/shot rows carry no clocks. */
+/** User-applied AI proposal provenance; never a substitute for immutable approval records. */
+export interface StoryDirectorEdit {
+  id:string; appliedAt:string; proposalHash:string; instruction:string;
+  scope:'story'|'scene'|'shot'; targetId:string; label:string; field:string; before:string; after:string;
+}
 export interface MasterStoryDraft {
   schemaVersion: '1.1'; type: 'story-version'; phase: 'master-planning'; id: string; projectId: string;
   version: number; ownerId: string; title: string; origin: 'user' | 'heuristic' | 'ai';
@@ -45,6 +50,7 @@ export interface MasterStoryDraft {
   input?: StoryCreativeInput;
   sources: StoryReference[]; bible: PlanningBible; scenes: PlanningScene[]; shots: PlanningShot[];
   timeline: PlanningTimeline;
+  directorEdits?:StoryDirectorEdit[];
 }
 export interface StoryCreativeInput {
   title: string; idea: string; motionDirection: string; durationFrames: number; aspect: string;
@@ -130,8 +136,21 @@ export function validatePhaseTimeline(input: unknown): PlanningTimeline | Produc
 }
 export function validateMasterStory(input: unknown, ownerId: string, limits: StoryReleaseLimits, authority: StorySourceAuthority): MasterStoryDraft {
   requireValue([limits.maxDurationFrames, limits.maxScenes, limits.maxShots].every(n => Number.isSafeInteger(n) && n > 0), 'Invalid trusted release limits');
-  safe(input); keys(input, ['schemaVersion', 'type', 'phase', 'id', 'projectId', 'version', 'ownerId', 'title', 'origin', 'upstream', 'approvals', 'example', 'creativeIntent', 'narrative', 'sources', 'bible', 'scenes', 'shots', 'timeline'], ['input']);
+  safe(input); keys(input, ['schemaVersion', 'type', 'phase', 'id', 'projectId', 'version', 'ownerId', 'title', 'origin', 'upstream', 'approvals', 'example', 'creativeIntent', 'narrative', 'sources', 'bible', 'scenes', 'shots', 'timeline'], ['input','directorEdits']);
   const doc = input as unknown as MasterStoryDraft;
+  if(doc.directorEdits!==undefined){
+    requireValue(Array.isArray(doc.directorEdits)&&doc.directorEdits.length<=60&&JSON.stringify(doc.directorEdits).length<=400000,'Director change history exceeds bounds');
+    const seen=new Set<string>();
+    for(const edit of doc.directorEdits){
+      keys(edit,['id','appliedAt','proposalHash','instruction','scope','targetId','label','field','before','after']);
+      requireValue(['story','scene','shot'].includes(edit.scope),'Invalid Director change scope');
+      for(const key of ['id','targetId','label','field'] as const)requireValue(typeof edit[key]==='string'&&edit[key].length>0&&edit[key].length<=250,'Invalid Director change identity');
+      requireValue(!seen.has(edit.id),'Duplicate Director change');seen.add(edit.id);
+      requireValue(typeof edit.appliedAt==='string'&&edit.appliedAt.length<=40&&Number.isFinite(Date.parse(edit.appliedAt))&&typeof edit.proposalHash==='string'&&/^[a-f0-9]{64}$/.test(edit.proposalHash),'Invalid Director change provenance');
+      for(const key of ['before','after','instruction'] as const)requireValue(typeof edit[key]==='string'&&edit[key].length<=12000,'Invalid Director change detail');
+    }
+  }
+
   requireValue(doc.schemaVersion === '1.1' && doc.type === 'story-version' && doc.phase === 'master-planning', 'Expected complete 1.1 master story');
   requireValue(ownerId.length > 0 && doc.ownerId === ownerId, 'Story owner mismatch');
   requireValue(Array.isArray(doc.approvals) && doc.approvals.length === 0 && Array.isArray(doc.upstream), 'Master client approval is not permitted'); doc.upstream.forEach(validateRef);
