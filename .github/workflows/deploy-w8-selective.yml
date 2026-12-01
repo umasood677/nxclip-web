@@ -43,7 +43,7 @@ jobs:
       SOURCE_SHA: c75d25383287c528a0f898b6a65c3f080d248fc4
       RELEASE_POLICY: ${{ github.workspace }}/workflow/tools/release/w8-release-policy.json
       RELEASE_SERVICES: nxclip-web
-      AUTOMATION_SHA: 0b0d6b9952d159367dd454411548d8506be2e26f
+      AUTOMATION_SHA: 8cf4ebce07e320e08a776589996892d445f67398
       AUTOMATION_ROOT: ${{ github.workspace }}/automation
       SOURCE_ROOT: ${{ github.workspace }}/application
       GH_TOKEN: ${{ github.token }}
