@@ -50,6 +50,6 @@ export function applyDirectorChanges(doc:MasterStoryDraft,candidate:MasterStoryD
  if(edits.some(e=>e.before.length>12000||e.after.length>12000))throw Error('This change is too large for field review. Refine one scene or shot at a time.');
  next.directorEdits=[...(doc.directorEdits??[]),...edits].slice(-60);
  const durations=new Map(next.timeline.tracks[0].items.map(i=>[i.binding.shot.id,i.durationFrames]));synchronizeStory(next,durations);
- return validateMasterStory(next,next.ownerId,limits,{resolve:(ref,owner)=>owner===next.ownerId?next.sources.find(s=>storyFingerprint(s)===storyFingerprint(ref)):undefined});
+ return validateMasterStory(next,next.ownerId,limits,{resolve:(ref,owner)=>owner===next.ownerId?[...doc.sources,...doc.upstream].find(s=>storyFingerprint(s)===storyFingerprint(ref)):undefined});
 }
 export function recentDirectorEdits(doc:MasterStoryDraft,scope:'story'|'scene'|'shot',id:string){return (doc.directorEdits??[]).filter(e=>scope==='story'||e.scope==='story'||e.scope===scope&&e.targetId===id||scope==='scene'&&e.scope==='shot'&&doc.shots.some(q=>q.id===e.targetId&&q.sceneId===id)).slice(-12).reverse();}
