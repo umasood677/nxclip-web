@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Check, Clapperboard, Film, Image, Pause, Play, RefreshCw, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -10,6 +10,7 @@ import { buildGatewayProxyUrl } from '@/lib/authenticatedMediaUrl';
 import { storyFingerprint } from '@/lib/storyCore/contracts/planning';
 import type { MasterStoryDraft } from '@/lib/storyCore/contracts/planning';
 import type { StoryProductionWorkspace } from '@/lib/storyCore/contracts/production';
+import {CreativeDirectionsWorkspace} from './CreativeDirectionsWorkspace';
 import {DirectionDirector} from './DirectionDirector';
 import {StoryVisualTransition} from './StoryVisualTransition';
 import {useSequencePreview} from '../ClipEditor/useSequencePreview';
@@ -24,29 +25,23 @@ type Source={id:string;title:string;mediaType:string;mediaPath?:string};
 type Authorization={label:string;cost:number;run:()=>Promise<void>};
 
 /** Operational stages use the same saved direction plans, media APIs and IR frame clock. */
-export default function StoryProductionPanel({masterId,stage,candidates,sources,onDevelop,planningAuthorization}:{masterId:string;stage:string;candidates:MasterStoryDraft[];sources:Source[];onDevelop:()=>void;planningAuthorization?:ReactNode}){
+export default function StoryProductionPanel({masterId,stage,candidates,sources,onBack,onReady}:{masterId:string;stage:string;candidates:MasterStoryDraft[];sources:Source[];onBack:()=>void;onReady?:(ready:boolean)=>void}){
   const [board,setBoard]=useState<StoryProductionWorkspace|null>(null),boardRef=useRef(board);
-  const [directions,setDirections]=useState<MasterStoryDraft[]>([]),[selected,setSelected]=useState<string[]>([]),[activeDirection,setActiveDirection]=useState('');
+  const [directions,setDirections]=useState<MasterStoryDraft[]>([]),[activeDirection,setActiveDirection]=useState('');
   const [loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[notice,setNotice]=useState(''),[authorization,setAuthorization]=useState<Authorization|null>(null);
   const [instruction,setInstruction]=useState(''),[method,setMethod]=useState<'camera'|'i2v'|'composition'>('camera'),[replacement,setReplacement]=useState(false),[sourceId,setSourceId]=useState('');
   const accept=(next:StoryProductionWorkspace)=>{boardRef.current=next;setBoard(next);};
-  useEffect(()=>{let alive=true;void(async()=>{try{const saved=await api.productionGet(masterId);if(!alive)return;if(saved){accept(saved);setSelected(saved.selectedDirectionIds);const docs=await Promise.all(saved.directions.map(r=>api.get(r.id)));if(!alive)return;setDirections(docs.map(d=>d.document));setActiveDirection(saved.selectedDirectionIds[0]??'');}}catch{if(alive)setNotice('Save and approve the Master Story to continue into production.');}finally{if(alive)setLoading(false);}})();return()=>{alive=false;};},[masterId]);
-  useEffect(()=>{if(candidates.length===3&&!boardRef.current?.directions.length){setDirections(candidates);setSelected([candidates[0].id]);setActiveDirection(candidates[0].id);}},[candidates]);
+  useEffect(()=>{let alive=true;void(async()=>{try{const saved=await api.productionGet(masterId);if(!alive)return;if(saved){accept(saved);const docs=await Promise.all(saved.directions.map(r=>api.get(r.id)));if(!alive)return;setDirections(docs.map(d=>d.document));setActiveDirection(saved.selectedDirectionIds[0]??'');}}catch{if(alive)setNotice('Save and approve the Master Story to continue into production.');}finally{if(alive)setLoading(false);}})();return()=>{alive=false;};},[masterId]);
+  useEffect(()=>{if(candidates.length===3&&!boardRef.current?.directions.length){setDirections(candidates);setActiveDirection(candidates[0].id);}},[candidates]);
   const run=async(work:()=>Promise<void>)=>{setBusy(true);setNotice('');try{await work();}catch(error){setNotice(error instanceof Error?error.message:'The operation could not complete. Check its saved status before retrying.');}finally{setBusy(false);}};
-  const saveSelection=()=>run(async()=>{for(const doc of directions){try{await api.save({document:doc,expectedVersion:0});}catch(error){const prior=await api.get(doc.id).catch(()=>{throw error;});if(prior.document.projectId!==doc.projectId||storyFingerprint(prior.document)!==storyFingerprint(doc))throw Error('Direction changed. Reopen its current saved version.');}}
-    accept(await api.productionCommand(masterId,'directions',{expectedVersion:boardRef.current?.version??0,directionIds:directions.map(d=>d.id),selectedIds:selected}));setNotice('Direction selection saved. No media has been generated.');});
+  useEffect(()=>{if(stage==='Directions')onReady?.(!!board?.selectedDirectionIds.length&&(!board.directionReviewRequired||board.selectedDirectionIds.every(id=>board.directionApprovals?.some(a=>a.directionId===id))));},[board,stage,onReady]);
   const command=(shotId:string):ShotCommand=>({directionId:activeDirection,shotId,expectedVersion:boardRef.current?.version??0});
   const acceptResult=(result:StoryProductionWorkspace|Recovery)=>{if('phase' in result)accept(result);else {accept(result.board);setNotice(`Saved request: ${result.status.replaceAll('_',' ')}.`);}};
   const direction=directions.find(d=>d.id===activeDirection)??directions[0];
   if(loading)return <div className="grid gap-3"><Skeleton className="h-56 w-full"/><Skeleton className="h-20 w-full"/></div>;
+  if(stage==='Directions')return <CreativeDirectionsWorkspace masterId={masterId} board={board} directions={directions} busy={busy} onBoard={accept} onDirections={setDirections} onBack={onBack}/>;
   return <section className="sd-production-panel">
-    {stage==='Directions'?<>
-      {planningAuthorization}<header className="sd-production-heading"><h2>Creative directions</h2><Button disabled={busy} onClick={onDevelop}><Sparkles size={14}/> {directions.length?'Develop new directions':'Develop three directions'}</Button></header>
-      {!directions.length?<EmptyState title="Choose your creative treatment" description="Develop three AI treatments from the approved Master Story. No images or video are generated yet."/>:<>
-        <div className="sd-direction-cards">{directions.map((d,i)=><article key={d.id} className={selected.includes(d.id)?'is-selected':''}><label><input type="checkbox" disabled={busy} checked={selected.includes(d.id)} onChange={e=>setSelected(old=>e.target.checked?[...old,d.id]:old.filter(id=>id!==d.id))}/><span>Direction {i+1}</span></label><h3>{d.title}</h3><p>{d.narrative.concept}</p><details><summary>Treatment & pacing</summary><p>{d.narrative.treatment}</p><p>{d.narrative.pacing}</p></details><small>{d.scenes.length} scenes · {d.shots.length} shots · {d.timeline.output.durationFrames/30}s</small></article>)}</div>
-        <footer className="sd-production-actions"><Button variant="ghost" disabled={busy} onClick={()=>setSelected(directions.map(d=>d.id))}>Select all</Button><Button disabled={busy||!selected.length} onClick={()=>void saveSelection()}><Check size={14}/> Save selection</Button></footer>
-      </>}
-    </>:!direction||!board?.selectedDirectionIds.length?<EmptyState title="Select a creative direction" description="Save your direction selection before producing its storyboard."/>:<>
+    {!direction||!board?.selectedDirectionIds.length?<EmptyState title="Select a creative direction" description="Save your direction selection before producing its storyboard."/>:<>
       <header className="sd-production-heading"><h2>{stage==='Storyboard'?'Visual storyboard':stage==='Production'?'Scene production':'Production review'}</h2><select aria-label="Selected production direction" value={activeDirection} disabled={busy} onChange={e=>setActiveDirection(e.target.value)}>{directions.filter(d=>board.selectedDirectionIds.includes(d.id)).map(d=><option key={d.id} value={d.id}>{d.title}</option>)}</select></header>
       <ProducedDirection key={direction.id} direction={direction} board={board} stage={stage} busy={busy} sources={sources} instruction={instruction} setInstruction={setInstruction} method={method} setMethod={setMethod} replacement={replacement} setReplacement={setReplacement} sourceId={sourceId} setSourceId={setSourceId}
         act={(action,shotId,extra={})=>run(async()=>{const result=await api.productionCommand<StoryProductionWorkspace|Recovery>(masterId,action,{...command(shotId),...extra});acceptResult(result);})}

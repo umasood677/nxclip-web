@@ -9,6 +9,10 @@ export interface StoryProductionWorkspace {
   id:string; projectId:string; ownerId:string; version:number;
   master:StoryReference; directions:StoryReference[]; selectedDirectionIds:string[];
   shots:StoryProducedShot[];
+  directionConcepts?:Array<{directionId:string;directionHash:string;visual?:StoryReference;request?:{id:string;status:'pending'|'completed'|'review-required';quoteHash:string;sourceHash:string;instruction:string}}>;
+  directionReviewRequired?:boolean;
+  directionMode?:'artwork'|'text';
+  directionApprovals?:Array<{directionId:string;directionHash:string;conceptHash?:string;approval:StoryApprovalReference}>;
   joins?:Array<{directionId:string;afterShotId:string;type:'crossfade'|'dip_black'|'dip_white';durationFrames:number}>;
   handoffs:Array<{directionId:string;contentId:string;timelineHash:string}>;
 }
@@ -28,11 +32,15 @@ export function storyShotPrompt(direction:MasterStoryDraft,shot:PlanningShot,ins
 export function validateProductionWorkspace(doc:StoryProductionWorkspace):StoryProductionWorkspace {
   if(!doc||doc.schemaVersion!=='1.1'||doc.type!=='storyboard'||doc.phase!=='production-workspace'||!Number.isSafeInteger(doc.version)||doc.version<1||!Array.isArray(doc.directions)||doc.directions.length>3||!Array.isArray(doc.selectedDirectionIds)||new Set(doc.selectedDirectionIds).size!==doc.selectedDirectionIds.length||doc.selectedDirectionIds.some(id=>!doc.directions.some(d=>d.id===id))||!Array.isArray(doc.shots)||doc.shots.length>36||!Array.isArray(doc.handoffs))throw Error('Invalid production workspace');
   if(doc.joins&&(!Array.isArray(doc.joins)||doc.joins.length>33||doc.joins.some(j=>!['crossfade','dip_black','dip_white'].includes(j.type)||!Number.isSafeInteger(j.durationFrames)||j.durationFrames<1||j.durationFrames>30)))throw Error('Invalid storyboard transition');
+  if(doc.directionMode!==undefined&&!['artwork','text'].includes(doc.directionMode)||doc.directionReviewRequired!==undefined&&typeof doc.directionReviewRequired!=='boolean')throw Error('Invalid direction review mode');
+  if(doc.directionConcepts&&(!Array.isArray(doc.directionConcepts)||doc.directionConcepts.length>3||new Set(doc.directionConcepts.map(c=>c.directionId)).size!==doc.directionConcepts.length||doc.directionConcepts.some(c=>!doc.directions.some(d=>d.id===c.directionId)||!/^([a-f0-9]{64})$/.test(c.directionHash)||c.visual?.kind&&c.visual.kind!=='content'||c.request&&(!['pending','completed','review-required'].includes(c.request.status)||typeof c.request.id!=='string'||c.request.id.length>100||!/^([a-f0-9]{64})$/.test(c.request.quoteHash)||!/^([a-f0-9]{64})$/.test(c.request.sourceHash)||typeof c.request.instruction!=='string'||c.request.instruction.length>2000))))throw Error('Invalid direction concept state');
+  if(doc.directionApprovals&&(!Array.isArray(doc.directionApprovals)||doc.directionApprovals.length>3||doc.directionApprovals.some(a=>!doc.directions.some(d=>d.id===a.directionId&&d.contentHash===a.directionHash)||!!a.conceptHash&&!doc.directionConcepts?.some(c=>c.directionId===a.directionId&&c.directionHash===a.directionHash&&c.visual&&storyFingerprint(c.visual)===a.conceptHash)||a.approval.contentHash!==storyFingerprint({direction:doc.directions.find(d=>d.id===a.directionId),conceptHash:a.conceptHash??null}))))throw Error('Invalid direction approval');
   const ids=new Set<string>();for(const shot of doc.shots){const key=shot.directionId+':'+shot.shotId;if(ids.has(key)||!doc.directions.some(d=>d.id===shot.directionId)||!['camera','i2v','footage','composition'].includes(shot.method))throw Error('Invalid production shot');ids.add(key);if(shot.visualApproval&&shot.visualApproval.contentHash!==storyFingerprint({visual:shot.visual,shotId:shot.shotId,directionId:shot.directionId}))throw Error('Visual approval differs from current shot');if(shot.animationApproval&&shot.animationApproval.contentHash!==storyFingerprint({animation:shot.animation,shotId:shot.shotId,directionId:shot.directionId}))throw Error('Animation approval differs from current shot');}
   if(JSON.stringify(doc).length>1000000)throw Error('Production workspace exceeds limits');return structuredClone(doc);
 }
 /** Editable production IR, using actual individually approved assets. No flattened preview substitution. */
 export function compileStoryProduction(direction:MasterStoryDraft,board:StoryProductionWorkspace,id:string):TimelineIR {
+  if(board.directionReviewRequired&&!board.directionApprovals?.some(a=>a.directionId===direction.id&&a.directionHash===storyFingerprint(direction)))throw Error('Approve this direction before assembly');
   if(!board.selectedDirectionIds.includes(direction.id))throw Error('Select this direction before assembly');
   const items=direction.timeline.tracks[0].items;
   const timeline:TimelineIR={schemaVersion:'1.0',type:'timeline',id,projectId:direction.projectId,version:direction.version,origin:'user',upstream:[{kind:'story-version',id:direction.id,version:direction.version,contentHash:storyFingerprint(direction),policy:'pinned'}],approvals:[],output:{...direction.timeline.output},assets:[],tracks:[{id:'story-video',kind:'video',items:[]}],transitions:[]};
