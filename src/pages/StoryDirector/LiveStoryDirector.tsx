@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowLeft,Sparkles,AlertCircle,LoaderCircle } from 'lucide-react';
+import { ArrowLeft,AlertCircle,LoaderCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { AuthenticatedImage } from '@/components/AuthenticatedImage';
@@ -39,16 +39,17 @@ export default function LiveStoryDirector({embedded=false,mode='original',quick=
   const loadMoreSources=async()=>{if(loadingSources.current||!hasMoreSources)return;loadingSources.current=true;setLoadingMore(true);try{const page=await api.sourcePage(sourceOffset.current);setSources(old=>mergeSources(old,page.items));sourceOffset.current=page.nextOffset;setHasMoreSources(page.hasMore);setMoreKinds(page.hasMoreByKind);}catch{setMessage('More references could not load. Your selected attachments are kept.');}finally{loadingSources.current=false;setLoadingMore(false);}};
 
   useEffect(()=>{let alive=true;setLoading(true);setSourceState('loading');void(async()=>{try{const readiness=await api.readiness();if(!alive)return;setOwner(readiness.ownerId);setLimits(readiness.limits);setActivated(readiness.available);
-    if(!query.get('story')&&query.get('assisted')!=='1'){const draft=readComposerDraft(readiness.ownerId);if(draft)setInput({...draft,idea:query.get('idea')??draft.idea,style:query.get('style')??draft.style,context:{...composerContext(draft,mode),...(query.has('idea')?{originalIdea:query.get('idea')??''}:{})}});}
+    const restoredDraft=readComposerDraft(readiness.ownerId);
+    if(!query.get('story')&&query.get('assisted')!=='1'){const draft=restoredDraft;if(draft)setInput({...draft,idea:query.get('idea')??draft.idea,style:query.get('style')??draft.style,context:{...composerContext(draft,mode),...(query.has('idea')?{originalIdea:query.get('idea')??''}:{})}});}
     try {
       const retained=JSON.parse(sessionStorage.getItem(retainedRequestKey)||'null') as StoryDirectorRequest|null;
       if(retained?.userId===readiness.ownerId){
-        const freshHomeEntry=query.get('assisted')==='1'&&!query.get('story');
+        const freshHomeEntry=query.get('assisted')==='1'&&!query.get('story')&&retained.input.idea!==query.get('idea');
         let settled=false;
         if(freshHomeEntry&&readiness.available){try{const prior=await api.status({projectId:retained.projectId,requestId:retained.requestId});if(!alive)return;settled=prior.requiresReview||prior.status==='failed'||prior.status==='completed'||!!prior.result;}catch{/* Keep uncertain outcomes protected; never turn a connection error into permission to generate. */}}
         if(freshHomeEntry&&settled){sessionStorage.removeItem(retainedRequestKey);activeRequest.current=null;setRequestUncertain(false);}
         else{
-        activeRequest.current=retained;if(retained.action==='develop'&&retained.input.idea===query.get('idea'))setDecisionDismissed(true);setRequestUncertain(true);if(query.get('assisted')!=='1')setInput(retained.input);
+        activeRequest.current=retained;if(retained.action==='develop'&&retained.input.idea===query.get('idea'))setDecisionDismissed(true);setRequestUncertain(true);if(query.get('assisted')!=='1'&&!restoredDraft)setInput(retained.input);
         if(retained.current&&!quick){
           setDoc(retained.current);
           if(readiness.available){
@@ -57,6 +58,15 @@ export default function LiveStoryDirector({embedded=false,mode='original',quick=
           }
         }
         setMessage(query.get('assisted')==='1'?'An earlier story request needs attention. Check it before starting this story.':'A saved planning request is available. Check its status before starting another request.');
+        if(!freshHomeEntry&&!query.get('story')&&retained.action==='develop'&&readiness.available){
+          try{const outcome=await api.status({projectId:retained.projectId,requestId:retained.requestId});if(!alive)return;const document=outcome.result?.documents[0],filled=outcome.result?.inputProposal;
+            if(document){reviewRequested.current=true;setRequestUncertain(false);setDecisionDismissed(true);setAuthorization(null);setCostApproved(false);
+              if(filled){const working=restoredDraft&&storyFingerprint(restoredDraft)!==storyFingerprint(retained.input)?restoredDraft:filled;setInput(working);setAssistedPlan({document,input:filled});setMessage('Your saved AI planning is restored. No new AI request was made.');}
+              else{setDoc(document);setInput(document.input);setMessage('Your saved story plan is restored.');}
+              setQuery(previous=>{const next=new URLSearchParams(previous);for(const key of ['assisted','review','idea','style'])next.delete(key);next.set('compose','1');return next;},{replace:true});
+            }
+          }catch{/* Preserve the request and expose Check saved request; never execute or quote on recovery failure. */}
+        }
         }
       }
     }catch {/* Invalid browser recovery data cannot authorize a provider call. */}
@@ -70,7 +80,7 @@ export default function LiveStoryDirector({embedded=false,mode='original',quick=
   const refineIdea=async(instruction:string)=>{if(requestUncertain)return;setDirectorStatus('quoting');setMessage('');setCreativeProposal(undefined);setBusy(true);setAuthorization(null);try{const req={...request('ideate'),instruction},quote=await api.quote(req);setCostApproved(false);setAuthorization({request:req,quote});setDirectorStatus('authorization');setMessage('Review the estimate for one Creative Idea suggestion.');}catch{setDirectorStatus('error');setMessage('The Director could not prepare this suggestion. Your idea is kept.');}finally{setBusy(false);}};
   const presentStory=(document:MasterStoryDraft,filled?:StoryCreativeInput)=>{
     setAuthorization(null);setSaved(false);setApproved(false);head.current={version:0};
-    if((query.get('assisted')==='1'||input.context?.creativeControl==='ai-assisted')&&filled){setInput(filled);setAssistedPlan({document,input:filled});setMessage('');}
+    if((query.get('assisted')==='1'||input.context?.creativeControl==='ai-assisted')&&filled){setInput(filled);setAssistedPlan({document,input:filled});reviewRequested.current=true;setDecisionDismissed(true);setMessage('');setQuery(previous=>{const next=new URLSearchParams(previous);for(const key of ['assisted','review','idea','style'])next.delete(key);next.set('compose','1');return next;},{replace:true});}
     else{setDoc(document);setEpoch(e=>e+1);setMessage('AI story developed. Review your scenes and timing.');}
   };
   const develop=async()=>{if(!authorization)return;if(!authorization.request.current&&storyFingerprint(authorization.request.input)!==storyFingerprint(planningComposerInput(input,mode,sources))){setAuthorization(null);setDirectorStatus('stale');setMessage('Your creative input changed. Request a fresh estimate before continuing.');return;}setBusy(true);try{if(authorization.request.action==='ideate')setDirectorStatus('generating');const result=await execute(authorization.request,authorization.quote);if(authorization.request.action==='ideate'){if(!result.inputProposal||!result.baseInputHash)throw Error('Missing suggestion');setCreativeProposal({input:result.inputProposal,baseHash:result.baseInputHash,instruction:authorization.request.instruction});setAuthorization(null);setDirectorStatus('review');setMessage('AI suggestion ready. Compare it before applying.');return;}if(!result.documents[0])throw Error('Missing story');presentStory(result.documents[0],result.inputProposal);}catch(error){setAuthorization(null);setCostApproved(false);setDirectorStatus('error');setMessage(error&&typeof error==='object'&&'message' in error&&typeof error.message==='string'?error.message:'Story development did not finish. Check the saved request before creating another request.');}finally{setBusy(false);}};
