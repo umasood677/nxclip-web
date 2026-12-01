@@ -1,0 +1,10 @@
+import {useEffect,useRef} from 'react';
+import {Check,Sparkles,X} from 'lucide-react';
+import {Button} from '@/components/ui/button';
+import type {StoryCreativeInput} from '@/lib/storyCore/contracts/planning';
+import {suggestionChanges} from './directorSuggestion';
+export function DirectorSuggestionReview({current,candidate,instruction,busy,stale,onApply,onDiscard}:{current:StoryCreativeInput;candidate:StoryCreativeInput;instruction?:string;busy:boolean;stale:boolean;onApply:()=>void;onDiscard:()=>void}){
+ const changes=suggestionChanges(current,candidate),heading=useRef<HTMLHeadingElement>(null);
+ useEffect(()=>{heading.current?.focus({preventScroll:true});heading.current?.scrollIntoView({block:'nearest',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});},[]);
+ return <section className="sd-suggestion-review" aria-label="Review Director suggestion"><header><Sparkles size={17}/><div><h2 ref={heading} tabIndex={-1}>{changes.length?'Review your AI suggestion':'No changes returned'}</h2><p>{stale?'Your input changed. Discard this suggestion and request a fresh one.':changes.length?`${changes.length} ${changes.length===1?'field':'fields'} changed · Your working idea stays unchanged until you apply.`:'AI returned the same settings. Nothing has been applied or changed.'}</p></div></header>{instruction&&<details className="sd-suggestion-request"><summary>Your combined request</summary><p>{instruction}</p></details>}<div className="sd-suggestion-changes">{changes.map(change=><article key={change.key}><h3>{change.label}</h3><div><section><span>Current</span><p>{change.before||'Not set'}</p></section><section><span>AI suggestion</span><p>{change.after||'Not set'}</p></section></div></article>)}</div><footer><Button variant="outline" disabled={busy} onClick={onDiscard}><X size={14}/>{changes.length?'Discard suggestion':'Close suggestion'}</Button><Button disabled={busy||stale||!changes.length} onClick={onApply}><Check size={14}/>Apply {changes.length===1?'change':'changes'}</Button></footer></section>;
+}

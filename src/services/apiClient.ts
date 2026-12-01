@@ -1323,6 +1323,7 @@ export interface ContentDto {
 
 export const contentApi = {
   storyDirector: {
+    delete: (id:string,expectedVersion:number) => performApiRequest<{deleted:true}>(`/content/story-director/stories/${id}/delete`,{method:'POST',body:JSON.stringify({confirmDelete:true,expectedVersion})}),
     productionGet:(id:string)=>performApiRequest<import('@/lib/storyCore/contracts/production').StoryProductionWorkspace|null>(`/content/story-director/stories/${id}/production`,{cache:'no-store'}),
     productionCommand:<T=import('@/lib/storyCore/contracts/production').StoryProductionWorkspace>(id:string,action:string,body:unknown)=>performApiRequest<T>(`/content/story-director/stories/${id}/production/${action}`,{method:'POST',body:JSON.stringify(body)}),
     readiness: () => performApiRequest<{ownerId:string;available:boolean;migrationRequired:boolean;activationRequired:boolean;limits:import('@/lib/storyCore/contracts/planning').StoryReleaseLimits}>('/content/story-director/readiness',{cache:'no-store'}),
