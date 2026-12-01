@@ -4,7 +4,7 @@ import {toggleDirectorGuidance} from './directorGuidance';
 import {StoryPlanningDetails} from './StoryPlanningDetails';
 import {StoryInputProvenance} from './StoryInputProvenance';
 import { useEffect, useRef, useState, type CSSProperties, type DragEvent, type ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import { Link,useSearchParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Check, ChevronDown, ChevronRight, Clapperboard, Download, GripVertical, Image, Info, Layers, Minus, Plus, Save, Scissors, Sparkles, WandSparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { createStoryExample, editMasterStory, noStorySources, PROVIDER_FREE_OWNER, reviewLocalStory, stage4Continuation, type LocalStoryReview, type StoryEdit } from '@/lib/storyCore/contracts/planning-lifecycle';
@@ -36,7 +36,9 @@ export interface StoryWorkspaceIntegration {
 }
 export default function StoryDirectorWorkspace({ releaseLimits = INITIAL_STORY_LIMITS, initialStory, integration,referencePreview,recoveredProposal,renderStage,renderCreativeInput,onOpenCreativeInput,footerStatus,hideBreadcrumb=false }: { releaseLimits?: StoryReleaseLimits;initialStory?:MasterStoryDraft;integration?:StoryWorkspaceIntegration;referencePreview?:ReactNode;recoveredProposal?:{document:MasterStoryDraft;baseHash:string};renderStage?:(stage:string,onBack:()=>void,onReady:(ready:boolean)=>void)=>ReactNode;renderCreativeInput?:()=>ReactNode;onOpenCreativeInput?:(story:MasterStoryDraft)=>void;footerStatus?:ReactNode;hideBreadcrumb?:boolean }) {
   const [doc, setDoc] = useState(() => initialStory ?? createStoryExample('beauty', releaseLimits));
-  const [stage, setStage] = useState<Stage>('Story');
+  const [stageQuery,setStageQuery]=useSearchParams();
+  const stage=stages.find(value=>value.toLowerCase().replace(' ','-')===stageQuery.get('step'))??'Story';
+  const setStage=(value:Stage)=>setStageQuery(previous=>{const next=new URLSearchParams(previous);next.set('step',value.toLowerCase().replace(' ','-'));return next;},{replace:true});
   const [directionsReady,setDirectionsReady]=useState(false);
   const [selectedSceneId, setSelectedSceneId] = useState(initialStory?.scenes[0].id??'scene-1'), [selectedShotId, setSelectedShotId] = useState(initialStory?.shots[0].id??'shot-1');
   const [view, setView] = useState<'Shot' | 'Scene' | 'Story'>('Shot');
