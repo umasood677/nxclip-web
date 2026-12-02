@@ -1,34 +1,48 @@
 import {useEffect,useRef,useState,type CSSProperties} from 'react';
 import {Link} from 'react-router-dom';
 import {ArrowRight,Clapperboard,MoreHorizontal,Trash2} from 'lucide-react';
-import {AuthenticatedImage} from '@/components/AuthenticatedImage';
+import {StoryArtworkImage} from './StoryArtworkImage';
 import {Button} from '@/components/ui/button';
 import {DropdownMenu,DropdownMenuContent,DropdownMenuItem,DropdownMenuTrigger} from '@/components/ui/dropdown-menu';
 import {Dialog,DialogContent,DialogDescription,DialogFooter,DialogHeader,DialogTitle} from '@/components/ui/dialog';
 import {contentApi} from '@/services/apiClient';
 type Story=Awaited<ReturnType<typeof contentApi.storyDirector.list>>[number];
-export function StoryLibraryCard({story,deleting,onDelete,variant='standard'}:{story:Story;deleting:boolean;onDelete:()=>void;variant?:'standard'|'compact'}){
+export function StoryLibraryCard({story,deleting,onDelete,variant='standard',motion=true}:{story:Story;deleting:boolean;onDelete:()=>void;variant?:'standard'|'compact'|'overview';motion?:boolean}){
  const card=useRef<HTMLElement>(null),[visible,setVisible]=useState(false),[reduced,setReduced]=useState(true),[active,setActive]=useState(0),[confirm,setConfirm]=useState(false),[pageVisible,setPageVisible]=useState(typeof document==='undefined'||!document.hidden);
  const images=[...new Set(story.thumbnail_content_ids?.length?story.thumbnail_content_ids:story.thumbnail_content_id?[story.thumbnail_content_id]:[])];
+ const [hovered,setHovered]=useState(false),[focused,setFocused]=useState(false);
+ const overview=variant==='overview';
+ const [strip,setStrip]=useState(false),[menuOpen,setMenuOpen]=useState(false);
+ const moving=motion&&visible&&pageVisible&&!reduced&&!hovered&&!focused&&!confirm&&!deleting&&!menuOpen;
+ const previews=images.slice(0,3);
  const imageKey=images.join('|');
  useEffect(()=>{const media=matchMedia('(prefers-reduced-motion: reduce)'),update=()=>setReduced(media.matches),visibility=()=>setPageVisible(!document.hidden);update();media.addEventListener('change',update);document.addEventListener('visibilitychange',visibility);const observer=new IntersectionObserver(entries=>setVisible(entries[0]?.isIntersecting??false),{threshold:.15});if(card.current)observer.observe(card.current);return()=>{observer.disconnect();media.removeEventListener('change',update);document.removeEventListener('visibilitychange',visibility);};},[]);
  useEffect(()=>{setActive(0);},[imageKey]);
- useEffect(()=>{if(!visible||!pageVisible||reduced||images.length<2)return;const timer=setInterval(()=>setActive(index=>(index+1)%images.length),4500);return()=>clearInterval(timer);},[visible,pageVisible,reduced,imageKey,images.length]);
+ useEffect(()=>{if(!moving||images.length<2)return;const timer=setInterval(()=>setActive(index=>(index+1)%images.length),4500);return()=>clearInterval(timer);},[moving,imageKey,images.length]);
+ useEffect(()=>{if(!overview||!moving||!images.length)return;const timer=setInterval(()=>setStrip(value=>!value),12000);return()=>clearInterval(timer);},[overview,moving,imageKey,images.length]);
  const ratio=/^(\d+(?:\.\d+)?):(\d+(?:\.\d+)?)$/.exec(story.aspect??'');
  const artworkRatio=ratio&&Number(ratio[1])>0&&Number(ratio[2])>0?Number(ratio[1])/Number(ratio[2]):16/9;
  const step=story.resume_step??(images.length?'directions':'story');
  const url='/create/story-engine?'+new URLSearchParams({story:story.id,step});
- return <article ref={card} className={'se-story-card se-library-card se-library-card-'+variant} style={{'--story-art-ratio':artworkRatio} as CSSProperties} data-art-aspect={story.aspect??'16:9'}>
+ const management=<DropdownMenu onOpenChange={setMenuOpen}><DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="se-library-menu" aria-label={'Manage '+story.title} disabled={deleting}><MoreHorizontal size={17}/></Button></DropdownMenuTrigger><DropdownMenuContent align="end"><DropdownMenuItem variant="destructive" onClick={()=>setConfirm(true)}><Trash2 size={14}/>Delete story</DropdownMenuItem></DropdownMenuContent></DropdownMenu>;
+ const displayDate=story.created_at?new Date(story.created_at):undefined;
+ const dateLabel=displayDate&&!Number.isNaN(displayDate.getTime())?displayDate.toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):undefined;
+ return <article ref={card} className={'se-story-card se-library-card se-library-card-'+variant+(overview&&strip?' is-cinematic-strip':'')} style={{'--story-art-ratio':artworkRatio,'--overview-min-height':`${Math.max(248,Math.min(358,184/artworkRatio+28))}px`,'--overview-mobile-min-height':`${Math.max(380,Math.min(490,216/artworkRatio+110))}px`} as CSSProperties} data-motion={moving} data-presentation={overview?(strip?'strip':'overview'):undefined} data-art-aspect={story.aspect??'16:9'} onPointerEnter={event=>{if(event.pointerType==='mouse')setHovered(true);}} onPointerLeave={()=>setHovered(false)} onFocusCapture={()=>setFocused(true)} onBlurCapture={event=>{if(!event.currentTarget.contains(event.relatedTarget))setFocused(false);}}>
+  {overview?<><Link className="se-overview-cover" to={url} aria-label={'Continue '+story.title}><div className="se-library-art" data-moving={moving}>{images.length?images.map((id,index)=><div key={id} className={'se-library-slide'+(index===active?' is-active':'')} aria-hidden={index!==active}>{(visible||index===0)&&<StoryArtworkImage src={`/content/${id}/media`} alt={index===active?story.title+' · saved artwork':''} disableRemoteFallback placeholderAspectRatio={String(artworkRatio)} wrapperClassName="absolute inset-0 se-library-image" className="se-library-image-content" loading="lazy"/>}</div>):<div className="se-planned-art"><Clapperboard size={25}/><span>Story plan</span></div>}<span className="se-overview-phase">{story.phase??'Story plan'}</span></div></Link>
+   <div className="se-overview-info"><span className="se-overview-eyebrow">{strip?story.phase??'Story plan':'PICK UP WHERE YOU LEFT OFF'}</span><h3><Link to={url}>{story.title}</Link></h3><p>{[story.aspect,story.duration_frames?`${story.duration_frames/30} seconds`:undefined].filter(Boolean).join(' · ')}</p><p className="se-overview-progress" data-attention={!!story.needs_attention}>{story.needs_attention?'Saved production needs attention':story.direction_count?`${story.direction_count} creative ${story.direction_count===1?'direction':'directions'}`:'Story planning'}</p>{dateLabel&&<time dateTime={story.created_at}>Created {dateLabel}</time>}<div className="se-overview-actions"><Button asChild><Link to={url}>{story.playable?'Review production':'Continue story'}<ArrowRight size={14}/></Link></Button>{management}</div></div>
+   {images.length>0&&<div className="se-overview-directions"><div className="se-overview-previews-heading"><span>Saved artwork</span><span>{images.length>3?`3 of ${images.length}`:images.length} {images.length===1?'preview':'previews'}</span></div><div className="se-overview-preview-grid">{previews.map((id,index)=><button key={id} type="button" aria-label={`Preview saved artwork ${index+1} for ${story.title}`} aria-pressed={index===active} onClick={()=>setActive(index)}><div className="se-overview-preview-image">{visible&&<StoryArtworkImage src={`/content/${id}/media`} alt={`${story.title} · artwork ${index+1}`} disableRemoteFallback placeholderAspectRatio={String(artworkRatio)} wrapperClassName="absolute inset-0 se-library-image" className="se-library-image-content" loading="lazy" loadingCompact/>}</div><span>Preview {index+1}</span></button>)}</div></div>}
+  </>:<>
   <Link className="se-story-open" to={url} aria-label={'Continue '+story.title}>
-   <div className="se-library-art" data-moving={visible&&pageVisible&&!reduced}>
-    {images.length?images.map((id,index)=><div key={id} className={'se-library-slide'+(index===active?' is-active':'')} aria-hidden={index!==active}>{(visible||index===0)&&<AuthenticatedImage src={`/content/${id}/media`} alt={index===active?story.title+' · direction artwork':''} disableRemoteFallback placeholderAspectRatio={String(artworkRatio)} wrapperClassName="absolute inset-0 se-library-image" className="se-library-image-content" loading="lazy"/>}</div>):<div className="se-planned-art"><Clapperboard size={25}/><span>Story plan</span></div>}
+   <div className="se-library-art" data-moving={moving}>
+    {images.length?images.map((id,index)=><div key={id} className={'se-library-slide'+(index===active?' is-active':'')} aria-hidden={index!==active}>{(visible||index===0)&&<StoryArtworkImage src={`/content/${id}/media`} alt={index===active?story.title+' · direction artwork':''} disableRemoteFallback placeholderAspectRatio={String(artworkRatio)} wrapperClassName="absolute inset-0 se-library-image" className="se-library-image-content" loading="lazy"/>}</div>):<div className="se-planned-art"><Clapperboard size={25}/><span>Story plan</span></div>}
     <span className="se-library-stage">{story.phase??'Story plan'}</span>
     {!!story.direction_count&&<span className="se-library-directions">{story.direction_count} creative {story.direction_count===1?'direction':'directions'}</span>}
     {images.length>1&&<div className="se-library-dots" aria-label={`${images.length} saved artworks`}>{images.map((id,index)=><i key={id} className={index===active?'is-active':''}/>)}</div>}
    </div>
    <div className="se-library-info"><h3>{story.title}</h3><div><span>{[story.aspect,story.duration_frames?`${story.duration_frames/30}s`:undefined].filter(Boolean).join(' · ')}{story.needs_attention?' · Needs attention':''}</span><span className="se-library-continue">{story.playable?'Watch':'Continue'} <ArrowRight size={13}/></span></div><time>{story.created_at?new Date(story.created_at).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'Saved story'}</time></div>
   </Link>
-  <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="se-library-menu" aria-label={'Manage '+story.title} disabled={deleting}><MoreHorizontal size={17}/></Button></DropdownMenuTrigger><DropdownMenuContent align="end"><DropdownMenuItem variant="destructive" onClick={()=>setConfirm(true)}><Trash2 size={14}/>Delete story</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
+  </>}
+  {!overview&&management}
   <Dialog open={confirm} onOpenChange={setConfirm}><DialogContent><DialogHeader><DialogTitle>Delete this story?</DialogTitle><DialogDescription>Remove “{story.title}” from My Stories. Uploaded media is kept.</DialogDescription></DialogHeader><DialogFooter><Button variant="outline" disabled={deleting} onClick={()=>setConfirm(false)}>Keep story</Button><Button variant="destructive" disabled={deleting} onClick={()=>{setConfirm(false);onDelete();}}>Delete story</Button></DialogFooter></DialogContent></Dialog>
  </article>;
 }
