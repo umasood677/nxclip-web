@@ -25,3 +25,13 @@
 .story-engine-page [data-story-workspace] .sd-stages>button:nth-child(1){--sd-light-index:0}.story-engine-page [data-story-workspace] .sd-stages>button:nth-child(2){--sd-light-index:1}.story-engine-page [data-story-workspace] .sd-stages>button:nth-child(3){--sd-light-index:2}.story-engine-page [data-story-workspace] .sd-stages>button:nth-child(4){--sd-light-index:3}.story-engine-page [data-story-workspace] .sd-stages>button:nth-child(5){--sd-light-index:4}.story-engine-page [data-story-workspace] .sd-stages>button:nth-child(6){--sd-light-index:5}
 @keyframes sd-workflow-light{0%{transform:translateX(-125%);opacity:0}2%{opacity:1}11%{transform:translateX(125%);opacity:1}13%,100%{transform:translateX(125%);opacity:0}}
 @media(prefers-reduced-motion:reduce){.story-engine-page [data-story-workspace] .sd-stages>button:after{animation:none;opacity:0}}
+
+/* My Stories uses the shared top-bar title, one compact navigation row and filters. */
+.story-engine-library .sd-engine-navigation{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px;min-height:34px}
+.story-engine-library .sd-engine-breadcrumb{padding:0;min-height:0}
+.story-engine-library .sd-engine-paths{margin:0;padding:0;border:0;gap:4px}
+.story-engine-library .sd-engine-paths a{font-size:11px;min-height:32px;padding:6px 9px;white-space:nowrap}
+.story-engine-library .sd-engine-paths .sd-library-new-story{background:var(--sd-orange,#ffad72);color:#271506;font-weight:600}
+.story-engine-library .sd-engine-paths .sd-library-new-story:hover{background:#ffc28f;color:#271506}
+.story-engine-library .se-library-page{gap:14px}.story-engine-library .se-library-controls{padding:9px;gap:8px}
+@media(max-width:760px){.story-engine-library .sd-engine-navigation{align-items:flex-start;flex-direction:column;gap:5px;margin-bottom:8px}.story-engine-library .sd-engine-paths{width:100%;flex-wrap:wrap}.story-engine-library .sd-engine-paths a:last-child{margin-left:0}.story-engine-library .se-library-controls{gap:7px}.story-engine-library .se-library-controls form{min-width:0;flex-basis:100%}.story-engine-library .se-library-controls select{flex:1 1 calc(50% - 7px);min-width:0;max-width:none}}

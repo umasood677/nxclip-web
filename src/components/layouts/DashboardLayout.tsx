@@ -39,6 +39,7 @@ export default function DashboardLayout() {
     : undefined;
   const isClipEditor = location.pathname.startsWith("/create/clip");
   const isStoryEngine = location.pathname.startsWith("/create/story-engine");
+  const isStoryLibrary = location.pathname === "/create/story-engine/stories";
   const isClipFootage = location.pathname === "/create/clip" && clipStudioV3Enabled(import.meta.env.VITE_CLIP_STUDIO_V3) && clipEntryMode(new URLSearchParams(location.search)) === "footage";
   const isCreateHub = location.pathname === "/create";
   const isPostDetail = location.pathname.startsWith("/feed/post/");
@@ -105,7 +106,7 @@ export default function DashboardLayout() {
           : t("nav.ad_studio", { defaultValue: "Ad Studio" }),
       );
     } else if (path.startsWith("/create/story-engine")) {
-      setTitle(new URLSearchParams(location.search).get('mode')==='footage'?'AI Story Engine · Footage stories':'AI Story Engine');
+      setTitle(path === '/create/story-engine/stories' ? 'AI Story Engine - My Stories' : new URLSearchParams(location.search).get('mode')==='footage'?'AI Story Engine · Footage stories':'AI Story Engine');
     } else if (path.startsWith("/create/clip")) {
       const mode=path==='/create/clip'&&clipStudioV3Enabled(import.meta.env.VITE_CLIP_STUDIO_V3)?clipEntryMode(new URLSearchParams(location.search)):null;
       setTitle(mode==='footage'?"Clip Studio - Edit Footage":mode?`Clip Studio · ${clipStudioModes.find(item=>item.id===mode)?.title}`:t("nav.clip_editor"));
@@ -156,6 +157,7 @@ export default function DashboardLayout() {
         defaultValue: "Pick a studio and start creating.",
       });
     }
+    if (isStoryLibrary) return t('story_engine.library.subtitle',{defaultValue:'Continue your stories and manage their production.'});
     if (isStoryEngine) {
       return t('story_engine.header.subtitle',{defaultValue:'Develop your story, plan its scenes and create an editable video.'});
     }
@@ -185,6 +187,7 @@ export default function DashboardLayout() {
     isCreateHub,
     isClipEditor,
     isStoryEngine,
+    isStoryLibrary,
     isClipFootage,
     isNotifications,
     t,
