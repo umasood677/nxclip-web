@@ -90,3 +90,6 @@
 @media(max-width:640px){.se-hero-visual{left:0}}
 .se-hero-visual{z-index:-3}.se-style-artwork .sd-approved-artwork .sd-approved-artwork-frame>img{height:100%;width:100%;object-fit:cover}
 .story-engine-page:has(.se-home) .sd-engine-paths{border-bottom:0}
+
+.se-header-media,.se-header-animation,.se-header-stills{position:absolute;inset:0;width:100%;height:100%;overflow:hidden}.se-header-animation{object-fit:cover;object-position:center}.se-header-stills{z-index:1}
+.se-hero-visual:has(.se-header-media[data-media=animation]){left:0}.se-header-animation{object-fit:cover}

@@ -1,3 +1,4 @@
+import {StoryHeaderMedia} from './StoryHeaderMedia';
 import {STORY_ENGINE_ARTWORK} from './productionStyleArtworkRegistry';
 import {PRODUCTION_STYLES,type ProductionStyleId} from '@/lib/storyCore/contracts/production-style';
 import {ArtworkSequence,ProductionStyleArtwork} from './ProductionStyleArtwork';
@@ -56,7 +57,7 @@ export default function StoryEngineHome(){
  const start=(mode='original',seed?:string,style?:string,productionStyle?:ProductionStyleId)=>'/create/story-engine?'+new URLSearchParams({mode,...(seed?{idea:seed}:{}),...(style?{style}: {}),...(productionStyle?{productionStyle}:{})});
  return <div className="se-home">
   <section ref={hero} className="se-hero" aria-label="AI Story Engine cinematic introduction">
-   <div className="se-hero-visual"><ArtworkSequence artworks={STORY_ENGINE_ARTWORK.hero} motion={!paused} fit="cover" interval={7000} label="Production style cinematic showcase"/></div>
+   <div className="se-hero-visual"><StoryHeaderMedia playing={playing}/></div>
    <div className="se-hero-shade"/><div className="se-hero-content"><span className="se-eyebrow"><Sparkles size={13}/>AI Story Engine</span><h1>Every great story<br/>begins with an <em>idea.</em></h1><p>Imagine it. Direct it. Bring it to life.</p><div className="se-hero-actions"><Link className="se-primary" to={start()}><Sparkles size={15}/>Create Story<ArrowRight size={15}/></Link><a href="/create/story-engine/stories" className="se-secondary"><Layers size={14}/>My Stories</a></div></div>
    <div className="se-workflow-demo" aria-label="Illustrative workflow: shots, scenes, story and final animation"><span>FROM FIRST FRAME TO FINAL STORY</span><div>{[{title:'Shots',detail:'Frame the moment',icon:Clapperboard},{title:'Scenes',detail:'Connect the moments',icon:Layers},{title:'Story',detail:'Shape the journey',icon:Sparkles},{title:'Animation',detail:'Bring it all together',icon:Play}].map((step,i)=><div key={step.title} className={i===reelPhase?'is-active':i<reelPhase?'is-complete':''}><step.icon size={15}/><strong>{step.title}</strong><small>{step.detail}</small></div>)}</div><small>Owner-approved visual production showcase</small></div>
    <div className="se-hero-footer"><span>YOUR IMAGINATION. IN MOTION.</span><button aria-label={playing?'Pause cinematic banner':'Play cinematic banner'} disabled={reduced} onClick={()=>setPaused(value=>!value)}>{playing?<Pause size={13}/>:<Play size={13}/>}<span>{playing?'Pause':'Play'}</span></button></div>
