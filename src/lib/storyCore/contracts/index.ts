@@ -19,3 +19,4 @@ export * from './director';
 export * from './production';
 export * from './visual-treatment';
 export * from './refinement-policy';
+export * from './production-style';

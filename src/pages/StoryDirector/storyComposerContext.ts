@@ -1,3 +1,4 @@
+import {PRODUCTION_STYLE_IDS,type ProductionStyleSelection,productionStyleSelection} from '@/lib/storyCore/contracts/production-style';
 import {validateComposerContext,type StoryCreativeInput,type StoryComposerContext} from '@/lib/storyCore/contracts/planning';
 import type {StoryReference} from '@/lib/storyCore/contracts/model';
 
@@ -9,7 +10,7 @@ export function composerContext(input:StoryCreativeInput,mode:CreationMode):Stor
  return {...input.context,creationMode:mode,creativeControl:input.context?.creativeControl??'ai-assisted',originalIdea:input.context?.originalIdea??'',referenceRoles:input.context?.referenceRoles??[],additionalRestrictions:input.context?.additionalRestrictions??[]};
 }
 export function initialComposerInput(mode:CreationMode='original'):StoryCreativeInput {
- const input:StoryCreativeInput={title:'',idea:'',motionDirection:'',durationFrames:900,aspect:'9:16',style:'auto',objective:'',audience:'',sources:[],protectedCopy:[],identityConstraints:[]};
+ const input:StoryCreativeInput={title:'',idea:'',motionDirection:'',durationFrames:900,aspect:'9:16',style:'auto',productionStyle:{selectedId:'auto'},objective:'',audience:'',sources:[],protectedCopy:[],identityConstraints:[]};
  return {...input,context:composerContext(input,mode)};
 }
 export function customDirectionCount(input:StoryCreativeInput):number {
@@ -43,7 +44,7 @@ export function primaryComposerSource(input:StoryCreativeInput,mode:CreationMode
 export function planningComposerInput(input:StoryCreativeInput,mode:CreationMode,assets:StorySourceOption[]=[]):StoryCreativeInput {
  const c=composerContext(input,mode),primary=primaryComposerSource(input,mode,assets);
  if(mode==='product'&&primary)c.referenceRoles=[...c.referenceRoles.filter(r=>referenceKey(r)!==referenceKey(primary.reference)),{kind:primary.reference.kind,id:primary.id,role:'product'}];
- return {...input,protectedCopy:input.protectedCopy.filter(s=>s.trim()),identityConstraints:input.identityConstraints.filter(s=>s.trim()),context:{...c,originalIdea:c.originalIdea||input.idea,additionalRestrictions:c.additionalRestrictions.filter(s=>s.trim())},idea:input.idea.trim()||(mode==='product'?'Develop an original story around the selected product. Preserve its identity, packaging, branding and approved copy.':mode==='image'?'Develop an original story from the selected primary image. Describe supported visible details and plausible motion without inventing identity or claims.':'')};
+ return {...input,...(productionStyleSelection(input)?{productionStyle:productionStyleSelection(input)}:{}),protectedCopy:input.protectedCopy.filter(s=>s.trim()),identityConstraints:input.identityConstraints.filter(s=>s.trim()),context:{...c,originalIdea:c.originalIdea||input.idea,additionalRestrictions:c.additionalRestrictions.filter(s=>s.trim())},idea:input.idea.trim()||(mode==='product'?'Develop an original story around the selected product. Preserve its identity, packaging, branding and approved copy.':mode==='image'?'Develop an original story from the selected primary image. Describe supported visible details and plausible motion without inventing identity or claims.':'')};
 }
 type Draft={owner:string;at:number;input:StoryCreativeInput;assets?:StorySourceOption[]};
 const draftKey='nxclip.story-composer.current.v1';
@@ -64,3 +65,5 @@ export function saveComposerDraft(owner:string,input:StoryCreativeInput,storage:
  if(!owner)return;try{const assets=sources.filter(a=>input.sources.some(r=>referenceKey(r)===referenceKey(a.reference)));storage?.setItem(draftKey,JSON.stringify({owner,at:Date.now(),input,assets} satisfies Draft));}catch{/* The current in-memory composer is still usable. */}
 }
 export function clearComposerDraft(storage:Pick<Storage,'removeItem'>|undefined=draftStorage()):void {try{storage?.removeItem(draftKey);}catch{}}
+
+export function productionStyleFromQuery(value:string|null):ProductionStyleSelection|undefined{const id=PRODUCTION_STYLE_IDS.find(id=>id===value);return id?{selectedId:id}:undefined;}

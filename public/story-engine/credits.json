@@ -1,9 +1,9 @@
 {
-  "version": 1,
-  "license": "Mixkit Stock Video Free License",
+  "version": 2,
+  "license": "Mixed: existing Mixkit stock footage and owner-authorized NxClip character",
   "licenseUrl": "https://mixkit.co/license/#videoFree",
   "retrieved": "2026-11-30",
-  "purpose": "NxClip AI Story Engine reusable illustrative cinematic landing montage; stock footage, not generated user output",
+  "purpose": "Illustrative NxClip story workflow montage combining existing licensed footage and the owner-supplied ZoeArtisan product character; not generated story output.",
   "sources": [
     {
       "title": "Sunset Reveal Over Scenic Lagoon",
@@ -12,14 +12,6 @@
       "license": "https://mixkit.co/license/#videoFree",
       "sha256": "ee6a6fd26a92b10c264777042dfce74a9a7a676a880ea75a63f8ac7e3198942a",
       "bytes": 5500294
-    },
-    {
-      "title": "Face of a model with jewelry posing in a photoshoot",
-      "page": "https://mixkit.co/free-stock-video/face-of-a-model-with-jewelry-posing-in-a-photoshoot-34425/",
-      "download": "https://assets.mixkit.co/videos/34425/34425-720.mp4",
-      "license": "https://mixkit.co/license/#videoFree",
-      "sha256": "d06ee37868c14007670e2830dc143d1c7f11276a292aa419e4bbfde5f1b85d73",
-      "bytes": 2846038
     },
     {
       "title": "Close up to a coffee latte with art",
@@ -55,8 +47,14 @@
     }
   ],
   "output": {
-    "file": "cinematic-montage-v1.mp4",
-    "sha256": "3b893588403e00968ed3aa2b8d214380429eb59bdc024ce4f355582619d8756b",
-    "bytes": 4161099
+    "file": "cinematic-montage-v2.mp4",
+    "sha256": "5b832c7238a093dd51972e2ceb6efebdcb4141c6000720a00b31233d71a22f36",
+    "bytes": 3657785
+  },
+  "ownerSuppliedCharacter": {
+    "source": "Woman_reveals_her_beauty_3f45af38.mp4",
+    "authorization": "Product owner requested NxClip character use on 2026-12-02",
+    "segment": "Replaces former stock beauty-model segment only",
+    "sha256": "f9e72823e72b620ac2330d1dd773f219bd169087b7d24a9782a7676c58a92e9b"
   }
 }

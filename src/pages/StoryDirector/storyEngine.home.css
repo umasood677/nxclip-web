@@ -13,3 +13,7 @@
 .se-quick-field>span{font-size:11px;font-weight:550;color:#eac4a2;line-height:1.3}
 
 .se-story-open{display:block}.se-story-delete{margin:0 12px 10px!important;font-size:12px!important;color:#e9b28a!important}.se-story-notice{font-size:13px;color:var(--muted-foreground);margin-top:12px}
+
+.se-mode-card>img[src*="brand-character"],.se-inspiration-grid>a>img[src*="brand-character"]{object-position:50% 24%}.se-style-grid img[src*="brand-character"]{object-position:50% 24%}.se-style-grid span{min-height:42px;line-height:1.4}
+
+@media(max-width:760px){.se-hero-video{object-position:100% center}}

@@ -1,3 +1,4 @@
+import {productionStyleLabel,validateProductionStyle} from '@/lib/storyCore/contracts/production-style';
 import {normalizeCreativeValue} from '@/lib/storyCore/contracts/refinement-policy';
 import {canonicalStoryJson,storyFingerprint,validateMasterStory,type MasterStoryDraft,type StoryDirectorEdit,type StoryReleaseLimits} from '@/lib/storyCore/contracts/planning';
 import {synchronizeStory} from '@/lib/storyCore/contracts/planning-lifecycle';
@@ -8,6 +9,7 @@ export function changeText(value:unknown):string {
  if(value===undefined||value===null)return 'Not specified';
  if(typeof value==='string')return value||'Not specified';
  if(Array.isArray(value))return value.map(changeText).join('\n');
+ if(typeof value==='object'&&'selectedId' in value){try{validateProductionStyle(value);return productionStyleLabel(value)+(value.customGuidance?' · '+value.customGuidance:'');}catch{/* Retain strict canonical validation at Apply. */}}
  if(typeof value==='object')return Object.entries(value).map(([key,v])=>title(key)+': '+changeText(v)).join('\n');
  return String(value);
 }
@@ -21,7 +23,7 @@ export function directorChanges(before:MasterStoryDraft,after:MasterStoryDraft):
  for(const field of Object.keys(before.narrative) as Array<keyof MasterStoryDraft['narrative']>)add(rootScope,before.id,rootLabel,'narrative.'+field,before.narrative[field],after.narrative[field]);
  if(!same(structure(before),structure(after))){add(rootScope,before.id,rootLabel,'sequence',sequence(before),sequence(after));return rows;}
  add(rootScope,before.id,rootLabel,'timing',timing(before),timing(after));
- for(const field of ['style','productionMedium','characterAppearance','environmentRendering','visualRestrictions','lighting','palette','wardrobe','assumptions'] as const)add(rootScope,before.id,'Visual continuity','continuity.'+field,before.bible.continuity[field],after.bible.continuity[field]);
+ for(const field of ['style','genre','artisticTheme','productionStyle','productionMedium','characterAppearance','environmentRendering','visualRestrictions','lighting','palette','wardrobe','assumptions'] as const)add(rootScope,before.id,'Visual continuity','continuity.'+field,before.bible.continuity[field],after.bible.continuity[field]);
  before.scenes.forEach((scene,index)=>{const next=after.scenes.find(s=>s.id===scene.id)!;for(const field of ['title','narrativeIntent','emotion','environment','audioIntent','transitionIntent'] as const)add('scene',scene.id,`Scene ${index+1}: ${scene.title}`,field,scene[field],next[field]);});
  before.shots.forEach((shot,index)=>{const next=after.shots.find(q=>q.id===shot.id)!;for(const field of ['title','intent','characters','locationId','production'] as const)add('shot',shot.id,`Shot ${index+1}: ${shot.title}`,field,shot[field],next[field]);for(const field of Object.keys(shot.cinematography) as Array<keyof typeof shot.cinematography>)add('shot',shot.id,`Shot ${index+1}: ${shot.title}`,'cinematography.'+field,shot.cinematography[field],next.cinematography[field]);});
  return rows;
@@ -46,6 +48,7 @@ export function applyDirectorChanges(doc:MasterStoryDraft,candidate:MasterStoryD
  const allowed=new Map(directorChanges(doc,candidate).map(r=>[r.key,r]));if(rows.some(r=>!allowed.has(r.key)||!same(allowed.get(r.key)?.after,r.after)))throw Error('The reviewed change no longer matches this proposal.');
  const next=structuredClone(doc);next.version=doc.version+1;
  for(const row of rows){const [group,field]=row.field.split('.');if(group==='sequence'){next.scenes=structuredClone(candidate.scenes);next.shots=structuredClone(candidate.shots);next.timeline=structuredClone(candidate.timeline);next.bible=structuredClone(candidate.bible);}else if(group==='timing')next.timeline=structuredClone(candidate.timeline);else {const target:object=row.scope==='scene'?next.scenes.find(s=>s.id===row.targetId)!:row.scope==='shot'?group==='cinematography'?next.shots.find(q=>q.id===row.targetId)!.cinematography:next.shots.find(q=>q.id===row.targetId)!:group==='narrative'?next.narrative:group==='continuity'?next.bible.continuity:next;Object.assign(target,{[field??group]:structuredClone(row.after)});}}
+ if(rows.some(row=>row.field==='continuity.productionStyle')&&next.input)next.input.productionStyle=structuredClone(next.bible.continuity.productionStyle);
  if(rows.some(row=>row.field==='continuity.style')&&next.input){next.input.style=next.bible.continuity.style;if(next.input.context?.inferredFields)next.input.context.inferredFields=next.input.context.inferredFields.filter(field=>field!=='style');}
  const appliedAt=new Date().toISOString(),proposalHash=storyFingerprint(candidate);
  const edits:StoryDirectorEdit[]=rows.map(row=>({id:crypto.randomUUID(),appliedAt,appliedRevision:next.version,proposalHash,instruction:instruction.slice(0,12000),scope:row.scope,targetId:row.targetId,label:row.label,field:row.field,before:journalText(row.before,row.field),after:journalText(row.after,row.field)}));

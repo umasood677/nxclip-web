@@ -1,0 +1,76 @@
+{
+  "character": "Owner-supplied NxClip / ZoeArtisan showcase character",
+  "authorization": "Product owner explicitly requested reuse in NxClip UI, related thumbnails and AI Story Engine home on 2026-12-02.",
+  "sources": {
+    "campaign": "ad-export (1).png",
+    "video": "Woman_reveals_her_beauty_3f45af38.mp4"
+  },
+  "derivatives": {
+    "zoe-artisan-portrait-01.jpg": {
+      "videoSecond": 1,
+      "operation": "FFmpeg frame extraction and thumbnail scaling; no generative face modification"
+    },
+    "zoe-artisan-portrait-02.jpg": {
+      "videoSecond": 3,
+      "operation": "FFmpeg frame extraction and thumbnail scaling; no generative face modification"
+    },
+    "zoe-artisan-portrait-03.jpg": {
+      "videoSecond": 6,
+      "operation": "FFmpeg frame extraction and thumbnail scaling; no generative face modification"
+    },
+    "zoe-artisan-hero-poster.jpg": {
+      "operation": "Frame from the composed hero montage; portrait on a softened background, preserving source appearance"
+    },
+    "zoe-artisan-wide-01.jpg": {
+      "videoSecond": 1,
+      "operation": "FFmpeg video frame composition: unaltered portrait over softened source background for wide cards; no generative face modification"
+    },
+    "zoe-artisan-wide-02.jpg": {
+      "videoSecond": 3,
+      "operation": "FFmpeg video frame composition: unaltered portrait over softened source background for wide cards; no generative face modification"
+    },
+    "zoe-artisan-wide-03.jpg": {
+      "videoSecond": 6,
+      "operation": "FFmpeg video frame composition: unaltered portrait over softened source background for wide cards; no generative face modification"
+    }
+  },
+  "usage": "Illustrative showcase/preview media. Choosing a production style or viewing the homepage does not attach the character to a story or authorize generation.",
+  "files": {
+    "zoe-artisan-campaign.png": {
+      "bytes": 2096834,
+      "sha256": "d8b278208b131f4b7da450107b787d0e4fd1e332f8f8a716b7250fd7d03a3d34"
+    },
+    "zoe-artisan-hero-poster.jpg": {
+      "bytes": 31358,
+      "sha256": "86859b6bdfbf5121c1249caa83a3451ec1e692820a03bf09a3a52f9761a58a8e"
+    },
+    "zoe-artisan-portrait-01.jpg": {
+      "bytes": 35861,
+      "sha256": "aecebe91b67175ca1ca21c6930e5a714d13c72ea2d0d43ed9d1b27da39c3d0b1"
+    },
+    "zoe-artisan-portrait-02.jpg": {
+      "bytes": 37052,
+      "sha256": "492f900a79e11bcd574a1fe9e1c8951ed6cb1420d20ba2385182ed2d2e5a8fee"
+    },
+    "zoe-artisan-portrait-03.jpg": {
+      "bytes": 38429,
+      "sha256": "8e6c8779f9bc3e4b1f9f2d9c77c6f6b02f8ac79f806112942b4794fbb387ec5b"
+    },
+    "zoe-artisan-reveal.mp4": {
+      "bytes": 2496265,
+      "sha256": "f9e72823e72b620ac2330d1dd773f219bd169087b7d24a9782a7676c58a92e9b"
+    },
+    "zoe-artisan-wide-01.jpg": {
+      "bytes": 18516,
+      "sha256": "0836b1ad50a2b84d4253836fb6b89cb20ccfd7e95eb9dd85f0a7814437c80c4e"
+    },
+    "zoe-artisan-wide-02.jpg": {
+      "bytes": 19290,
+      "sha256": "bffe227f41708bd565d4844be920eab10eec7f8194ee86cde214ab8e1c1c0515"
+    },
+    "zoe-artisan-wide-03.jpg": {
+      "bytes": 19796,
+      "sha256": "bb72423db247e7cad9228230ea0ea2b2703b9a6a437ac268911c5ec33c69f7d9"
+    }
+  }
+}

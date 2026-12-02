@@ -1,3 +1,4 @@
+import {productionStyleLabel,productionStyleSelection} from '@/lib/storyCore/contracts/production-style';
 import type {MasterStoryDraft} from '@/lib/storyCore/contracts/planning';
 
 /** User intent and inferred production detail remain distinguishable after development. */
@@ -12,7 +13,7 @@ export function StoryInputProvenance({story}:{story:MasterStoryDraft}){
   {input.motionDirection&&<><dt>Motion & visual direction · {inferred('motionDirection')?'AI-developed':'your input'}</dt><dd>{input.motionDirection}</dd></>}
   {input.objective&&<><dt>Objective · {inferred('objective')?'AI-developed':'your input'}</dt><dd>{input.objective}</dd></>}
   {input.audience&&<><dt>Audience · {inferred('audience')?'AI-developed':'your input'}</dt><dd>{input.audience}</dd></>}
-  <dt>Visual style</dt><dd>{story.bible.continuity.style}<small>{auto||inferred('style')?'AI-developed from your context':'Guided by your selected style: '+input.style}</small></dd>
+  <dt>Visual production style</dt><dd>{productionStyleLabel(productionStyleSelection(story.bible.continuity),story.bible.continuity.productionMedium)}</dd><dt>Artistic theme</dt><dd>{story.bible.continuity.style}<small>{auto||inferred('style')?'AI-developed from your context':'Guided by your selected style: '+input.style}</small></dd>
   {!!input.protectedCopy.length&&<><dt>Exact wording · protected</dt><dd>{input.protectedCopy.join(' · ')}</dd></>}
   {!!input.context?.additionalRestrictions.length&&<><dt>Additional restrictions · your input</dt><dd>{input.context.additionalRestrictions.join(' · ')}</dd></>}
  </dl></details>;

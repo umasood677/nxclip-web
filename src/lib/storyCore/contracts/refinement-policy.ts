@@ -13,7 +13,7 @@ export function normalizeCreativeValue(value:unknown):unknown {
   return value;
 }
 export function refinementMayAffectArtwork(instruction:string,scope:RefinementScope):boolean{return resolveRefinementIntent(instruction,scope).allowedProperties.some(value=>!['title','audio','pacing','transitions'].includes(value));}
-export function directorArtworkProperties(doc:MasterStoryDraft){const {assumptions:_assumptions,...continuity}=doc.bible.continuity;return {continuity,characters:doc.bible.characters,locations:doc.bible.locations,treatment:doc.narrative.treatment,emotion:doc.narrative.emotion,scenes:doc.scenes.map(value=>({id:value.id,environment:value.environment,emotion:value.emotion})),shots:doc.shots.map(value=>({id:value.id,cinematography:value.cinematography}))};}
+export function directorArtworkProperties(doc:MasterStoryDraft){const {assumptions:_assumptions,productionStyle,...visualContinuity}=doc.bible.continuity;const continuity={...visualContinuity,...(productionStyle?{productionStyle:{resolvedId:productionStyle.resolvedId??productionStyle.selectedId,customGuidance:productionStyle.customGuidance??''}}:{})};return {continuity,characters:doc.bible.characters,locations:doc.bible.locations,treatment:doc.narrative.treatment,emotion:doc.narrative.emotion,scenes:doc.scenes.map(value=>({id:value.id,environment:value.environment,emotion:value.emotion})),shots:doc.shots.map(value=>({id:value.id,cinematography:value.cinematography}))};}
 
 /** Bounded intent admission within the shared Director, not a second intelligence system. */
 export function resolveRefinementIntent(instruction:string,scope:RefinementScope) {
@@ -48,7 +48,7 @@ export function constrainRefinement(current:MasterStoryDraft,candidate:MasterSto
     for(const key of Object.keys(current.narrative) as Array<keyof typeof current.narrative>){
       if(allowed.has('narrative')||key==='treatment'&&allowed.has('treatment')||key==='emotion'&&allowed.has('emotion')||key==='pacing'&&allowed.has('pacing'))Object.assign(next.narrative,{[key]:structuredClone(candidate.narrative[key])});
     }
-    const bindings={style:'theme',productionMedium:'medium',characterAppearance:'appearance',environmentRendering:'environment',lighting:'lighting',palette:'palette',visualRestrictions:'visualRestrictions',wardrobe:'wardrobe',assumptions:'continuity'} as const;
+    const bindings={style:'theme',genre:'theme',artisticTheme:'theme',productionStyle:'medium',productionMedium:'medium',characterAppearance:'appearance',environmentRendering:'environment',lighting:'lighting',palette:'palette',visualRestrictions:'visualRestrictions',wardrobe:'wardrobe',assumptions:'continuity'} as const;
     for(const [key,property] of Object.entries(bindings))if((allowed.has(property)||allowed.has('continuity')&&['appearance','environment','lighting','palette'].includes(property))&&candidate.bible.continuity[key as keyof typeof bindings]!==undefined)Object.assign(next.bible.continuity,{[key]:structuredClone(candidate.bible.continuity[key as keyof typeof bindings])});
   }
   if(root&&allowed.has('structure')){next.scenes=structuredClone(candidate.scenes);next.shots=structuredClone(candidate.shots);next.timeline=structuredClone(candidate.timeline);}
