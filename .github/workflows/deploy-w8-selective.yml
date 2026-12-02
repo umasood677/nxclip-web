@@ -40,10 +40,10 @@ jobs:
       W8_RELEASE_MAINTAINERS: ${{ vars.W8_RELEASE_MAINTAINERS || '[]' }}
       OPERATION: build_publish
       RELEASE_ID: ${{ inputs.release_id }}
-      SOURCE_SHA: 80eadb8e2f218f2059c3c67645c6c3f8c6d0a356
+      SOURCE_SHA: 40d2e2092c4bc4dd9cc93119d7540481205d6d57
       RELEASE_POLICY: ${{ github.workspace }}/workflow/tools/release/w8-release-policy.json
       RELEASE_SERVICES: nxclip-web
-      AUTOMATION_SHA: e73cc82a8d364f46a209ff21d236429a0e3f16be
+      AUTOMATION_SHA: 20fc93d3601fe314c2546e18947e263fffc4cca4
       AUTOMATION_ROOT: ${{ github.workspace }}/automation
       SOURCE_ROOT: ${{ github.workspace }}/application
       GH_TOKEN: ${{ github.token }}
@@ -67,7 +67,7 @@ jobs:
       - name: Checkout exact approved application source
         uses: actions/checkout@v4
         with:
-          ref: 80eadb8e2f218f2059c3c67645c6c3f8c6d0a356
+          ref: 40d2e2092c4bc4dd9cc93119d7540481205d6d57
           path: application
           persist-credentials: false
       - uses: actions/setup-node@v4
