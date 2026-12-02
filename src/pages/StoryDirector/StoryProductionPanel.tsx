@@ -1,3 +1,4 @@
+import {storyConceptIsCurrent} from '@/lib/storyCore/contracts/production';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Check, Clapperboard, Film, Image, Pause, Play, RefreshCw, Sparkles } from 'lucide-react';
@@ -34,7 +35,7 @@ export default function StoryProductionPanel({masterId,stage,candidates,sources,
   useEffect(()=>{let alive=true;void(async()=>{try{const saved=await api.productionGet(masterId);if(!alive)return;if(saved){accept(saved);const docs=await Promise.all(saved.directions.map(r=>api.get(r.id)));if(!alive)return;setDirections(docs.map(d=>d.document));setActiveDirection(saved.selectedDirectionIds[0]??'');}}catch{if(alive)setNotice('Save and approve the Master Story to continue into production.');}finally{if(alive)setLoading(false);}})();return()=>{alive=false;};},[masterId]);
   useEffect(()=>{if(candidates.length===3&&!boardRef.current?.directions.length){setDirections(candidates);setActiveDirection(candidates[0].id);}},[candidates]);
   const run=async(work:()=>Promise<void>)=>{setBusy(true);setNotice('');try{await work();}catch(error){setNotice(error instanceof Error?error.message:'The operation could not complete. Check its saved status before retrying.');}finally{setBusy(false);}};
-  useEffect(()=>{if(stage==='Directions')onReady?.(!!board?.selectedDirectionIds.length&&(!board.directionReviewRequired||board.selectedDirectionIds.every(id=>board.directionApprovals?.some(a=>a.directionId===id))));},[board,stage,onReady]);
+  useEffect(()=>{if(stage==='Directions')onReady?.(!!board?.selectedDirectionIds.length&&(!board.directionReviewRequired||board.selectedDirectionIds.every(id=>{const doc=directions.find(value=>value.id===id);return !!doc&&!!board.directionApprovals?.some(a=>a.directionId===id&&a.directionHash===storyFingerprint(doc))&&(board.directionMode!=='artwork'||storyConceptIsCurrent(doc,board.directionConcepts?.find(value=>value.directionId===id)));})));},[board,directions,stage,onReady]);
   const command=(shotId:string):ShotCommand=>({directionId:activeDirection,shotId,expectedVersion:boardRef.current?.version??0});
   const acceptResult=(result:StoryProductionWorkspace|Recovery)=>{if('phase' in result)accept(result);else {accept(result.board);setNotice(`Saved request: ${result.status.replaceAll('_',' ')}.`);}};
   const direction=directions.find(d=>d.id===activeDirection)??directions[0];

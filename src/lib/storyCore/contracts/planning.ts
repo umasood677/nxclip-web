@@ -19,6 +19,8 @@ export interface Narrative {
 export interface CreativeContinuity {
   products: Array<{ id: string; description: string; references: StoryReference[] }>;
   wardrobe: string; lighting: string; palette: string; style: string;
+  /** Production medium is independent of story genre/artistic theme. Additive for existing snapshots. */
+  productionMedium?:string; characterAppearance?:string; environmentRendering?:string; visualRestrictions?:string[];
   approvedCopy: string[]; restrictions: string[]; assumptions: string[];
 }
 export type PlanningBible = Omit<StoryBible, 'schemaVersion'> & { schemaVersion: '1.1'; continuity: CreativeContinuity };
@@ -39,8 +41,8 @@ export type ProductionTimeline = Omit<TimelineIR, 'schemaVersion'> & { schemaVer
 /** Complete root. Timing lives only in canonical Timeline IR items; scene/shot rows carry no clocks. */
 /** User-applied AI proposal provenance; never a substitute for immutable approval records. */
 export interface StoryDirectorEdit {
-  id:string; appliedAt:string; proposalHash:string; instruction:string;
-  scope:'story'|'scene'|'shot'; targetId:string; label:string; field:string; before:string; after:string;
+  id:string; appliedAt:string; proposalHash:string; instruction:string; appliedRevision?:number;
+  scope:'story'|'direction'|'scene'|'shot'; targetId:string; label:string; field:string; before:string; after:string;
 }
 export interface MasterStoryDraft {
   schemaVersion: '1.1'; type: 'story-version'; phase: 'master-planning'; id: string; projectId: string;
@@ -142,8 +144,9 @@ export function validateMasterStory(input: unknown, ownerId: string, limits: Sto
     requireValue(Array.isArray(doc.directorEdits)&&doc.directorEdits.length<=60&&JSON.stringify(doc.directorEdits).length<=400000,'Director change history exceeds bounds');
     const seen=new Set<string>();
     for(const edit of doc.directorEdits){
-      keys(edit,['id','appliedAt','proposalHash','instruction','scope','targetId','label','field','before','after']);
-      requireValue(['story','scene','shot'].includes(edit.scope),'Invalid Director change scope');
+      keys(edit,['id','appliedAt','proposalHash','instruction','scope','targetId','label','field','before','after'],['appliedRevision']);
+      if(edit.appliedRevision!==undefined)requireValue(Number.isSafeInteger(edit.appliedRevision)&&edit.appliedRevision>0,'Invalid applied revision');
+      requireValue(['story','direction','scene','shot'].includes(edit.scope),'Invalid Director change scope');
       for(const key of ['id','targetId','label','field'] as const)requireValue(typeof edit[key]==='string'&&edit[key].length>0&&edit[key].length<=250,'Invalid Director change identity');
       requireValue(!seen.has(edit.id),'Duplicate Director change');seen.add(edit.id);
       requireValue(typeof edit.appliedAt==='string'&&edit.appliedAt.length<=40&&Number.isFinite(Date.parse(edit.appliedAt))&&typeof edit.proposalHash==='string'&&/^[a-f0-9]{64}$/.test(edit.proposalHash),'Invalid Director change provenance');
@@ -172,7 +175,9 @@ export function validateMasterStory(input: unknown, ownerId: string, limits: Sto
   requireValue(['concept', 'objective', 'opening', 'progression', 'ending', 'treatment', 'pacing'].every(key => (doc.narrative[key as keyof Narrative] as string).trim()), 'Complete narrative required before save or review');
   const { continuity, ...bible } = doc.bible;
   validateStoryDocument({ ...bible, schemaVersion: '1.0' });
-  keys(continuity, ['products', 'wardrobe', 'lighting', 'palette', 'style', 'approvedCopy', 'restrictions', 'assumptions']);
+  keys(continuity, ['products', 'wardrobe', 'lighting', 'palette', 'style', 'approvedCopy', 'restrictions', 'assumptions'],['productionMedium','characterAppearance','environmentRendering','visualRestrictions']);
+  for(const key of ['productionMedium','characterAppearance','environmentRendering'] as const)if(continuity[key]!==undefined)string(continuity[key]);
+  if(continuity.visualRestrictions!==undefined)strings(continuity.visualRestrictions);
   strings(continuity.approvedCopy); strings(continuity.restrictions); strings(continuity.assumptions);
   for (const k of ['wardrobe', 'lighting', 'palette', 'style'] as const) string(continuity[k]);
   requireValue(Array.isArray(continuity.products) && continuity.products.length <= 100, 'Invalid products');

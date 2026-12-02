@@ -3,6 +3,17 @@ import assert from 'node:assert/strict';
 import {createStoryExample} from '@/lib/storyCore/contracts/planning-lifecycle';
 import {INITIAL_STORY_LIMITS,storyFingerprint,validateMasterStory} from '@/lib/storyCore/contracts/planning';
 import {applyDirectorChanges,directorChanges,directorChangeStale,recentDirectorEdits} from './storyDirectorReview';
+import {compileStoryVisualPrompt} from '@/lib/storyCore/contracts/visual-treatment';
+
+test('reviewed medium changes update the persisted creative input and the actual image compiler',()=>{
+ const before=createStoryExample('beauty');before.input={title:before.title,idea:before.creativeIntent,motionDirection:'',durationFrames:900,aspect:'9:16',style:'Inferred illustration',objective:'',audience:'',sources:[],protectedCopy:[],identityConstraints:[],context:{creationMode:'original',creativeControl:'ai-assisted',originalIdea:before.creativeIntent,referenceRoles:[],additionalRestrictions:[],inferredFields:['style']}};
+ const candidate=structuredClone(before);candidate.bible.continuity.productionMedium='Live-action cinematic photorealism';
+ const row=directorChanges(before,candidate).find(change=>change.field==='continuity.productionMedium')!;
+ const applied=applyDirectorChanges(before,candidate,[row],'Use live-action photorealism',INITIAL_STORY_LIMITS);
+ assert.equal(applied.input?.style,before.input.style);assert.equal(applied.bible.continuity.productionMedium,'Live-action cinematic photorealism');
+ const reopened=validateMasterStory(JSON.parse(JSON.stringify(applied)),applied.ownerId,INITIAL_STORY_LIMITS,{resolve:()=>undefined});
+ assert.match(compileStoryVisualPrompt(reopened,{kind:'concept'}),/Live-action cinematic photorealism/);assert.deepEqual(reopened.bible.characters,before.bible.characters);assert.equal(before.input.style,'Inferred illustration');
+});
 test('Director compares exact scene/shot fields, supports selective application and persists provenance in the saved document',()=>{
  const before=createStoryExample('beauty'),candidate=structuredClone(before);candidate.version++;candidate.narrative.treatment+=' Photorealistic live-action beauty lighting.';candidate.scenes[0].emotion='Quiet confidence and anticipation.';candidate.shots[0].cinematography.motion='Smooth camera push-in with steady subject framing.';
  const rows=directorChanges(before,candidate);assert.equal(rows.length,3);assert(rows.some(r=>r.scope==='scene'));assert(rows.some(r=>r.scope==='shot'));
@@ -13,6 +24,11 @@ test('Director compares exact scene/shot fields, supports selective application 
 });
 test('Director rejects stale or tampered field changes, and ignores version/hash bookkeeping',()=>{
  const before=createStoryExample('single'),candidate=structuredClone(before);candidate.version++;assert.equal(directorChanges(before,candidate).length,0);candidate.shots[0].cinematography.visual='Realistic lighting and skin texture.';const row=directorChanges(before,candidate)[0];const changed=structuredClone(before);changed.shots[0].cinematography.visual='Manual direction';assert(directorChangeStale(changed,row));assert.throws(()=>applyDirectorChanges(changed,candidate,[row],'',INITIAL_STORY_LIMITS),/changed/);assert.throws(()=>applyDirectorChanges(before,candidate,[{...row,after:'Injected value'}],'',INITIAL_STORY_LIMITS),/no longer matches/);
+});
+
+test('whitespace and empty optional rendering values are no-op properties rather than improvements',()=>{
+ const before=createStoryExample('single'),candidate=structuredClone(before);candidate.narrative.treatment='  '+candidate.narrative.treatment+'  ';candidate.bible.continuity.productionMedium='';candidate.bible.continuity.visualRestrictions=[];
+ assert.equal(directorChanges(before,candidate).length,0);
 });
 test('Director timing changes use canonical synchronization and remain an atomic review item',()=>{
  const before=createStoryExample('beauty'),candidate=structuredClone(before);candidate.timeline.tracks[0].items[0].durationFrames-=1;candidate.timeline.tracks[0].items[1].durationFrames+=1;

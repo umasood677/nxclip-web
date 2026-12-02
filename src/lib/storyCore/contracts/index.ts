@@ -17,3 +17,5 @@ export * from './planning';
 export * from './planning-lifecycle';
 export * from './director';
 export * from './production';
+export * from './visual-treatment';
+export * from './refinement-policy';
