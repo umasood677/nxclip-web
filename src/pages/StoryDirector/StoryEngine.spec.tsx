@@ -17,7 +17,7 @@ test('cinematic home contains the required section order and three distinct shar
  for(const mode of ['original','product','image'])assert.ok(html.includes(`?mode=${mode}`));
  assert.match(html,/muted=""/);assert.match(html,/loop=""/);assert.match(html,/zoe-artisan-hero-poster.jpg/);assert.match(html,/Play cinematic banner/);
  assert.match(html,/Illustrative concept reel/);for(const label of ['Shots','Scenes','Story','Animation'])assert.ok(html.includes(label));
- assert.match(html,/productionStyle=live-action/);assert.match(html,/brand-character\/zoe-artisan-wide/);assert.match(html,/Start a story with AI assistance/);assert.match(html,/id="story-start-idea"/);assert.doesNotMatch(html,/Unified Story Composer|Creative control|Story Composer tools|Custom Direction/);
+ assert.match(html,/productionStyle=live-action/);assert.match(html,/brand-character\/zoe-artisan-campaign/);assert.match(html,/Start a story with AI assistance/);assert.match(html,/id="story-start-idea"/);assert.doesNotMatch(html,/Unified Story Composer|Creative control|Story Composer tools|Custom Direction/);
 });
 test('Original Story keeps references optional and retains contextual Director tools',()=>{
  const html=render('original',{...input,idea:'A documentary about morning light.'});

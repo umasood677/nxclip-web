@@ -19,7 +19,7 @@
       "operation": "FFmpeg frame extraction and thumbnail scaling; no generative face modification"
     },
     "zoe-artisan-hero-poster.jpg": {
-      "operation": "Frame from the composed hero montage; portrait on a softened background, preserving source appearance"
+      "operation": "Clean full-frame eye close-up from supplied video; crop and scale only; no duplicate, blur, shadow composition or generative alteration"
     },
     "zoe-artisan-wide-01.jpg": {
       "videoSecond": 1,
@@ -41,8 +41,8 @@
       "sha256": "d8b278208b131f4b7da450107b787d0e4fd1e332f8f8a716b7250fd7d03a3d34"
     },
     "zoe-artisan-hero-poster.jpg": {
-      "bytes": 31358,
-      "sha256": "86859b6bdfbf5121c1249caa83a3451ec1e692820a03bf09a3a52f9761a58a8e"
+      "bytes": 49703,
+      "sha256": "f91e24763107f099ebc5110f55ae5e41ef1d093c52955a2a96020fcbd69b0b04"
     },
     "zoe-artisan-portrait-01.jpg": {
       "bytes": 35861,

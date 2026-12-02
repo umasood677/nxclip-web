@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "license": "Mixed: existing Mixkit stock footage and owner-authorized NxClip character",
+  "license": "Mixed: existing licensed stock footage plus owner-authorized character showcase media",
   "licenseUrl": "https://mixkit.co/license/#videoFree",
   "retrieved": "2026-11-30",
   "purpose": "Illustrative NxClip story workflow montage combining existing licensed footage and the owner-supplied ZoeArtisan product character; not generated story output.",
@@ -48,13 +48,20 @@
   ],
   "output": {
     "file": "cinematic-montage-v2.mp4",
-    "sha256": "5b832c7238a093dd51972e2ceb6efebdcb4141c6000720a00b31233d71a22f36",
-    "bytes": 3657785
+    "sha256": "e09fc68ac64be97fb9380d81d256f47f80dddaca3f92ee2d632fbb0558d3542b",
+    "bytes": 3903148
   },
   "ownerSuppliedCharacter": {
     "source": "Woman_reveals_her_beauty_3f45af38.mp4",
     "authorization": "Product owner requested NxClip character use on 2026-12-02",
-    "segment": "Replaces former stock beauty-model segment only",
+    "segment": "Four-second sequence of clean full-frame eye, half-face and facial-detail close-ups; no duplicate face, blur or shadow composition.",
     "sha256": "f9e72823e72b620ac2330d1dd773f219bd169087b7d24a9782a7676c58a92e9b"
+  },
+  "stylePreview": {
+    "file": "production-styles/live-action-preview.mp4",
+    "source": "owner-supplied character reveal video",
+    "durationSeconds": 3,
+    "operations": "crop, scale and encode only",
+    "sha256": "82e522b9d7b5cd1e85a7a0150008ef5be22966700ad6b4a74483e735a3e2df6e"
   }
 }
