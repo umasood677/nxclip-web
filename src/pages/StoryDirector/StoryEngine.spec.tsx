@@ -11,13 +11,13 @@ const image:StorySourceOption={id:'image',title:'Owned reference',mediaType:'ima
 const render=(mode:'original'|'product'|'image',value=input,sources:StorySourceOption[]=[])=>renderToStaticMarkup(<MemoryRouter><StoryCreativeInputPanel mode={mode} input={value} onChange={()=>{}} limits={INITIAL_STORY_LIMITS} sources={sources} sourceState="ready" onReload={async()=>sources} busy={false} canDevelop onDevelop={()=>{throw Error('Render must not generate');}} onRefine={()=>{throw Error('Render must not call AI');}}/></MemoryRouter>);
 test('cinematic home contains the required section order and three distinct shared-Director entry modes',()=>{
  const html=renderToStaticMarkup(<MemoryRouter><Home/></MemoryRouter>);
- const labels=['AI Story Engine cinematic introduction','Start Your Next Story','My Stories','Story Inspirations','Visual Production Styles'];
- const sectionPositions=[html.indexOf(labels[0]),html.indexOf('Start Your Next Story'),html.indexOf('id="my-stories"'),html.indexOf('Story Inspirations'),html.indexOf('Visual Production Styles')];
+ const labels=['AI Story Engine cinematic introduction','Start Your Next Story','Recent Stories','Story Inspirations','Visual Production Styles'];
+ const sectionPositions=[html.indexOf(labels[0]),html.indexOf('Start Your Next Story'),html.indexOf('id="recent-stories"'),html.indexOf('Story Inspirations'),html.indexOf('Visual Production Styles')];
  assert.ok(sectionPositions.every((position,i)=>position>=0&&(i===0||position>sectionPositions[i-1])));
  for(const mode of ['original','product','image'])assert.ok(html.includes(`?mode=${mode}`));
  assert.match(html,/muted=""/);assert.match(html,/loop=""/);assert.match(html,/zoe-artisan-hero-poster.jpg/);assert.match(html,/Play cinematic banner/);
  assert.match(html,/Illustrative concept reel/);for(const label of ['Shots','Scenes','Story','Animation'])assert.ok(html.includes(label));
- assert.match(html,/productionStyle=live-action/);assert.match(html,/brand-character\/zoe-artisan-campaign/);assert.match(html,/Start a story with AI assistance/);assert.match(html,/id="story-start-idea"/);assert.doesNotMatch(html,/Unified Story Composer|Creative control|Story Composer tools|Custom Direction/);
+ assert.match(html,/productionStyle=live-action/);assert.match(html,/signature-carry.jpg/);assert.match(html,/Start a story with AI assistance/);assert.match(html,/id="story-start-idea"/);assert.doesNotMatch(html,/Unified Story Composer|Creative control|Story Composer tools|Custom Direction/);
 });
 test('Original Story keeps references optional and retains contextual Director tools',()=>{
  const html=render('original',{...input,idea:'A documentary about morning light.'});

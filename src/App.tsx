@@ -479,6 +479,7 @@ export default function App() {
                     <Route path="/create/clip" element={<ClipUpload />} />
                     <Route path="/create/clip/:id/edit" element={<ClipEditor />} />
                     <Route path="/create/story-engine" element={<StoryEngine />} />
+                    <Route path="/create/story-engine/stories" element={<StoryEngine />} />
                     <Route path="/create/event-highlight" element={<EventHighlight />} />
                     <Route path="/analytics" element={<Analytics />} />
                     <Route path="/coach" element={<CreatorCoach />} />
