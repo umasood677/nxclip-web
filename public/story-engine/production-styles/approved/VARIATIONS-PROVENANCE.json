@@ -1,0 +1,454 @@
+{
+  "authorization": "Owner supplied and requested style-matched v1–v4 rotation and curated Story Engine placement on 2026-12-02.",
+  "operations": "Original files unchanged. Preview derivatives resize and encode to WebP only; no generative editing or new AI media.",
+  "files": [
+    {
+      "file": "2d-animation-v1.png",
+      "preview": "previews/2d-animation-v1.webp",
+      "originalSha256": "3201410a5afc8148fb14ade9dd19c559592cb2ae6bd51a83eced7b5b3219acd1",
+      "previewSha256": "08f62c05947078b8fe3ff4cab72a97086fc5121ca9e43239bb03e6e07b94add7",
+      "originalBytes": 2534452,
+      "previewBytes": 125016
+    },
+    {
+      "file": "2d-animation-v2.png",
+      "preview": "previews/2d-animation-v2.webp",
+      "originalSha256": "df8d6976ab96a24c700d6873cc25b4f6ad171c9e5cbf5d6e33e228cea6d4b689",
+      "previewSha256": "8762136f6806659070c3530f34193964bf9490b5af28a87ff38e57bec4d5d584",
+      "originalBytes": 2755011,
+      "previewBytes": 151332
+    },
+    {
+      "file": "2d-animation-v3.png",
+      "preview": "previews/2d-animation-v3.webp",
+      "originalSha256": "3bb9c3fe9dee137dc57bb55090ea787c09274476e17c36d2ca242c2baab1295d",
+      "previewSha256": "19c6847bf01695da8788fa641791ac612b1f195052729f91ff707f7501382347",
+      "originalBytes": 2507753,
+      "previewBytes": 119656
+    },
+    {
+      "file": "3d-animation-01-v4.png",
+      "preview": "previews/3d-animation-01-v4.webp",
+      "originalSha256": "b44bafe9f4fa3b70121cbe160ed5f107d90878e037f598a9a442772ada3c6713",
+      "previewSha256": "06b87a87b86ea56dc2f6bb01ea1083d199abe53994bd5f7e80d3c24d53e6fe16",
+      "originalBytes": 2384901,
+      "previewBytes": 61212
+    },
+    {
+      "file": "3d-animation-02-v4.png",
+      "preview": "previews/3d-animation-02-v4.webp",
+      "originalSha256": "4e6c64e4562ecaaf0acad124dbf6eba78493682a05f7a4d64038665f1581587b",
+      "previewSha256": "b89ba3ffc978844bc3a32a91e5582e246628552cdf25c3e6e72dd800cbff7276",
+      "originalBytes": 2639635,
+      "previewBytes": 95182
+    },
+    {
+      "file": "3d-animation-v1.png",
+      "preview": "previews/3d-animation-v1.webp",
+      "originalSha256": "15881d7be7e71e15f3665e9fca52aa6ebed1e47a97da7d94173ed3a3335c5c6f",
+      "previewSha256": "2ddd6d46cd7720ab92e8a11ed868a8f6e8c895ef37c2c251d7cece68b2425501",
+      "originalBytes": 2431038,
+      "previewBytes": 110914
+    },
+    {
+      "file": "3d-animation-v2.png",
+      "preview": "previews/3d-animation-v2.webp",
+      "originalSha256": "3cc380b4391d76d3ee071abf0e542077be0b884f263d7b974eca0012b1203d1f",
+      "previewSha256": "d5aa0e0cc96219ae677ceba8467931a3ef09f1ea00f12c1d3d1aa91dacdb66a6",
+      "originalBytes": 2633800,
+      "previewBytes": 123244
+    },
+    {
+      "file": "3d-animation-v3.png",
+      "preview": "previews/3d-animation-v3.webp",
+      "originalSha256": "79204c84ccc6d9454ae96a5b535c7fa9ed2972f0eaf181bf11729c9fe37f5879",
+      "previewSha256": "1ddee6c991e522cb7e7ab61bd74b2badb7eee4d33a0176d8e8cc0f1e080011f9",
+      "originalBytes": 2476399,
+      "previewBytes": 114548
+    },
+    {
+      "file": "artistic-illustration-v1.png",
+      "preview": "previews/artistic-illustration-v1.webp",
+      "originalSha256": "56a044bc7e60e37a14de356cbf811bf9a5d8158594a6ea516fed79d4ebba4dbd",
+      "previewSha256": "14113a95293175b1c2bb867566ea6590eb52233047a277f4464f6e392cc0c357",
+      "originalBytes": 3474823,
+      "previewBytes": 188912
+    },
+    {
+      "file": "artistic-illustration-v2.png",
+      "preview": "previews/artistic-illustration-v2.webp",
+      "originalSha256": "b7ed7478ccbbd16f841c814fb498251aded3d473ecf382b929d4da698b36f783",
+      "previewSha256": "bb76a503ae9707cf86e1828700210d4cd04bcfd981c983b3aa4c2a83539b21de",
+      "originalBytes": 3436954,
+      "previewBytes": 195862
+    },
+    {
+      "file": "artistic-illustration-v3.png",
+      "preview": "previews/artistic-illustration-v3.webp",
+      "originalSha256": "b82944b3572e013661a6644fde82cfb9a88f18faeca087b4374d05e4905bc59c",
+      "previewSha256": "123b0e8486af6213e41b6fcddbbd6fcc2230cc7b824042446a6cd7a82f427cea",
+      "originalBytes": 3119575,
+      "previewBytes": 155852
+    },
+    {
+      "file": "Auto-v1.png",
+      "preview": "previews/Auto-v1.webp",
+      "originalSha256": "da26a8edf001ac5a17ee7a7067315988f8d995b6ad87cb57dd36cf88e6758947",
+      "previewSha256": "8d41a26b0c8e46a6541fdba8913415297dfe7326f8279cff90e16f658fa4d2d9",
+      "originalBytes": 2828361,
+      "previewBytes": 148114
+    },
+    {
+      "file": "Auto-v2.png",
+      "preview": "previews/Auto-v2.webp",
+      "originalSha256": "bfc49040c8bb5ca7ccbdfae0ad4f1ba1c0072bc821187143ba43398b3ee7b2a6",
+      "previewSha256": "39f405f1d88a0adce5b0ac5d4eb28c1b7774a98f406373f9b1624bd3193826cd",
+      "originalBytes": 2763400,
+      "previewBytes": 141858
+    },
+    {
+      "file": "auto-v3.png",
+      "preview": "previews/auto-v3.webp",
+      "originalSha256": "c0312392e6a78eb7be503d67e3c22ddc5066572a922c65132498e323275924c6",
+      "previewSha256": "1fe22c53a6dd5ead583037983dcf7d73ecc69dee0a1b48a00c8ca8eef1256056",
+      "originalBytes": 2427579,
+      "previewBytes": 109458
+    },
+    {
+      "file": "Burgundy Portrait with Red Lipstick-1.png",
+      "preview": "previews/Burgundy Portrait with Red Lipstick-1.webp",
+      "originalSha256": "8c429d31a1561f2275fbff6c489f8097e6a855b5a57116ccde0540756a3fb4b4",
+      "previewSha256": "b7a6562125fdb2b3427e36eef8f365ba7a200e061ca8e2494002312328e9c2e4",
+      "originalBytes": 1871551,
+      "previewBytes": 16600
+    },
+    {
+      "file": "Cinematic Café Portrait with Gold Accents-4.png",
+      "preview": "previews/Cinematic Café Portrait with Gold Accents-4.webp",
+      "originalSha256": "c740995206310f69a35dd01b4aaace7b5fcfc6bc60d2bda876245d2bec6f0d7f",
+      "previewSha256": "aa5b834034f4ae94d216c42ed7ee5ffcadb1da36779d5c4ca277c0e300bb5792",
+      "originalBytes": 2084371,
+      "previewBytes": 31082
+    },
+    {
+      "file": "Cinematic Portrait in Burgundy Glow-2.png",
+      "preview": "previews/Cinematic Portrait in Burgundy Glow-2.webp",
+      "originalSha256": "805f91e7358ce6776789fff9c370268c4b288952def02309a7fa75713610b564",
+      "previewSha256": "8f0a8b053411bf96574f825dfb3f7e9d97e01e3eaf9448ceec07c70d431f60d6",
+      "originalBytes": 1906013,
+      "previewBytes": 23226
+    },
+    {
+      "file": "Cinematic Portrait with Burgundy Arches-5.png",
+      "preview": "previews/Cinematic Portrait with Burgundy Arches-5.webp",
+      "originalSha256": "c5c103424d08c12e2f8cf339bfdd11ddc1d6f43213c60607d9ada2ba9ed855b6",
+      "previewSha256": "04735091c8209339b872693cca502b938e49ed06fa50803c1aab78dc673631d6",
+      "originalBytes": 2001558,
+      "previewBytes": 23260
+    },
+    {
+      "file": "cinematic-cgi-01-v4.png",
+      "preview": "previews/cinematic-cgi-01-v4.webp",
+      "originalSha256": "5d389175d80168dc3e4648f29a61027b8995781424fc547f2fd89ef718011739",
+      "previewSha256": "83d610b72b8cff10ba2da681c93678368724b29c48169f03a60729b2e5add456",
+      "originalBytes": 2466555,
+      "previewBytes": 66002
+    },
+    {
+      "file": "cinematic-cgi-02-v4.png",
+      "preview": "previews/cinematic-cgi-02-v4.webp",
+      "originalSha256": "70aaf50cb21199e50833df604f21b6ff865e9decaea643c5297ded75c1181478",
+      "previewSha256": "e978ed35b647f945c9a1b446d182b56404468d951cb9a2653c63ae6ce58b2683",
+      "originalBytes": 2512699,
+      "previewBytes": 85196
+    },
+    {
+      "file": "cinematic-cgi-03-v4.png",
+      "preview": "previews/cinematic-cgi-03-v4.webp",
+      "originalSha256": "266d4ee88d00ce3a458f7263eebb9494770b8b6adc13644c60028f10b21798e5",
+      "previewSha256": "aaae1c45f9f89cd9782a50631cb5548871ef51dce4e967557300da89b5483bc3",
+      "originalBytes": 2326211,
+      "previewBytes": 55574
+    },
+    {
+      "file": "cinematic-cgi-04-v4.png",
+      "preview": "previews/cinematic-cgi-04-v4.webp",
+      "originalSha256": "99c977193c7bd3d165894dc513905a7b6d9f7adcdddf6d895aab21a2228586fa",
+      "previewSha256": "bbfaf1152497f6f2959abdd3d7f5ee6b40f8d93a17582799b61417e5f32da1f0",
+      "originalBytes": 2603402,
+      "previewBytes": 65998
+    },
+    {
+      "file": "cinematic-cgi-05-v4.png",
+      "preview": "previews/cinematic-cgi-05-v4.webp",
+      "originalSha256": "ca23208711672e2aa4d15a27c0a765f6540e1b59c03b1fc06584bbfc5b8dabd5",
+      "previewSha256": "26c623c23db4c90a4dd726b485e107de825aba8f016e29060367099e2a8b6394",
+      "originalBytes": 2112251,
+      "previewBytes": 53444
+    },
+    {
+      "file": "cinematic-cgi-v1.png",
+      "preview": "previews/cinematic-cgi-v1.webp",
+      "originalSha256": "340cbd1826a03a2f9c94ed40feb380ad28cfc11efc8690e0e4fb1652f5f71c94",
+      "previewSha256": "d820bab50893bed3cd2bfe477eab4e7e0466d8a373b61b3e102263e49ef55d9f",
+      "originalBytes": 2505001,
+      "previewBytes": 112112
+    },
+    {
+      "file": "cinematic-cgi-v2.png",
+      "preview": "previews/cinematic-cgi-v2.webp",
+      "originalSha256": "3c1dfd18d97e45853df721ec3bf66b0eac775f55514979d37e06bb63571a5ab0",
+      "previewSha256": "5fd2057c1c751f320c65303b00b53aef8b50cb543d50aa6c791d5eddd634b753",
+      "originalBytes": 2781809,
+      "previewBytes": 143634
+    },
+    {
+      "file": "cinematic-cgi-v3.png",
+      "preview": "previews/cinematic-cgi-v3.webp",
+      "originalSha256": "020c9c62b1afb969a22b616a18784b648dc9db484066abab47b7d17392054de1",
+      "previewSha256": "6bbb5377113633b077239fd3c7b21895870ba17800c362268336c0b71e7f4f96",
+      "originalBytes": 2344763,
+      "previewBytes": 95670
+    },
+    {
+      "file": "commercial-cinematic-01-v4.png",
+      "preview": "previews/commercial-cinematic-01-v4.webp",
+      "originalSha256": "05767dcee5465b494061d6788909b4d53bdeb0a44a3128df02874829117d134d",
+      "previewSha256": "e1d7404e94889d91d740072c0978ab513676f65e4d8d5591447cd168f4cba3e1",
+      "originalBytes": 2256265,
+      "previewBytes": 50238
+    },
+    {
+      "file": "commercial-cinematic-02-v4.png",
+      "preview": "previews/commercial-cinematic-02-v4.webp",
+      "originalSha256": "43791fb026f9a32f197e1e8163394f768a1bc5de6072d99ec0895420233b6a2f",
+      "previewSha256": "4aea76b5f23a693ba858f847920e423484bda220db679a75023c9cc46d99b6f2",
+      "originalBytes": 1977380,
+      "previewBytes": 62026
+    },
+    {
+      "file": "commercial-cinematic-v1.png",
+      "preview": "previews/commercial-cinematic-v1.webp",
+      "originalSha256": "3795af042a71f1ec7f930c245422dd8b4048a31260f6f63635e2d4fe253ff639",
+      "previewSha256": "18e5b88facafae96f3ee7cdcb4d4146b252a6231d30914bfa9ba3733695889aa",
+      "originalBytes": 1890275,
+      "previewBytes": 52778
+    },
+    {
+      "file": "commercial-cinematic-v2.png",
+      "preview": "previews/commercial-cinematic-v2.webp",
+      "originalSha256": "0d2f00d1c810880bb78da234010a9a78e723e87108c84fd26b827e140aece94d",
+      "previewSha256": "e952e2b720cb2079106dfabacdfb130259b4cd0a12b761cc5a29df7c2690422c",
+      "originalBytes": 1891364,
+      "previewBytes": 59004
+    },
+    {
+      "file": "commercial-cinematic-v3.png",
+      "preview": "previews/commercial-cinematic-v3.webp",
+      "originalSha256": "b41eec6bb51650a7f821cf7fe0a504a8dcb44cce4b1daab7498bd3e3be0dac52",
+      "previewSha256": "1f07c972ecac4f7a1fa036c1fe3892bdf3aaa005c5c3bf52fd31fb22511bdd94",
+      "originalBytes": 1969049,
+      "previewBytes": 62948
+    },
+    {
+      "file": "custom-visual-style-v1.png",
+      "preview": "previews/custom-visual-style-v1.webp",
+      "originalSha256": "f738b889419bc195816592fc5bffdfb1319fa4aa21fc48b096255f0a9b195990",
+      "previewSha256": "4a22180a8d18cf408815e1a2805e4d6a747fa294a713b3051986a156b9eb9764",
+      "originalBytes": 3260964,
+      "previewBytes": 172148
+    },
+    {
+      "file": "custom-visual-style-v2.png",
+      "preview": "previews/custom-visual-style-v2.webp",
+      "originalSha256": "adb1e7f3dc37558c1daf9d375141f9f44f8b33e7eb05833e2e05f4391e17c4f6",
+      "previewSha256": "5e790efba9327b9c53d77519b3568472900f97133eb1b362d5926b06cd0534ea",
+      "originalBytes": 3441373,
+      "previewBytes": 201760
+    },
+    {
+      "file": "custom-visual-style-v3.png",
+      "preview": "previews/custom-visual-style-v3.webp",
+      "originalSha256": "751dbc511a31cf685d72937723ea5bcb32194bb3d7bf642ad5b912b008287991",
+      "previewSha256": "d3f53d5f0f8e7d8ff3ca4691a1a0dfd64ee54fd88e1d99957a08288d4f4894cd",
+      "originalBytes": 3156042,
+      "previewBytes": 195034
+    },
+    {
+      "file": "documentary-realism-01-v4.png",
+      "preview": "previews/documentary-realism-01-v4.webp",
+      "originalSha256": "5234d5b6b3b416fa5d296e426c381c6e8f996fb499366e8313e6817a3aa3f43b",
+      "previewSha256": "72520084b13a4d313bce858a8f7341de441a717ddaa31052c8757abf0a251286",
+      "originalBytes": 2291020,
+      "previewBytes": 49634
+    },
+    {
+      "file": "documentary-realism-02-v4.png",
+      "preview": "previews/documentary-realism-02-v4.webp",
+      "originalSha256": "3d8f905ae233f059cf767abee441bdae9d8aaf5998242c8a3331b7bde389c856",
+      "previewSha256": "74210377d1da72ec72f0239ff32d7152173390070f9f8e7a3af71e7ec1f6f7d6",
+      "originalBytes": 3115950,
+      "previewBytes": 179004
+    },
+    {
+      "file": "documentary-realism-03-v4.png",
+      "preview": "previews/documentary-realism-03-v4.webp",
+      "originalSha256": "4ccb97f4e5bf4d0c89a7495a7fdc051b4ab514a2bf5d79c44833ba8164ce600a",
+      "previewSha256": "fd8982c39aec08e1ac6ae9b990352c322f7ae3748d3736ea229c21f9a15b9af1",
+      "originalBytes": 3059007,
+      "previewBytes": 177558
+    },
+    {
+      "file": "documentary-realism-04-v4.png",
+      "preview": "previews/documentary-realism-04-v4.webp",
+      "originalSha256": "757c7e7719ce7432ad27bf6a95a2d25b3359cb556fe2337c1a5c2c4c742248ca",
+      "previewSha256": "56439970f04347ddab3b96a38d3808c3a19a1e8037b7f368cc2cd7cdcd3dc985",
+      "originalBytes": 2135598,
+      "previewBytes": 53676
+    },
+    {
+      "file": "documentary-realism-v1.png",
+      "preview": "previews/documentary-realism-v1.webp",
+      "originalSha256": "8a64a94bab43d7da259548e3e41ba380c304101be86cb0c957c16fc2b30e0c5a",
+      "previewSha256": "6bae20a315e0b6343f91cb39ebba4d80b9e08caceeb0f43dd858561adab23b19",
+      "originalBytes": 2404437,
+      "previewBytes": 93668
+    },
+    {
+      "file": "documentary-realism-v2.png",
+      "preview": "previews/documentary-realism-v2.webp",
+      "originalSha256": "5ff935248f459710e7d7543de2735efcc920cf35f6b53efa1638aa1a6698cc31",
+      "previewSha256": "6fbb0766d95aedbeb3446ff2c0de3f8b0460d48662ca2430fd42f45cf57d831c",
+      "originalBytes": 2591770,
+      "previewBytes": 119460
+    },
+    {
+      "file": "documentary-realism-v3.png",
+      "preview": "previews/documentary-realism-v3.webp",
+      "originalSha256": "0944a9c1d859ad8dbda5cf7d32ac47078a7ade5885c94c3463c161c3e6bb6ed3",
+      "previewSha256": "e23054824e94b3e89f4ebe374297e8a44a5d4f82ed0bbdf340848334c15e692f",
+      "originalBytes": 2563681,
+      "previewBytes": 109596
+    },
+    {
+      "file": "live-action-realism-01-v4.png",
+      "preview": "previews/live-action-realism-01-v4.webp",
+      "originalSha256": "6e3b339727197872752ca9baf25ee655fefb6a0c7aabdc34cd547be4301353db",
+      "previewSha256": "cafc0273fbe8aadb359511d4ff534a1d084f1094d39736cf88fecdffd418737a",
+      "originalBytes": 2631941,
+      "previewBytes": 99126
+    },
+    {
+      "file": "live-action-realism-02-v4.png",
+      "preview": "previews/live-action-realism-02-v4.webp",
+      "originalSha256": "d46f8d1a055c8420aea35a6e8edb3c394d42be3038f8316a510f87cf28365df8",
+      "previewSha256": "a34465cc120988bf6a1473184706e8479fed0785b10eac0897bbe7ca37f71e8c",
+      "originalBytes": 2116947,
+      "previewBytes": 39122
+    },
+    {
+      "file": "live-action-realism-03-v4.png",
+      "preview": "previews/live-action-realism-03-v4.webp",
+      "originalSha256": "ca77362d8a055f609c613e7a1363254057a0111dfb362c7be4e1c925733505b8",
+      "previewSha256": "01ddd266b84bce86b4691125e3b2d53e15be87b4d55d084723941d5f827ab5f7",
+      "originalBytes": 2368169,
+      "previewBytes": 61346
+    },
+    {
+      "file": "live-action-realism-04-v4.png",
+      "preview": "previews/live-action-realism-04-v4.webp",
+      "originalSha256": "4415cb5ce7aa50fae2f33879b2858ce090cddf00dfa3ee2d4ce7e3edd4cec9fa",
+      "previewSha256": "ba486f8de3da483ffbf8edc0526bbcf1c806174288a49fa3937375b0dd4f540e",
+      "originalBytes": 2655889,
+      "previewBytes": 97008
+    },
+    {
+      "file": "live-action-realism-v1.png",
+      "preview": "previews/live-action-realism-v1.webp",
+      "originalSha256": "b663974b43edcba522cfaf03a035c49c6f2bfa41f4ed40b5e6e8ef6b7c5e64c1",
+      "previewSha256": "68a17703293fb21cde6d686f041f5a0bf1375f12b48a6215ee24585b411c0d3d",
+      "originalBytes": 2479438,
+      "previewBytes": 109560
+    },
+    {
+      "file": "live-action-realism-v2.png",
+      "preview": "previews/live-action-realism-v2.webp",
+      "originalSha256": "508c0b9c12c52aed0a40666c43dcf48715ea2c409ab39bae0d7cace8d541193f",
+      "previewSha256": "bc268174337284a9da1d87db5af10344a8eab0e091a80e786605810394294b96",
+      "originalBytes": 2362363,
+      "previewBytes": 89312
+    },
+    {
+      "file": "live-action-realism-v3.png",
+      "preview": "previews/live-action-realism-v3.webp",
+      "originalSha256": "d90706c74562952081ae993abd45cc5fecf699b5b99cc28f4143d2ae2cfa5303",
+      "previewSha256": "201ceecd7ae57256c16e84dbbf002d416ca8a540ef7146964f78b5dfc2ef7c11",
+      "originalBytes": 2204033,
+      "previewBytes": 69986
+    },
+    {
+      "file": "Neon Lounge Portrait with Gold Accents-6.png",
+      "preview": "previews/Neon Lounge Portrait with Gold Accents-6.webp",
+      "originalSha256": "75c2ac4161311dda0f767154d5311390e43dd48f18c5d6d8e328d37a16ed0bde",
+      "previewSha256": "f4fa3d74dd5c2954c7a9b6712d678356a0247b23f6a6d3352a9b01e0c777885f",
+      "originalBytes": 2133263,
+      "previewBytes": 33190
+    },
+    {
+      "file": "Polished Portrait with Gold Accents-2.png",
+      "preview": "previews/Polished Portrait with Gold Accents-2.webp",
+      "originalSha256": "064c4ca7d662ce397b02d8e1ebd3fa0de4ab7a8f85fb0c3ffa9e53bd94007460",
+      "previewSha256": "a3b58e49537a5bb9e5b942841acf8b0143dfb5a85f59f26e65362b7642fce194",
+      "originalBytes": 2258500,
+      "previewBytes": 28952
+    },
+    {
+      "file": "stop-motion-01-v4.png",
+      "preview": "previews/stop-motion-01-v4.webp",
+      "originalSha256": "17594f9d1a8314d9b78abc4aacdfbf7b717d75501b8dbb485f342c79caf34445",
+      "previewSha256": "6db04e0d2d80a61215fcc9cf825befd35ec4f007f001a13fae6711f5d80be129",
+      "originalBytes": 2755494,
+      "previewBytes": 144322
+    },
+    {
+      "file": "stop-motion-02-v4.png",
+      "preview": "previews/stop-motion-02-v4.webp",
+      "originalSha256": "3808752287d41228d223901fb896818fb2a25b6994ccadf38bfa75ad6db441b6",
+      "previewSha256": "87eae4c0a050570627649d30b0942afb808e65ac750b5ae403a72e32ef2b8d51",
+      "originalBytes": 2768026,
+      "previewBytes": 144892
+    },
+    {
+      "file": "stop-motion-03-v4.png",
+      "preview": "previews/stop-motion-03-v4.webp",
+      "originalSha256": "2b6a1c8d542c08d66d740b0c33731fae53c13f6f70249cfaf5357bbfaf757d61",
+      "previewSha256": "c63243de7c26b85362eea844e18e3dbca7aaebabf307f4018b367b58a3352b34",
+      "originalBytes": 2406285,
+      "previewBytes": 101118
+    },
+    {
+      "file": "stop-motion-v1.png",
+      "preview": "previews/stop-motion-v1.webp",
+      "originalSha256": "f8f695a3227335b98b80360fd269ef24da449ddddea125522c40c418a57710dd",
+      "previewSha256": "40e30a105b7d2f5b42bab3acbf6371485c3e554a5e9839ff64be295b8e632047",
+      "originalBytes": 2578863,
+      "previewBytes": 123564
+    },
+    {
+      "file": "stop-motion-v2.png",
+      "preview": "previews/stop-motion-v2.webp",
+      "originalSha256": "b19a95362c26288febbed8d21efa5a4fcc2a0d272934524d0a1e25699958ecce",
+      "previewSha256": "4903b292feec88dfd35ce4ed04e7ca20e46a1ce282cb1b5a4704057cbe1f88f9",
+      "originalBytes": 2619338,
+      "previewBytes": 127676
+    },
+    {
+      "file": "stop-motion-v3.png",
+      "preview": "previews/stop-motion-v3.webp",
+      "originalSha256": "696665778ef9f66f68eb119c014197541bb8df3acbe260abd1a6e105a88e3721",
+      "previewSha256": "83bda2b26903fbda4c32fb964c21acdfd7c09cd90285ae24ee3445e090a87948",
+      "originalBytes": 2710837,
+      "previewBytes": 142074
+    }
+  ]
+}

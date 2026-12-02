@@ -1,4 +1,4 @@
-import {useEffect,useRef,useState} from 'react';
+import {useEffect,useRef,useState,type CSSProperties} from 'react';
 import {Link} from 'react-router-dom';
 import {ArrowRight,Clapperboard,MoreHorizontal,Trash2} from 'lucide-react';
 import {AuthenticatedImage} from '@/components/AuthenticatedImage';
@@ -14,12 +14,14 @@ export function StoryLibraryCard({story,deleting,onDelete,variant='standard'}:{s
  useEffect(()=>{const media=matchMedia('(prefers-reduced-motion: reduce)'),update=()=>setReduced(media.matches),visibility=()=>setPageVisible(!document.hidden);update();media.addEventListener('change',update);document.addEventListener('visibilitychange',visibility);const observer=new IntersectionObserver(entries=>setVisible(entries[0]?.isIntersecting??false),{threshold:.15});if(card.current)observer.observe(card.current);return()=>{observer.disconnect();media.removeEventListener('change',update);document.removeEventListener('visibilitychange',visibility);};},[]);
  useEffect(()=>{setActive(0);},[imageKey]);
  useEffect(()=>{if(!visible||!pageVisible||reduced||images.length<2)return;const timer=setInterval(()=>setActive(index=>(index+1)%images.length),4500);return()=>clearInterval(timer);},[visible,pageVisible,reduced,imageKey,images.length]);
+ const ratio=/^(\d+(?:\.\d+)?):(\d+(?:\.\d+)?)$/.exec(story.aspect??'');
+ const artworkRatio=ratio&&Number(ratio[1])>0&&Number(ratio[2])>0?Number(ratio[1])/Number(ratio[2]):16/9;
  const step=story.resume_step??(images.length?'directions':'story');
  const url='/create/story-engine?'+new URLSearchParams({story:story.id,step});
- return <article ref={card} className={'se-story-card se-library-card se-library-card-'+variant}>
+ return <article ref={card} className={'se-story-card se-library-card se-library-card-'+variant} style={{'--story-art-ratio':artworkRatio} as CSSProperties} data-art-aspect={story.aspect??'16:9'}>
   <Link className="se-story-open" to={url} aria-label={'Continue '+story.title}>
    <div className="se-library-art" data-moving={visible&&pageVisible&&!reduced}>
-    {images.length?images.map((id,index)=><div key={id} className={'se-library-slide'+(index===active?' is-active':'')} aria-hidden={index!==active}>{(visible||index===0)&&<AuthenticatedImage src={`/content/${id}/media`} alt={index===active?story.title+' · direction artwork':''} disableRemoteFallback placeholderAspectRatio="9 / 16" wrapperClassName="se-library-image" className="se-library-image-content" loading="lazy"/>}</div>):<div className="se-planned-art"><Clapperboard size={25}/><span>Story plan</span></div>}
+    {images.length?images.map((id,index)=><div key={id} className={'se-library-slide'+(index===active?' is-active':'')} aria-hidden={index!==active}>{(visible||index===0)&&<AuthenticatedImage src={`/content/${id}/media`} alt={index===active?story.title+' · direction artwork':''} disableRemoteFallback placeholderAspectRatio={String(artworkRatio)} wrapperClassName="absolute inset-0 se-library-image" className="se-library-image-content" loading="lazy"/>}</div>):<div className="se-planned-art"><Clapperboard size={25}/><span>Story plan</span></div>}
     <span className="se-library-stage">{story.phase??'Story plan'}</span>
     {!!story.direction_count&&<span className="se-library-directions">{story.direction_count} creative {story.direction_count===1?'direction':'directions'}</span>}
     {images.length>1&&<div className="se-library-dots" aria-label={`${images.length} saved artworks`}>{images.map((id,index)=><i key={id} className={index===active?'is-active':''}/>)}</div>}
