@@ -1,0 +1,16 @@
+.sd-approved-artwork{position:relative;width:100%;height:100%;overflow:hidden;background:#171725;isolation:isolate;contain:paint}
+.sd-approved-artwork-frame{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity 1s ease;overflow:hidden}
+.sd-approved-artwork-frame.is-active{opacity:1}
+.sd-approved-artwork[data-moving=true] .is-active{animation:sd-approved-camera 10s ease-in-out infinite alternate}
+.sd-approved-artwork[data-style=stop-motion][data-moving=true] .is-active{animation-timing-function:steps(8,end)}
+.sd-approved-artwork[data-style=illustration][data-moving=true] .is-active{animation-duration:14s}
+.sd-approved-artwork[data-style=documentary][data-moving=true] .is-active{animation-duration:16s}
+@keyframes sd-approved-camera{from{transform:scale(1)}to{transform:scale(1.035) translateX(-.35%)}}
+@media(prefers-reduced-motion:reduce){.sd-approved-artwork-frame{transition:none;animation:none!important;transform:none!important}}
+
+.sd-approved-artwork[data-style=cinematic-cgi][data-moving=true] .is-active{animation-name:sd-approved-digital-pan;animation-duration:12s}
+.sd-approved-artwork[data-style=animation-2d][data-moving=true] .is-active{animation-name:sd-approved-drawn-pan;animation-duration:14s}
+.sd-approved-artwork[data-style=commercial][data-moving=true] .is-active{animation-name:sd-approved-product-push;animation-duration:12s}
+@keyframes sd-approved-digital-pan{to{transform:scale(1.045) translateX(-.8%)}}
+@keyframes sd-approved-drawn-pan{to{transform:scale(1.02) translateX(.5%)}}
+@keyframes sd-approved-product-push{to{transform:scale(1.025)}}

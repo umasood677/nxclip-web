@@ -1,0 +1,19 @@
+{
+  "authorization": "Product owner approved the titled ten-style contact sheet for final showcase use on 2026-12-02.",
+  "source": "Three owner-supplied reference sheets; original bytes preserved.",
+  "presentation": "A shared viewport isolates each approved raster image; captions are rendered using NxClip typography. No generated substitutes or new AI media.",
+  "files": [
+    {
+      "file": "reference-1.png",
+      "sha256": "499366ffbdbdfcf25f22fe354496a71577acdad8aa34195e7561df10140bb8d6"
+    },
+    {
+      "file": "reference-2.png",
+      "sha256": "685ec65d6e8be5c14044c7d9d51499c596ae8c0c467a7a7c26688e5c0ad86c4d"
+    },
+    {
+      "file": "reference-3.png",
+      "sha256": "5d6254a274d9b3be2f8dffecd407d639adec6509f30e802178338991e88627b1"
+    }
+  ]
+}
