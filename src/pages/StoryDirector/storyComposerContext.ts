@@ -1,3 +1,4 @@
+import {isDirectorPreference} from './directorSuggestion';
 import {PRODUCTION_STYLE_IDS,type ProductionStyleSelection,productionStyleSelection} from '@/lib/storyCore/contracts/production-style';
 import {validateComposerContext,type StoryCreativeInput,type StoryComposerContext} from '@/lib/storyCore/contracts/planning';
 import type {StoryReference} from '@/lib/storyCore/contracts/model';
@@ -14,7 +15,7 @@ export function initialComposerInput(mode:CreationMode='original'):StoryCreative
  return {...input,context:composerContext(input,mode)};
 }
 export function customDirectionCount(input:StoryCreativeInput):number {
- return [...(['title','motionDirection','objective','audience'] as const).filter(key=>!input.context?.inferredFields?.includes(key)).map(key=>input[key]),...input.protectedCopy,...input.identityConstraints,...(input.context?.additionalRestrictions??[])].filter(s=>s.trim()).length;
+ return [...(['title','motionDirection','objective','audience'] as const).filter(key=>!input.context?.inferredFields?.includes(key)).map(key=>input[key]),...input.protectedCopy,...input.identityConstraints,...(input.context?.additionalRestrictions??[]).filter(value=>!isDirectorPreference(value))].filter(s=>s.trim()).length;
 }
 export function removeComposerSource(input:StoryCreativeInput,ref:Pick<StoryReference,'kind'|'id'>,assets:StorySourceOption[]):StoryCreativeInput {
  const c=composerContext(input,input.context?.creationMode??'original'),removed=new Set([referenceKey(ref)]);

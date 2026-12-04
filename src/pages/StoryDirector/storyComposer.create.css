@@ -47,7 +47,7 @@
 .sd-production-style-composer .sd-style-gallery>button[aria-pressed=true]{border-color:#d3b985;box-shadow:inset 0 0 0 1px #d3b98522}
 .sd-production-style-composer .sd-style-custom{max-width:700px;font-size:12px;margin-top:13px}
 .sd-production-summary{display:flex;align-items:center;flex-wrap:wrap;gap:8px;color:#ddd0e7;font-size:11px;line-height:1.5}
-.sd-production-summary>span+span:before{content:'·';margin-right:8px;color:#82718f}
+.sd-production-summary>span+span:before{content:'\00b7';margin-right:8px;color:#82718f}
 .sd-composer .sd-composer-footer-info{display:grid;gap:8px;min-width:0}
 @container story-composer (max-width:1100px){.sd-production-style-composer .sd-style-gallery{grid-template-columns:repeat(3,minmax(0,1fr))}.sd-production-style-composer .sd-style-gallery>button{max-width:300px}}
 @container story-composer (max-width:780px){.sd-production-style-composer .sd-style-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}.sd-production-settings-grid{grid-template-columns:minmax(0,1fr);gap:17px}.sd-production-style-composer .sd-style-gallery>button{max-width:none}}
@@ -73,3 +73,5 @@
 
 .sd-composer .sd-creative-idea-label{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600;color:#eee7f6}.sd-creative-idea-label>svg{color:#d7c297;flex:none}@media(max-width:600px){.sd-composer .sd-creative-idea-label{font-size:14px}}
 @media(max-width:480px){.sd-composer .sd-composer-toolbar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.sd-composer .sd-composer-toolbar>button{justify-content:center;min-height:34px;font-size:11px}.sd-composer-toolbar>.sd-selected-reference-count,.sd-composer-toolbar>.sd-composer-working{grid-column:1/-1}}
+
+.sd-director-preferences-summary{font-size:12px;color:#d0c3de;line-height:1.6;padding-top:11px}.sd-composer .sd-director-preferences>button[aria-pressed=true]{border-color:#d3bc8b;background:#d3bc8b13;color:#f0dbb5}

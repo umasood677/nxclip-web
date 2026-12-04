@@ -93,3 +93,10 @@
 
 .se-header-media,.se-header-animation,.se-header-stills{position:absolute;inset:0;width:100%;height:100%;overflow:hidden}.se-header-animation{object-fit:cover;object-position:center}.se-header-stills{z-index:1}
 .se-hero-visual:has(.se-header-media[data-media=animation]){left:0}.se-header-animation{object-fit:cover}
+
+.se-header-stills>img{width:100%;height:100%;object-fit:cover;object-position:center;animation:se-header-camera 7s ease-out both}
+.se-header-media[data-playing=false] .se-header-stills>img{animation-play-state:paused}
+@keyframes se-header-camera{from{transform:scale(1.02)}to{transform:scale(1.07)}}
+.se-film-credits{position:absolute;right:110px;bottom:17px;z-index:4;font-size:10px;color:#d2c5dd;background:#13111caa;border-radius:5px;padding:3px 7px;text-decoration:none}
+.se-film-credits:hover,.se-film-credits:focus-visible{color:#f0dbb5;text-decoration:underline}
+@media(prefers-reduced-motion:reduce){.se-header-stills>img{animation:none}}

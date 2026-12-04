@@ -1,0 +1,51 @@
+[
+  {
+    "id": "sintel",
+    "sourceUrl": "https://download.blender.org/durian/trailer/sintel_trailer-720p.mp4",
+    "licensePage": "https://durian.blender.org/sharing/",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "attribution": "© copyright Blender Foundation | durian.blender.org",
+    "sourceSha256": "cb0fe73fc0a7d543459996c0cdab730997e6eac1013d3ede18796f777cb7f273",
+    "sourceStartSeconds": 33,
+    "durationSeconds": 6,
+    "changes": "Trimmed, muted, resized, H.264 encoded; Sintel letterbox bars cropped. No endorsement implied.",
+    "clipSha256": "72f3af0056acbf86fe82ecf920b2c1914511366e86db4f5f3e5b7dc59a7f59f1",
+    "bytes": 532060,
+    "created": "2026-12-04"
+  },
+  {
+    "id": "big-buck-bunny",
+    "sourceUrl": "https://download.blender.org/peach/bigbuckbunny_movies/BigBuckBunny_640x360.m4v.zip",
+    "licensePage": "https://peach.blender.org/about/",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "attribution": "© copyright 2008, Blender Foundation / www.bigbuckbunny.org",
+    "sourceSha256": "738e2f999860553d056dd79c952f58f63cbb73892a57c72342ce9e5330d9d2d7",
+    "sourceStartSeconds": 70,
+    "durationSeconds": 6,
+    "changes": "Trimmed, muted, resized, H.264 encoded; Sintel letterbox bars cropped. No endorsement implied.",
+    "clipSha256": "64e542796cffeed432bc0072dee9c447548d868bb4de1dfd314219f4665a3bc0",
+    "bytes": 296519,
+    "created": "2026-12-04",
+    "sourceArchiveSha256": "7118242b6728d40c871479c5b3c0f0fb27d748089df15d7f1b469f297c74a2d6",
+    "sourceSha256Describes": "Extracted movie file; archive hash recorded separately."
+  },
+  {
+    "id": "elephants-dream",
+    "sourceUrl": "https://download.blender.org/demo/movies/elephantsdream_teaser.mp4.zip",
+    "licensePage": "https://orange.blender.org/press/",
+    "license": "CC BY 2.5",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.5/",
+    "attribution": "© copyright 2006, Blender Foundation / Netherlands Media Art Institute / www.elephantsdream.org",
+    "sourceSha256": "5fe4e42a4c6893f40c90d841ac3e638d7b68d31b04d4a91f22b2bb5071d8c2d6",
+    "sourceStartSeconds": 7,
+    "durationSeconds": 6,
+    "changes": "Trimmed, muted, resized, H.264 encoded; Sintel letterbox bars cropped. No endorsement implied.",
+    "clipSha256": "8123fc339c8aad9790d703dba4a165bf50ca8c3dc43cde17e914a9652469d52e",
+    "bytes": 600178,
+    "created": "2026-12-04",
+    "sourceArchiveSha256": "09fab6518f8fe8afd67e3129559ff13b9f38f31ab83925b81ae7058ac7091872",
+    "sourceSha256Describes": "Extracted movie file; archive hash recorded separately."
+  }
+]
