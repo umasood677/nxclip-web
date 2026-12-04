@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "repository": "umasood677/nxclip-web",
-  "sourceSha": "0839ac7829d8edb9c2f1dfe98dcdcdbd957927b9",
+  "sourceSha": "24b58601425c6bb67d70cf78ac03565184d4fabb",
   "peerRepository": "umasood677/nxclip",
-  "peerSourceSha": "52473357de5f893d4f146f77d6c92d4b21eb0dc1",
+  "peerSourceSha": "56faf51fd4bea5d2a345b10649e1f4cbc7c549d8",
   "services": [
     "nxclip-web"
   ],
