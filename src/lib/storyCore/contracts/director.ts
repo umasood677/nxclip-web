@@ -26,7 +26,7 @@ export interface DirectorModelPlan {
   characters:MasterStoryDraft['bible']['characters']; locations:MasterStoryDraft['bible']['locations'];
   scenes:Array<{title:string;intent:string;emotion:string;environment:string;audioIntent:string;transitionIntent:string;
     shots:Array<{title:string;durationFrames:number;intent:string;characters:string[];locationId?:string;
-      cinematography:MasterStoryDraft['shots'][number]['cinematography'];production:MasterStoryDraft['shots'][number]['production']}>}>;
+      transitionAfter?:{type:'cut'|'crossfade'|'dip_black'|'dip_white';durationFrames:number};cinematography:MasterStoryDraft['shots'][number]['cinematography'];production:MasterStoryDraft['shots'][number]['production']}>}>;
 }
 export function validateCreativeInput(input:StoryCreativeInput,limits:StoryReleaseLimits):StoryCreativeInput {
   if(!input || Object.keys(input).some(k=>!['title','idea','motionDirection','durationFrames','aspect','style','objective','audience','sources','protectedCopy','identityConstraints','context','productionStyle'].includes(k)))throw Error('Invalid creative input');
@@ -70,16 +70,17 @@ export function compileDirectorPlan(raw:unknown,request:StoryDirectorRequest,lim
     timeline:{...base,id:identity('timeline'),type:'timeline',phase:'planning',output:{width:limits.formats.find(f=>f.aspect===request.input.aspect)!.width,height:limits.formats.find(f=>f.aspect===request.input.aspect)!.height,aspectRatio:request.input.aspect,frameRate:{...limits.frameRate},durationFrames:request.input.durationFrames},assets:[],tracks:[{id:'visual-plan',kind:'video',items:[]}],transitions:[]}};
   const selection=productionStyleIntent(request);
   if(selection){validateProductionStyle(selection);const resolved=!request.productionStyle&&selection.resolvedId?structuredClone(selection):resolvedProductionStyle(selection,p.continuity.productionStyle??(request.action==='refine'&&!request.productionStyle?request.current?.bible.continuity.productionStyle:undefined)),profile=productionStyleProfile(resolved.resolvedId!);doc.bible.continuity.productionStyle=resolved;doc.bible.continuity.productionMedium=profile.id==='custom'?p.continuity.productionMedium||profile.label:profile.label;validateProductionStyleRestrictions(resolved,restrictions);if(doc.input)doc.input.productionStyle=structuredClone(resolved);}
-  const durations=new Map<string,number>();
+  const durations=new Map<string,number>(),joins:Array<{shotId:string;type:'cut'|'crossfade'|'dip_black'|'dip_white';durationFrames:number}>=[];
   p.scenes.forEach((s,i)=>{
     if(Object.keys(s).some(k=>!['title','intent','emotion','environment','audioIntent','transitionIntent','shots'].includes(k))||!Array.isArray(s.shots)||!s.shots.length)throw Error('Invalid scene/shot structure');
     const sceneId=identity('scene-'+i);doc.scenes.push({...base,id:sceneId,type:'scene',title:s.title,narrativeIntent:s.intent,emotion:s.emotion,environment:s.environment,audioIntent:s.audioIntent,transitionIntent:s.transitionIntent,shots:[]});
     s.shots.forEach((q,j)=>{
-      if(Object.keys(q).some(k=>!['title','durationFrames','intent','characters','locationId','cinematography','production'].includes(k))||!Number.isSafeInteger(q.durationFrames)||q.durationFrames<1)throw Error('Invalid planned shot');
-      const id=identity('shot-'+i+'-'+j);durations.set(id,q.durationFrames);doc.shots.push({...base,id,type:'shot',sceneId,title:q.title,intent:q.intent,characters:q.characters,...(q.locationId?{locationId:q.locationId}:{}),dialogue:[],soundCues:[],evidenceIds:[],assets:[],cinematography:q.cinematography,production:q.production});
+      if(Object.keys(q).some(k=>!['title','durationFrames','intent','characters','locationId','cinematography','production','transitionAfter'].includes(k))||!Number.isSafeInteger(q.durationFrames)||q.durationFrames<1)throw Error('Invalid planned shot');
+      const id=identity('shot-'+i+'-'+j);durations.set(id,q.durationFrames);if(q.transitionAfter!==undefined){const join=q.transitionAfter;if(!join||typeof join!=='object'||Array.isArray(join)||Object.keys(join).some(key=>!['type','durationFrames'].includes(key))||!['cut','crossfade','dip_black','dip_white'].includes(join.type)||!Number.isSafeInteger(join.durationFrames)||join.durationFrames<0||join.durationFrames>30||join.type==='cut'&&join.durationFrames!==0||join.type!=='cut'&&join.durationFrames<1)throw Error('Invalid planned transition');joins.push({shotId:id,...join});}doc.shots.push({...base,id,type:'shot',sceneId,title:q.title,intent:q.intent,characters:q.characters,...(q.locationId?{locationId:q.locationId}:{}),dialogue:[],soundCues:[],evidenceIds:[],assets:[],cinematography:q.cinematography,production:q.production});
     });
   });
   synchronizeStory(doc,durations);
+  for(const join of joins){const items=doc.timeline.tracks[0].items,index=items.findIndex(item=>item.binding.shot.id===join.shotId);if(index===items.length-1){if(join.type!=='cut')throw Error('A final shot cannot transition to a missing shot');continue;}if(join.durationFrames>Math.floor(Math.min(items[index].durationFrames,items[index+1].durationFrames)/2))throw Error('Planned transition exceeds its neighboring shot budget');doc.timeline.transitions.push({id:'planned-join-'+join.shotId,type:join.type,fromItemId:items[index].id,toItemId:items[index+1].id,atFrame:items[index+1].startFrame,durationFrames:join.durationFrames,preserveDuration:true});}
   if(doc.timeline.output.durationFrames!==request.input.durationFrames)throw Error('AI timing differs from requested total; no silent pacing change');
   if(request.current && request.action==='refine') {
     if(request.expectedHash!==storyFingerprint(request.current))throw Error('Stale refinement input');

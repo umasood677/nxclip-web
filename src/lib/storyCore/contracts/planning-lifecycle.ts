@@ -30,6 +30,7 @@ export function synchronizeStory(doc: MasterStoryDraft, durations: Map<string, n
     const frames = durations.get(q.id); if (!frames || !Number.isSafeInteger(frames) || frames < 1) throw Error('Shot duration must be whole positive frames');
     const row = { id: 'item-' + q.id, startFrame: start, durationFrames: frames, keyframes: [], binding: { disposition: 'planned' as const, shot: ref('shot', q), sceneId: s.id } }; start += frames; return row;
   }));
+  const items=doc.timeline.tracks[0].items;doc.timeline.transitions=doc.timeline.transitions.flatMap(join=>{const index=items.findIndex(item=>item.id===join.fromItemId),to=items[index+1];return index>=0&&to?.id===join.toItemId?[{...join,atFrame:to.startFrame}]:[];});
   Object.assign(doc.timeline, base); doc.timeline.output.durationFrames = start;
   return doc;
 }

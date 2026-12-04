@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {createStoryExample} from '@/lib/storyCore/contracts/planning-lifecycle';
+import {createStoryExample,synchronizeStory} from '@/lib/storyCore/contracts/planning-lifecycle';
 import {INITIAL_STORY_LIMITS,storyFingerprint,validateMasterStory} from '@/lib/storyCore/contracts/planning';
 import {applyDirectorChanges,directorChanges,directorChangeStale,recentDirectorEdits} from './storyDirectorReview';
 import {compileStoryVisualPrompt} from '@/lib/storyCore/contracts/visual-treatment';
@@ -36,3 +36,9 @@ test('Director timing changes use canonical synchronization and remain an atomic
 });
 
 test('Direction field application preserves its already-authorized pinned Master lineage',()=>{const master=createStoryExample('beauty'),direction=structuredClone(master);direction.id='direction-reviewed';direction.upstream=[{kind:'story-version',id:master.id,version:master.version,contentHash:storyFingerprint(master),policy:'pinned'}];const candidate=structuredClone(direction);candidate.narrative.treatment+=' Refined with controlled emotion';const rows=directorChanges(direction,candidate);const applied=applyDirectorChanges(direction,candidate,rows,'Improve emotion',INITIAL_STORY_LIMITS);assert.deepEqual(applied.upstream,direction.upstream);assert.equal(applied.directorEdits?.length,1);});
+
+ test('planned transition refinement is reviewable per shot and is not smuggled in with a timing-only Apply',()=>{
+ const before=createStoryExample('beauty'),candidate=structuredClone(before),items=candidate.timeline.tracks[0].items;candidate.timeline.transitions=[{id:'planned',type:'crossfade',fromItemId:items[0].id,toItemId:items[1].id,atFrame:items[1].startFrame,durationFrames:12,preserveDuration:true}];
+ const changes=directorChanges(before,candidate),join=changes.find(row=>row.field==='transitionAfter')!;assert.ok(join);assert.equal(join.before,'Cut');assert.equal(join.after,'Crossfade · 0.4 seconds');const applied=applyDirectorChanges(before,candidate,[join],'Refine transitions',INITIAL_STORY_LIMITS);assert.deepEqual(applied.timeline.transitions,candidate.timeline.transitions);
+ candidate.timeline.tracks[0].items[0].durationFrames+=30;candidate.timeline.tracks[0].items[1].durationFrames-=30;synchronizeStory(candidate,new Map(candidate.timeline.tracks[0].items.map(item=>[item.binding.shot.id,item.durationFrames])));const timingRow=directorChanges(before,candidate).find(row=>row.field==='timing')!;const timed=applyDirectorChanges(before,candidate,[timingRow],'Adjust pacing',INITIAL_STORY_LIMITS);assert.equal(timed.timeline.transitions.length,0);assert.equal(timed.timeline.output.durationFrames,900);
+ });

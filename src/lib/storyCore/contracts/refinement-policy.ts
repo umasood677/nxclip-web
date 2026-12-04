@@ -64,10 +64,12 @@ export function constrainRefinement(current:MasterStoryDraft,candidate:MasterSto
       if(allowed.has('narrative'))shot.intent=proposed.intent;
       for(const key of ['framing','angle','camera'] as const)if(allowed.has('cinematography'))shot.cinematography[key]=proposed.cinematography[key];
       if(allowed.has('lighting'))shot.cinematography.lighting=proposed.cinematography.lighting;
-      if(allowed.has('motion')){shot.cinematography.motion=proposed.cinematography.motion;shot.cinematography.action=proposed.cinematography.action;}
+      if(allowed.has('motion'))shot.cinematography.motion=proposed.cinematography.motion;
+      if(allowed.has('motion')||allowed.has('emotion'))shot.cinematography.action=proposed.cinematography.action;
       if(['medium','appearance','environment','treatment','emotion','continuity','cinematography','lighting','palette','wardrobe'].some(value=>allowed.has(value as RefinementProperty)))shot.cinematography.visual=proposed.cinematography.visual;
     }
-    if(root&&allowed.has('pacing'))next.timeline=structuredClone(candidate.timeline);
+    if(root&&allowed.has('pacing')){const transitions=next.timeline.transitions;next.timeline=structuredClone(candidate.timeline);if(!allowed.has('transitions'))next.timeline.transitions=transitions;}
+    if(allowed.has('transitions')){const selected=new Set(next.timeline.tracks[0].items.filter(item=>root||next.shots.some(shot=>shot.id===item.binding.shot.id&&(scope.kind==='scene'?shot.sceneId===scope.id:shot.id===scope.id))).map(item=>item.id));next.timeline.transitions=[...next.timeline.transitions.filter(join=>!selected.has(join.fromItemId)),...structuredClone(candidate.timeline.transitions.filter(join=>selected.has(join.fromItemId)))];}
   }
   const durations=new Map(next.timeline.tracks[0].items.map(item=>[item.binding.shot.id,item.durationFrames]));
   synchronizeStory(next,durations);
@@ -75,4 +77,4 @@ export function constrainRefinement(current:MasterStoryDraft,candidate:MasterSto
 }
 
 /** Exclude revision/hash bookkeeping and audit entries from meaningful-change checks. */
-export function directorEffectiveProperties(doc:MasterStoryDraft){return {title:doc.title,creativeIntent:doc.creativeIntent,narrative:doc.narrative,continuity:doc.bible.continuity,characters:doc.bible.characters,locations:doc.bible.locations,sources:doc.sources,scenes:doc.scenes.map(value=>({id:value.id,title:value.title,intent:value.narrativeIntent,emotion:value.emotion,environment:value.environment,audio:value.audioIntent,transition:value.transitionIntent})),shots:doc.shots.map(value=>({id:value.id,sceneId:value.sceneId,title:value.title,intent:value.intent,characters:value.characters,location:value.locationId,cinematography:value.cinematography,production:value.production})),timing:doc.timeline.tracks[0].items.map(value=>({shot:value.binding.shot.id,start:value.startFrame,duration:value.durationFrames})),output:doc.timeline.output};}
+export function directorEffectiveProperties(doc:MasterStoryDraft){return {title:doc.title,creativeIntent:doc.creativeIntent,narrative:doc.narrative,continuity:doc.bible.continuity,characters:doc.bible.characters,locations:doc.bible.locations,sources:doc.sources,scenes:doc.scenes.map(value=>({id:value.id,title:value.title,intent:value.narrativeIntent,emotion:value.emotion,environment:value.environment,audio:value.audioIntent,transition:value.transitionIntent})),shots:doc.shots.map(value=>({id:value.id,sceneId:value.sceneId,title:value.title,intent:value.intent,characters:value.characters,location:value.locationId,cinematography:value.cinematography,production:value.production})),timing:doc.timeline.tracks[0].items.map(value=>({shot:value.binding.shot.id,start:value.startFrame,duration:value.durationFrames})),transitions:doc.timeline.transitions,output:doc.timeline.output};}

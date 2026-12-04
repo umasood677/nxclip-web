@@ -1,0 +1,6 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {createStoryExample} from '@/lib/storyCore/contracts/planning-lifecycle';
+import {directionCardSummary} from './directionPresentation';
+test('existing directions with a repeated synopsis show their saved treatments without mutating approved content',()=>{const directions=[0,1,2].map(index=>{const doc=createStoryExample('single');doc.narrative.treatment=['Patient observational realism','An energetic detail-driven discovery','Intimate performance and quiet tension'][index];return doc;});const before=JSON.stringify(directions);assert.deepEqual(directions.map(doc=>directionCardSummary(doc,directions)),directions.map(doc=>doc.narrative.treatment));assert.equal(JSON.stringify(directions),before);});
+test('new direction-specific summaries remain primary and long legacy treatments are concise on cards',()=>{const doc=createStoryExample('single');doc.narrative.concept='An intimate interpretation built around withheld emotion.';assert.equal(directionCardSummary(doc,[doc]),doc.narrative.concept);const second=structuredClone(doc);second.narrative.treatment='A long saved cinematic treatment. '.repeat(20);doc.narrative.treatment=second.narrative.treatment;assert.ok(directionCardSummary(doc,[doc,second]).length<=240);assert.ok(directionCardSummary(doc,[doc,second]).endsWith('…'));});

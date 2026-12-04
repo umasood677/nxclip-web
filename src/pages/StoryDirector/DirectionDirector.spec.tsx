@@ -1,0 +1,10 @@
+import React from 'react';
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {renderToStaticMarkup} from 'react-dom/server';
+import {createStoryExample} from '@/lib/storyCore/contracts/planning-lifecycle';
+import {DirectionDirector} from './DirectionDirector';
+const directions=[0,1,2].map(index=>{const doc=createStoryExample('single');doc.id='direction-'+index;doc.title=['Observation','Discovery','Choice'][index];return doc;});
+const render=(checked:number)=>renderToStaticMarkup(<DirectionDirector direction={directions[2]} allDirections={directions} batchTargets={directions.slice(0,checked)} sceneId={directions[2].scenes[0].id} shotId={directions[2].shots[0].id} disabled={false} directionOnly onApply={async()=>{throw Error('Render cannot apply or generate');}}/>);
+test('one chosen direction is the only default target; batch alternatives are clearly grouped',()=>{const html=render(1),target=html.match(/<select aria-label="Creative Director target"[^>]*>([\s\S]*?)<\/select>/)![1];assert.match(target,/<option value="direction-2" selected="">/);assert.doesNotMatch(target,/<option value="(?:direction-0|direction-1|all|selected)" selected/);assert.ok(html.includes('Refine one direction'));assert.ok(html.includes('Refine multiple directions'));assert.ok(html.includes('Refine all 3 directions'));assert.ok(html.includes('Only “Choice” will be refined. Other directions stay unchanged.'));assert.ok(!html.includes('Selected directions (1)'));assert.ok(!html.includes('Checked directions only (1)'));});
+test('checked-card batch refinement is available only when there are multiple checked cards',()=>{assert.ok(render(2).includes('Checked directions only (2)'));assert.ok(!render(0).includes('Checked directions only'));});
