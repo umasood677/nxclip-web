@@ -3,7 +3,7 @@
 .story-engine-page:has([data-story-workspace]) .sd-engine-breadcrumb{min-height:0;padding:0;font-size:11px;flex-shrink:0}
 .story-engine-page:has([data-story-workspace]) .sd-engine-paths{margin:0;padding:0;border:0;gap:4px;justify-content:flex-end}
 .story-engine-page:has([data-story-workspace]) .sd-engine-paths a{font-size:11px;padding:5px 8px;min-height:30px;gap:5px}
-.story-engine-page [data-story-workspace] .sd-topline{min-height:40px;gap:10px;margin:0 0 6px;padding:0 0 4px}
+.story-engine-page [data-story-workspace] .sd-topline{min-height:36px;gap:10px;margin:0 0 6px;padding:0 0 4px}
 .story-engine-page [data-story-workspace] .sd-title{gap:8px}.story-engine-page [data-story-workspace] .sd-title h1{font-size:16px;line-height:1.3}.story-engine-page [data-story-workspace] .sd-title>div>span{font-size:10px}
 .story-engine-page [data-story-workspace] .sd-actions{gap:5px}.story-engine-page [data-story-workspace] .sd-actions button{min-height:30px;height:30px;font-size:11px;padding:4px 10px}.story-engine-page [data-story-workspace] .sd-actions button[data-size=icon]{width:30px;padding:4px}
 .story-engine-page [data-story-workspace] .sd-stages{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;padding:4px;margin:0 0 10px;border:1px solid var(--sd-line,#343341);border-radius:8px;background:color-mix(in srgb,var(--sd-surface,#171722) 92%,transparent)}
@@ -35,3 +35,5 @@
 .story-engine-library .sd-engine-paths .sd-library-new-story:hover{background:#ffc28f;color:#271506}
 .story-engine-library .se-library-page{gap:14px}.story-engine-library .se-library-controls{padding:9px;gap:8px}
 @media(max-width:760px){.story-engine-library .sd-engine-navigation{align-items:flex-start;flex-direction:column;gap:5px;margin-bottom:8px}.story-engine-library .sd-engine-paths{width:100%;flex-wrap:wrap}.story-engine-library .sd-engine-paths a:last-child{margin-left:0}.story-engine-library .se-library-controls{gap:7px}.story-engine-library .se-library-controls form{min-width:0;flex-basis:100%}.story-engine-library .se-library-controls select{flex:1 1 calc(50% - 7px);min-width:0;max-width:none}}
+
+.story-engine-page [data-story-workspace][data-workflow-stage=Directions] .sd-stages{margin-bottom:6px}
