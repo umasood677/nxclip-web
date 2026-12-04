@@ -13,7 +13,7 @@ import {DirectorSuggestionReview} from './DirectorSuggestionReview';
 import StoryDirectorWorkspace from './StoryDirectorWorkspace';
 import StoryProductionPanel from './StoryProductionPanel';
 import {StoryCreativeInputPanel,type StorySourceOption,type DirectorInputStatus} from './StoryCreativeInputPanel';
-import {productionStyleFromQuery,initialComposerInput,composerContext,planningComposerInput,readComposerDraft,saveComposerDraft,clearComposerDraft,readComposerSources,referenceKey} from './storyComposerContext';
+import {productionStyleFromQuery,initialComposerInput,composerContext,planningComposerInput,readComposerDraft,saveComposerDraft,clearComposerDraft,readComposerSources,referenceKey,recoveredComposerInput} from './storyComposerContext';
 
 const api=contentApi.storyDirector;
 const retainedRequestKey='nxclip.story-director.pending-request.v1';
@@ -67,7 +67,7 @@ export default function LiveStoryDirector({embedded=false,mode='original',quick=
             if(outcome.status==='not-submitted'){releaseUnsubmitted();}
             else if(outcome.requiresReview||outcome.status==='failed'){explainFailure(outcome);}
             else if(document){const adjusted=outcome.result?.timingAdjustment;if(adjusted)setTimingNotice(`Saved story timing was fitted from ${adjusted.originalFrames/30}s to ${adjusted.targetFrames/30}s without another AI charge. Review every scene before approving.`);reviewRequested.current=true;setRequestUncertain(false);setDecisionDismissed(true);setAuthorization(null);setCostApproved(false);
-              if(filled){const working=restoredDraft&&storyFingerprint(restoredDraft)!==storyFingerprint(retained.input)?restoredDraft:filled;setInput(working);setAssistedPlan({document,input:filled});setMessage('Your saved AI planning is restored. No new AI request was made.');}
+              if(filled){const working=recoveredComposerInput(restoredDraft,retained.input,filled,mode,readComposerSources(readiness.ownerId));setInput(working);setAssistedPlan({document,input:filled});setMessage('Your saved AI planning is restored. No new AI request was made.');}
               else{setDoc(document);setInput(document.input);setMessage('Your saved story plan is restored.');}
               setQuery(previous=>{const next=new URLSearchParams(previous);for(const key of ['assisted','review','idea','style','productionStyle'])next.delete(key);next.set('compose','1');return next;},{replace:true});
             }

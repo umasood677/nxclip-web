@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {attachComposerSource,composerContext,customDirectionCount,initialComposerInput,planningComposerInput,readComposerDraft,readComposerSources,removeComposerSource,saveComposerDraft,type StorySourceOption} from './storyComposerContext';
+import {attachComposerSource,composerContext,customDirectionCount,initialComposerInput,planningComposerInput,readComposerDraft,readComposerSources,removeComposerSource,saveComposerDraft,recoveredComposerInput,type StorySourceOption} from './storyComposerContext';
 const asset=(id:string,kind:'content'|'brand-kit'|'brand-asset'='content',brandKitId?:string,assetRole?:string):StorySourceOption=>({id,title:id,mediaType:kind==='brand-kit'?'brand-kit':'image',mediaPath:kind==='content'?'/content/'+id+'/media':undefined,brandKitId,assetRole,reference:{kind,id,version:1,contentHash:'a'.repeat(64),policy:'latest'}});
 function memory(){const values=new Map<string,string>();return {getItem:(key:string)=>values.get(key)??null,setItem:(key:string,value:string)=>{values.set(key,value);},removeItem:(key:string)=>{values.delete(key);}};}
 test('home continuation retains complete owner-bound hybrid input without creating another project',()=>{
@@ -37,4 +37,12 @@ test('AI-filled fields are distinguished from custom user settings',()=>{
  const input={...initialComposerInput(),title:'AI title',motionDirection:'AI motion',objective:'AI objective',audience:'AI audience'};
  input.context={...composerContext(input,'original'),inferredFields:['title','motionDirection','objective','audience']};assert.equal(customDirectionCount(input),0);
  input.context.inferredFields=['motionDirection','objective','audience'];assert.equal(customDirectionCount(input),1);
+});
+
+test('recovered planning replaces an unchanged draft even when quote normalization filled originalIdea',()=>{
+ const draft={...initialComposerInput(),idea:'An astronaut receives a transmission.',productionStyle:{selectedId:'auto' as const}};
+ const submitted=planningComposerInput(draft,'original'),filled={...submitted,title:'Echoes of Tomorrow',motionDirection:'A slow reveal'};
+ assert.notDeepEqual(draft,submitted);assert.equal(recoveredComposerInput(draft,submitted,filled,'original'),filled);
+ const edited={...draft,title:'My edited title'};assert.equal(recoveredComposerInput(edited,submitted,filled,'original'),edited);
+ assert.equal(recoveredComposerInput(undefined,submitted,filled,'original'),filled);
 });

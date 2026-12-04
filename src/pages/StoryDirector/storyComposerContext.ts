@@ -1,6 +1,6 @@
 import {isDirectorPreference} from './directorSuggestion';
 import {PRODUCTION_STYLE_IDS,type ProductionStyleSelection,productionStyleSelection} from '@/lib/storyCore/contracts/production-style';
-import {validateComposerContext,type StoryCreativeInput,type StoryComposerContext} from '@/lib/storyCore/contracts/planning';
+import {storyFingerprint,validateComposerContext,type StoryCreativeInput,type StoryComposerContext} from '@/lib/storyCore/contracts/planning';
 import type {StoryReference} from '@/lib/storyCore/contracts/model';
 
 export type CreationMode=StoryComposerContext['creationMode'];
@@ -48,6 +48,10 @@ export function planningComposerInput(input:StoryCreativeInput,mode:CreationMode
  return {...input,...(productionStyleSelection(input)?{productionStyle:productionStyleSelection(input)}:{}),protectedCopy:input.protectedCopy.filter(s=>s.trim()),identityConstraints:input.identityConstraints.filter(s=>s.trim()),context:{...c,originalIdea:c.originalIdea||input.idea,additionalRestrictions:c.additionalRestrictions.filter(s=>s.trim())},idea:input.idea.trim()||(mode==='product'?'Develop an original story around the selected product. Preserve its identity, packaging, branding and approved copy.':mode==='image'?'Develop an original story from the selected primary image. Describe supported visible details and plausible motion without inventing identity or claims.':'')};
 }
 type Draft={owner:string;at:number;input:StoryCreativeInput;assets?:StorySourceOption[]};
+/** Compare the submitted form after the same normalization used for its quote. */
+export function recoveredComposerInput(draft:StoryCreativeInput|undefined,submitted:StoryCreativeInput,filled:StoryCreativeInput,mode:CreationMode,assets:StorySourceOption[]=[]):StoryCreativeInput {
+ return draft&&storyFingerprint(planningComposerInput(draft,mode,assets))!==storyFingerprint(submitted)?draft:filled;
+}
 const draftKey='nxclip.story-composer.current.v1';
 function draftStorage():Storage|undefined {try{return typeof window==='undefined'?undefined:window.sessionStorage;}catch{return undefined;}}
 function checkedDraft(owner:string,storage:Pick<Storage,'getItem'>|undefined):Draft|undefined {
