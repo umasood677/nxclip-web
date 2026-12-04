@@ -3,6 +3,7 @@ import path from "path";
 import dotenv from "dotenv";
 import { GoogleGenAI } from "@google/genai";
 import axios from "axios";
+import {storyDirectorBody} from './src/server/storyDirectorBody';
 
 dotenv.config({ path: ".env.local" });
 dotenv.config();
@@ -11,6 +12,7 @@ async function startServer() {
   const app = express();
   const PORT = Number(process.env.PORT) || 3000;
 
+  app.use('/api/gateway-proxy/content/story-director',...storyDirectorBody());
   app.use(express.json());
 
   // Gemini AI Proxy
