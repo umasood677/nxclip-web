@@ -15,7 +15,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: umasood677/nxclip
-          ref: ad6eac03ebfa30d5f565c01018ca2c117a370aa6
+          ref: fecc1eb13823c75a7be86de217aa2b2c27c488be
           path: .ci/backend
           token: ${{ secrets.W8_RELEASE_READ_TOKEN }}
           persist-credentials: false
