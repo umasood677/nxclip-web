@@ -23,6 +23,8 @@ export interface ExecuteStoryDirector extends StoryDirectorRequest { approvedQuo
 export interface RefinementOutcome {status:'changed'|'unchanged';reason:string;focuses:string[]}
 export interface DirectorModelPlan {
   refinementExplanation?:string;
+  conceptMoment?:{sceneIndex:number;shotIndex:number;rationale:string};
+  narrativeReview?:{conflicts:string[]};
   creativeInput?:Partial<Pick<StoryCreativeInput,'idea'|'title'|'motionDirection'|'style'|'objective'|'audience'>>;
   title:string; narrative:Narrative; continuity:CreativeContinuity;
   characters:MasterStoryDraft['bible']['characters']; locations:MasterStoryDraft['bible']['locations'];
@@ -61,7 +63,8 @@ export function compileDirectorPlan(raw:unknown,request:StoryDirectorRequest,lim
   validateCreativeInput(request.input,limits);
   if(!raw||typeof raw!=='object'||JSON.stringify(raw).length>150000)throw Error('Invalid bounded story response');
   const p=raw as DirectorModelPlan;
-  if(Object.keys(p).some(k=>!['title','narrative','continuity','characters','locations','scenes','creativeInput','refinementExplanation'].includes(k))||!Array.isArray(p.scenes)||p.scenes.length<1||p.scenes.length>limits.maxScenes)throw Error('Invalid scene response');
+  if(Object.keys(p).some(k=>!['title','narrative','continuity','characters','locations','scenes','creativeInput','refinementExplanation','conceptMoment','narrativeReview'].includes(k))||!Array.isArray(p.scenes)||p.scenes.length<1||p.scenes.length>limits.maxScenes)throw Error('Invalid scene response');
+  if(p.narrativeReview!==undefined&&(!p.narrativeReview||Object.keys(p.narrativeReview).some(k=>k!=='conflicts')||!Array.isArray(p.narrativeReview.conflicts)||p.narrativeReview.conflicts.length))throw Error('Direction contradicts approved narrative facts; retain this response for review.');
   if(p.creativeInput)validateDirectorDefaults(p.creativeInput);
   if(p.refinementExplanation!==undefined&&(typeof p.refinementExplanation!=='string'||p.refinementExplanation.length>1000))throw Error('Invalid refinement explanation');
   const base={schemaVersion:'1.1' as const,projectId:request.projectId,version:request.current?request.current.version+1:1,origin:'ai' as const,upstream:[],approvals:[]};
@@ -82,6 +85,7 @@ export function compileDirectorPlan(raw:unknown,request:StoryDirectorRequest,lim
       const id=identity('shot-'+i+'-'+j);durations.set(id,q.durationFrames);if(q.transitionAfter!==undefined){const join=q.transitionAfter;if(!join||typeof join!=='object'||Array.isArray(join)||Object.keys(join).some(key=>!['type','durationFrames'].includes(key))||!['cut','crossfade','dip_black','dip_white'].includes(join.type)||!Number.isSafeInteger(join.durationFrames)||join.durationFrames<0||join.durationFrames>30||join.type==='cut'&&join.durationFrames!==0||join.type!=='cut'&&join.durationFrames<1)throw Error('Invalid planned transition');joins.push({shotId:id,...join});}doc.shots.push({...base,id,type:'shot',sceneId,title:q.title,intent:q.intent,characters:q.characters,...(q.locationId?{locationId:q.locationId}:{}),dialogue:[],soundCues:q.soundCues??structuredClone(request.current?.shots.find(shot=>shot.id===id)?.soundCues??[]),evidenceIds:[],assets:[],cinematography:q.cinematography,production:q.production});
     });
   });
+  if(p.conceptMoment!==undefined){const moment=p.conceptMoment;if(!moment||Object.keys(moment).some(k=>!['sceneIndex','shotIndex','rationale'].includes(k))||!Number.isSafeInteger(moment.sceneIndex)||!Number.isSafeInteger(moment.shotIndex)||moment.sceneIndex<0||moment.shotIndex<0||!p.scenes[moment.sceneIndex]?.shots[moment.shotIndex]||typeof moment.rationale!=='string'||!moment.rationale.trim()||moment.rationale.length>1000)throw Error('Invalid representative concept moment');doc.conceptMoment={shotId:identity('shot-'+moment.sceneIndex+'-'+moment.shotIndex),rationale:moment.rationale};}else if(request.current?.conceptMoment)doc.conceptMoment=structuredClone(request.current.conceptMoment);
   synchronizeStory(doc,durations);
   for(const join of joins){const items=doc.timeline.tracks[0].items,index=items.findIndex(item=>item.binding.shot.id===join.shotId);if(index===items.length-1){if(join.type!=='cut')throw Error('A final shot cannot transition to a missing shot');continue;}if(join.durationFrames>Math.floor(Math.min(items[index].durationFrames,items[index+1].durationFrames)/2))throw Error('Planned transition exceeds its neighboring shot budget');doc.timeline.transitions.push({id:'planned-join-'+join.shotId,type:join.type,fromItemId:items[index].id,toItemId:items[index+1].id,atFrame:items[index+1].startFrame,durationFrames:join.durationFrames,preserveDuration:true});}
   if(doc.timeline.output.durationFrames!==request.input.durationFrames)throw Error('AI timing differs from requested total; no silent pacing change');

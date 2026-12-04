@@ -30,7 +30,7 @@ export type PlanningScene = Omit<Scene, 'schemaVersion'> & {
 };
 export type PlanningShot = Omit<ShotPlan, 'schemaVersion'> & {
   schemaVersion: '1.1'; title: string;
-  cinematography: { framing: string; angle: string; camera: string; action: string; lighting: string; visual: string; motion: string };
+  cinematography: { framing: string; angle: string; camera: string; action: string; environmentAction?:string; lighting: string; visual: string; motion: string };
   production: { method: 'camera' | 'footage' | 'composition' | 'i2v'; sourceType: 'image' | 'video'; restrictions: string[] };
 };
 export interface PlannedBinding { disposition: 'planned'; shot: StoryReference; sceneId: string }
@@ -54,6 +54,8 @@ export interface MasterStoryDraft {
   sources: StoryReference[]; bible: PlanningBible; scenes: PlanningScene[]; shots: PlanningShot[];
   timeline: PlanningTimeline;
   directorEdits?:StoryDirectorEdit[];
+  /** Representative frame chosen in the existing planning call; absent on older projects. */
+  conceptMoment?:{shotId:string;rationale:string};
 }
 export interface StoryCreativeInput {
   title: string; idea: string; motionDirection: string; durationFrames: number; aspect: string;
@@ -139,8 +141,9 @@ export function validatePhaseTimeline(input: unknown): PlanningTimeline | Produc
 }
 export function validateMasterStory(input: unknown, ownerId: string, limits: StoryReleaseLimits, authority: StorySourceAuthority): MasterStoryDraft {
   requireValue([limits.maxDurationFrames, limits.maxScenes, limits.maxShots].every(n => Number.isSafeInteger(n) && n > 0), 'Invalid trusted release limits');
-  safe(input); keys(input, ['schemaVersion', 'type', 'phase', 'id', 'projectId', 'version', 'ownerId', 'title', 'origin', 'upstream', 'approvals', 'example', 'creativeIntent', 'narrative', 'sources', 'bible', 'scenes', 'shots', 'timeline'], ['input','directorEdits']);
+  safe(input); keys(input, ['schemaVersion', 'type', 'phase', 'id', 'projectId', 'version', 'ownerId', 'title', 'origin', 'upstream', 'approvals', 'example', 'creativeIntent', 'narrative', 'sources', 'bible', 'scenes', 'shots', 'timeline'], ['input','directorEdits','conceptMoment']);
   const doc = input as unknown as MasterStoryDraft;
+  if(doc.conceptMoment!==undefined){keys(doc.conceptMoment,['shotId','rationale']);string(doc.conceptMoment.rationale);requireValue(doc.conceptMoment.rationale.trim().length>0&&doc.conceptMoment.rationale.length<=1000&&doc.shots.some(shot=>shot.id===doc.conceptMoment!.shotId),'Invalid representative concept moment');}
   if(doc.directorEdits!==undefined){
     requireValue(Array.isArray(doc.directorEdits)&&doc.directorEdits.length<=60&&JSON.stringify(doc.directorEdits).length<=400000,'Director change history exceeds bounds');
     const seen=new Set<string>();
@@ -193,7 +196,7 @@ export function validateMasterStory(input: unknown, ownerId: string, limits: Sto
   for (const shot of doc.shots) {
     const { title, cinematography, production, ...base } = shot; string(title);
     validateStoryDocument({ ...base, schemaVersion: '1.0' });
-    keys(cinematography, ['framing', 'angle', 'camera', 'action', 'lighting', 'visual', 'motion']); Object.values(cinematography).forEach(string);
+    keys(cinematography, ['framing', 'angle', 'camera', 'action', 'lighting', 'visual', 'motion'],['environmentAction']); Object.values(cinematography).forEach(string);
     keys(production, ['method', 'sourceType', 'restrictions']); strings(production.restrictions);
     requireValue(['camera', 'footage', 'composition', 'i2v'].includes(production.method) && ['image', 'video'].includes(production.sourceType), 'Invalid production recommendation');
     requireValue(shot.characters.every(id=>doc.bible.characters.some(c=>c.id===id))&&(!shot.locationId||doc.bible.locations.some(l=>l.id===shot.locationId)),'Shot identity/location differs from StoryBible');

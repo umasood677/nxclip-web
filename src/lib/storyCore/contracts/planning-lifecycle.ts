@@ -17,6 +17,7 @@ const ref = (kind: StoryReference['kind'], doc: { id: string; version: number })
 const duration = (doc: MasterStoryDraft, id: string) => doc.timeline.tracks[0].items.find(i => i.binding.shot.id === id)!.durationFrames;
 /** One canonical IR clock. Rebuild identities/references after an atomic draft edit. */
 export function synchronizeStory(doc: MasterStoryDraft, durations: Map<string, number>): MasterStoryDraft {
+  if(doc.conceptMoment&&!doc.shots.some(shot=>shot.id===doc.conceptMoment!.shotId))delete doc.conceptMoment;
   const base = { schemaVersion: '1.1' as const, projectId: doc.projectId, version: doc.version, origin: doc.origin, upstream: [], approvals: [] };
   Object.assign(doc.bible, base);
   for (const q of doc.shots) Object.assign(q, base);

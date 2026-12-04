@@ -80,6 +80,7 @@ export function constrainRefinement(current:MasterStoryDraft,candidate:MasterSto
       if(allowed.has('audio'))shot.soundCues=structuredClone(proposed.soundCues);
       for(const key of ['framing','angle','camera'] as const)if(allowed.has('cinematography'))shot.cinematography[key]=proposed.cinematography[key];
       if(allowed.has('lighting'))shot.cinematography.lighting=proposed.cinematography.lighting;
+      if(policy.focuses.some(focus=>focus.id==='motion')||allowed.has('environment')){if(proposed.cinematography.environmentAction!==undefined)shot.cinematography.environmentAction=proposed.cinematography.environmentAction;}
       if(allowed.has('motion')){shot.cinematography.motion=proposed.cinematography.motion;shot.cinematography.camera=proposed.cinematography.camera;}
       if(allowed.has('motion')||allowed.has('emotion'))shot.cinematography.action=proposed.cinematography.action;
       if(['medium','appearance','environment','treatment','emotion','continuity','cinematography','lighting','palette','wardrobe'].some(value=>allowed.has(value as RefinementProperty)))shot.cinematography.visual=proposed.cinematography.visual;
