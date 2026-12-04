@@ -14,3 +14,5 @@
 .sd-style-selected>.sd-style-selected-art{flex:0 0 54px;width:54px;height:38px;display:block;overflow:hidden;border-radius:5px}
 .sd-style-art{height:125px}.sd-style-auto .sd-style-art{height:76px;width:122px}.sd-production-style-contextual .sd-style-art{width:104px;height:76px}.sd-production-style-contextual .sd-style-card-copy{flex:1;min-width:0}.sd-style-gallery>button{background:#1d1c2d;border-color:#9685b526}.sd-style-card-copy{padding:9px}.sd-style-card-copy>span{line-height:1.4}.sd-style-gallery>.sd-style-auto .sd-style-card-copy strong svg{display:none}
 @media(max-width:480px){.sd-style-art{height:96px}.sd-style-auto .sd-style-art{width:100px;height:66px}.sd-style-selected>.sd-style-selected-art{flex-basis:46px;width:46px;height:34px}.sd-production-style-contextual .sd-style-art{width:90px}}
+
+.sd-production-style-gallery .sd-style-art{height:auto;aspect-ratio:16/9}.sd-production-style-gallery .sd-style-auto .sd-style-art{height:auto;aspect-ratio:16/9}

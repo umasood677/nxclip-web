@@ -12,6 +12,7 @@ export function ArtworkSequence({artworks,motion=true,label='Showcase artwork',f
  const current=frame<count?frame:0,next=(current+1)%count,previous=(current-1+count)%count;
  return <div ref={root} className="sd-approved-artwork" data-moving={moving} data-frame={current} data-count={count} aria-label={label}>{artworks.map((art,index)=><div key={art.src} className={'sd-approved-artwork-frame'+(index===current?' is-active':'')} aria-hidden={index!==current}>{visible&&(index===current||moving&&(index===next||index===previous))&&<img src={art.src} alt="" loading="lazy" decoding="async" draggable={false} style={{objectFit:fit}} width={art.width} height={art.height}/>}</div>)}</div>;
 }
-export function ProductionStyleArtwork({id,motion=true}:{id:ProductionStyleId;motion?:boolean}){
- return <div className="sd-style-artwork-scope" data-style={id}><ArtworkSequence artworks={PRODUCTION_STYLE_ARTWORK[id]} motion={motion} label={id+' production style variations'}/></div>;
+export function ProductionStyleArtwork({id,motion=true,composition='default'}:{id:ProductionStyleId;motion?:boolean;composition?:'default'|'landscape'}){
+ const all=PRODUCTION_STYLE_ARTWORK[id],landscape=all.filter(art=>art.width/art.height>=1.6);
+ return <div className="sd-style-artwork-scope" data-style={id} data-composition={composition}><ArtworkSequence artworks={composition==='landscape'&&landscape.length?landscape:all} fit={composition==='landscape'?'contain':'cover'} motion={motion} label={id+' production style variations'}/></div>;
 }

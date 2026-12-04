@@ -19,3 +19,5 @@
 .sd-approved-artwork-frame>img{display:block;width:100%;height:100%;object-position:center}.sd-style-artwork-scope[data-style=stop-motion] [data-moving=true] .is-active{animation-timing-function:steps(8,end)}
 
 .sd-approved-artwork .sd-approved-artwork-frame>img{width:100%;height:100%;max-width:none;object-fit:cover}
+
+.sd-style-artwork-scope[data-composition=landscape] .sd-approved-artwork[data-moving=true] .is-active{animation:none}
