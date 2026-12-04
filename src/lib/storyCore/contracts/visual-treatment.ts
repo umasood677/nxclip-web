@@ -52,6 +52,7 @@ export function storyVisualTreatment(direction: MasterStoryDraft, shot?: Plannin
     wardrobe: direction.bible.continuity.wardrobe,
     continuityConstraints: direction.bible.continuity.restrictions,
     approvedVisualPreferences: preferences.map(({scope,target,field}) => ({scope,target,field})),
+    renderingContract:profile?{medium:profile.label,characters:profile.characters,environment:profile.environment,cinematography:profile.cinematography,lighting:profile.lighting,motion:profile.motion,exclusions:profile.exclusions,priority:'This canonical production medium governs the entire image, including every character, material and environment. Reinterpret older inferred rendering descriptions within it; preserve identity and story facts, not the earlier medium. Style references never override this selected medium.'}:undefined,
     productionRequirements: profile ? 'Use the approved contextual character, environment, cinematography, lighting and motion treatment for '+profile.label+'. Preserve identity and production-method capabilities.' : liveAction
       ? 'Photograph real human actors with natural facial anatomy, authentic skin texture, realistic eyes and hair, photographic lighting, physically plausible materials, cinematic composition, realistic environmental integration and professional film color grading. Fantasy is the genre, not an instruction to illustrate. Do not render as digital illustration, fantasy game artwork, cartoon or stylized CGI. Preserve protected identity, narrative, products and exact copy.'
       : 'Follow the approved production medium. Genre alone does not prescribe illustration or animation.',
@@ -60,20 +61,22 @@ export function storyVisualTreatment(direction: MasterStoryDraft, shot?: Plannin
 }
 
 /** Remove conflicting medium adjectives only from creative rendering descriptions, never identity/copy. */
-function renderingText(value: string, liveAction: boolean): string {
+function renderingText(value: string, liveAction: boolean,medium?:string): string {
+  if(medium&&['animation-3d','animation-2d','illustration','stop-motion'].includes(medium))return value.replace(/photorealistic(?: digital doubles?)?|live[- ]action photography|photographic skin(?: detail)?|real human actors/gi,'the approved '+medium+' rendering');
   return liveAction ? value.replace(/digital illustration|fantasy game (?:artwork|art)|cartoon(?:ish)?|anime(?:-style)?|hand[- ]drawn illustration|stylized CGI/gi, 'live-action cinematography') : value;
 }
 
 export function compileStoryVisualPrompt(direction: MasterStoryDraft, options: {kind: 'concept'|'shot'|'character'|'environment'; shot?: PlanningShot; instruction?: string}): string {
   const treatment = storyVisualTreatment(direction, options.shot);
-  const liveAction = liveActionRequested(treatment.productionMedium);
-  const shots = (options.shot ? [options.shot] : direction.shots).map(shot => ({id: shot.id, sceneId: shot.sceneId, intent: shot.intent, cinematography: Object.fromEntries(Object.entries(shot.cinematography).map(([key, value]) => [key, renderingText(value, liveAction)]))}));
+  const liveAction = liveActionRequested(treatment.productionMedium),medium=treatment.productionStyle?.resolvedId??treatment.productionStyle?.selectedId,execution=storyDirectionExecution(direction,options.shot);
+  const {scenes:_scenes,shots:_shots,...executionContext}=execution;void _scenes;void _shots;
+  const shots = (options.shot ? [options.shot] : direction.shots).map(shot => ({id: shot.id, sceneId: shot.sceneId, intent: shot.intent,startFrame:execution.shots.find(item=>item.id===shot.id)!.startFrame,durationFrames:execution.shots.find(item=>item.id===shot.id)!.durationFrames,restrictions:shot.production.restrictions,soundCues:shot.soundCues, cinematography: Object.fromEntries(Object.entries(shot.cinematography).map(([key, value]) => [key, renderingText(value, liveAction,medium)]))}));
   const prompt = JSON.stringify({compilerVersion: STORY_VISUAL_PROMPT_VERSION,
     priority: 'Protected narrative/identity/product/exact-copy restrictions remain mandatory. User-applied visual preferences and production medium outrank AI-inferred artistic adjectives. Do not infer medium from story genre.',
     purpose: options.kind === 'concept' ? 'One representative concept artwork for this direction, not a shot storyboard. Edge-to-edge image in the requested aspect ratio; no black bars, letterboxing, borders, text, captions or contact sheet.' : 'One ' + options.kind + ' visual, using the same approved production treatment.',
-    title: direction.title, visualTreatment: treatment, directionExecution:storyDirectionExecution(direction,options.shot),
-    narrative: {concept: direction.narrative.concept, emotion:direction.narrative.emotion, treatment: renderingText(direction.narrative.treatment, liveAction)},
-    scenes: direction.scenes.filter(scene => !options.shot || scene.id === options.shot.sceneId).map(scene => ({id: scene.id, environment: renderingText(scene.environment, liveAction), emotion:scene.emotion, intent: scene.narrativeIntent})),
+    title: direction.title, visualTreatment: treatment, directionExecution:{...executionContext,rationale:renderingText(executionContext.rationale,liveAction,medium)},
+    narrative: {concept: direction.narrative.concept, emotion:direction.narrative.emotion, treatment: renderingText(direction.narrative.treatment, liveAction,medium)},
+    scenes: direction.scenes.filter(scene => !options.shot || scene.id === options.shot.sceneId).map(scene => ({id: scene.id, environment: renderingText(scene.environment, liveAction,medium), emotion:scene.emotion,audio:scene.audioIntent,transition:scene.transitionIntent, intent: scene.narrativeIntent})),
     shots, protectedCopy: direction.bible.continuity.approvedCopy, products: direction.bible.continuity.products,
     instruction: options.instruction ?? ''});
   if (prompt.length > STORY_VISUAL_PROMPT_LIMIT) throw Error('Shorten visual treatment details before generation; approved instructions were not truncated.');
@@ -81,8 +84,9 @@ export function compileStoryVisualPrompt(direction: MasterStoryDraft, options: {
 }
 
 export function storyAnimationPrompt(direction: MasterStoryDraft, shot: PlanningShot): string {
-  const treatment=storyVisualTreatment(direction,shot);
-  const prompt = JSON.stringify({compilerVersion:STORY_VISUAL_PROMPT_VERSION,directionExecution:storyDirectionExecution(direction,shot),visualTreatment:{productionStyle:treatment.productionStyle,storyGenre:treatment.storyGenre,productionMedium:treatment.productionMedium,artisticTheme:treatment.artisticTheme,characterRendering:treatment.characterRendering,environmentRendering:treatment.environmentRendering,lighting:treatment.lighting,colorGrading:treatment.colorGrading,visualRestrictions:treatment.visualRestrictions,continuityConstraints:treatment.continuityConstraints,productionRequirements:treatment.productionRequirements},emotion:direction.scenes.find(scene=>scene.id===shot.sceneId)?.emotion,shotVisual:shot.cinematography.visual,subjectAction:shot.cinematography.action,camera:shot.cinematography.camera,motion:shot.cinematography.motion,identity:'Preserve the approved source image identity, wardrobe, products and exact wording. Keep the approved production medium throughout animation.'});
+  const treatment=storyVisualTreatment(direction,shot),execution=storyDirectionExecution(direction,shot);
+  const {shots:_shots,...executionContext}=execution;void _shots;
+  const prompt = JSON.stringify({compilerVersion:STORY_VISUAL_PROMPT_VERSION,directionExecution:executionContext,shotTiming:execution.shots.map(({id,startFrame,durationFrames})=>({id,startFrame,durationFrames})),visualTreatment:{productionStyle:treatment.productionStyle,storyGenre:treatment.storyGenre,productionMedium:treatment.productionMedium,artisticTheme:treatment.artisticTheme,characterRendering:treatment.characterRendering,environmentRendering:treatment.environmentRendering,lighting:treatment.lighting,colorGrading:treatment.colorGrading,visualRestrictions:treatment.visualRestrictions,continuityConstraints:treatment.continuityConstraints,productionRequirements:treatment.productionRequirements,renderingContract:treatment.renderingContract},emotion:direction.scenes.find(scene=>scene.id===shot.sceneId)?.emotion,framing:shot.cinematography.framing,angle:shot.cinematography.angle,shotLighting:shot.cinematography.lighting,shotSoundCues:shot.soundCues,shotVisual:shot.cinematography.visual,subjectAction:shot.cinematography.action,camera:shot.cinematography.camera,motion:shot.cinematography.motion,identity:'Preserve the approved source image identity, wardrobe, products and exact wording. Keep the approved production medium throughout animation.'});
   if (prompt.length > 4000) throw Error('Shorten approved motion and visual treatment before animation; instructions were not truncated.');
   return prompt;
 }
