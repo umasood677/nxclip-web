@@ -75,3 +75,7 @@
 @media(max-width:480px){.sd-composer .sd-composer-toolbar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.sd-composer .sd-composer-toolbar>button{justify-content:center;min-height:34px;font-size:11px}.sd-composer-toolbar>.sd-selected-reference-count,.sd-composer-toolbar>.sd-composer-working{grid-column:1/-1}}
 
 .sd-director-preferences-summary{font-size:12px;color:#d0c3de;line-height:1.6;padding-top:11px}.sd-composer .sd-director-preferences>button[aria-pressed=true]{border-color:#d3bc8b;background:#d3bc8b13;color:#f0dbb5}
+
+/* Show two to three artwork rows before the References gallery's own scroll. */
+.sd-composer .sd-composer-reference-scroll{max-height:1600px;max-height:clamp(900px,150cqw,1720px)}
+@media(max-width:600px){.sd-composer .sd-composer-reference-scroll{max-height:clamp(620px,240vw,1000px)}}
