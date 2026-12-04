@@ -2,7 +2,7 @@ import {StoryProductionSettings} from './StoryProductionSettings';
 import {ProductionStyleControl} from './ProductionStyleControl';
 import {productionStyleLabel,productionStyleSelection} from '@/lib/storyCore/contracts/production-style';
 import {useEffect,useRef,useState,type ReactNode} from 'react';
-import {Check,ChevronDown,Film,Image,PencilLine,Paperclip,RefreshCw,Search,Settings2,ShieldCheck,Sparkles,Upload,X,Replace,Pause,Play,Plus,BookOpen,Palette,Camera,Heart,Move,Link2,Timer,type LucideIcon} from 'lucide-react';
+import {Check,LoaderCircle,ChevronDown,Film,Image,PencilLine,Paperclip,RefreshCw,Search,Settings2,ShieldCheck,Sparkles,Upload,X,Replace,Pause,Play,Plus,BookOpen,Palette,Camera,Heart,Move,Link2,Timer,type LucideIcon} from 'lucide-react';
 import {Button} from '@/components/ui/button';
 import {Skeleton} from '@/components/ui/skeleton';
 import {EmptyState} from '@/components/common/EmptyState';
@@ -89,6 +89,6 @@ export function StoryCreativeInputPanel({mode='original',quick=false,assistedRea
   <StoryProductionSettings input={input} limits={limits} disabled={busy} onChange={onChange}/>
   <ProductionStyleControl variant="composer" value={productionStyleSelection(input)} legacy={input.style} onChange={value=>patch('productionStyle',value)} disabled={busy}/>
   {notice&&<p className="sd-composer-feedback" role="status">{notice}</p>}
-  <footer className="sd-create-footer sd-composer-footer"><div className="sd-composer-footer-info"><div className="sd-production-summary" aria-label="Production summary"><span>{input.durationFrames/30}s</span><span>{input.aspect}</span><span>{productionStyleLabel(input.productionStyle,input.style)}</span></div>{feedback}{authorization}{!authorization&&<span>{assistedReady?'Your story is ready to review.':mode!=='original'&&!primary?`Attach ${mode==='product'?'your product image':'an image'} to begin.`:''}</span>}</div><Button className="sd-develop-action" aria-busy={busy} disabled={blocked||!ready||actionBlocked} onClick={onDevelop}><Sparkles size={15}/>{busy?(developLabel??'Working…'):developLabel??'Create Story'}</Button></footer>
+  <footer className="sd-create-footer sd-composer-footer"><div className="sd-composer-footer-info"><div className="sd-production-summary" aria-label="Production summary"><span>{input.durationFrames/30}s</span><span>{input.aspect}</span><span>{productionStyleLabel(input.productionStyle,input.style)}</span></div>{feedback}{authorization}{!authorization&&<span>{assistedReady?'Your story is ready to review.':mode!=='original'&&!primary?`Attach ${mode==='product'?'your product image':'an image'} to begin.`:''}</span>}</div><Button className="sd-develop-action" aria-busy={busy} disabled={blocked||!ready||actionBlocked} onClick={onDevelop}>{busy?<LoaderCircle size={15} className="animate-spin motion-reduce:animate-none" aria-hidden="true"/>:<Sparkles size={15}/>}{busy?(developLabel??'Working…'):developLabel??'Create Story'}</Button></footer>
  </section>;
 }
