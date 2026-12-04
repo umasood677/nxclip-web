@@ -2,6 +2,8 @@ import { Link } from 'react-router-dom';
 import { ArrowLeft, ChevronRight } from 'lucide-react';
 
 export const STORY_ENGINE_HOME = '/create/story-engine';
+export const STORY_WORKFLOW_STEPS=['Creative Input','Story','Directions','Storyboard','Production','Review'] as const;
+export const storyWorkflowStep=(query:URLSearchParams)=>STORY_WORKFLOW_STEPS.find(step=>step.toLowerCase().replace(' ','-')===query.get('step'))??'Story';
 
 export function storyEngineLocation(query: URLSearchParams) {
   const mode = query.get('mode');
@@ -10,7 +12,7 @@ export function storyEngineLocation(query: URLSearchParams) {
   const creation = ['original', 'product', 'image'].includes(mode ?? '');
   const legacyWorkspace = query.get('workspace') === 'story-director';
   const home = !storyId && !footage && !creation && !legacyWorkspace;
-  const title = footage ? 'Footage stories' : storyId ? 'Story Director'
+  const title = footage ? 'Footage stories' : storyId ? storyWorkflowStep(query)
     : mode === 'product' ? 'Product Story' : mode === 'image' ? 'Image to Story' : 'Original Story';
   return { home, footage, storyId, title, mode };
 }

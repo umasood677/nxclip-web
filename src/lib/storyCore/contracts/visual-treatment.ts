@@ -70,11 +70,13 @@ export function compileStoryVisualPrompt(direction: MasterStoryDraft, options: {
   const treatment = storyVisualTreatment(direction, options.shot);
   const liveAction = liveActionRequested(treatment.productionMedium),medium=treatment.productionStyle?.resolvedId??treatment.productionStyle?.selectedId,execution=storyDirectionExecution(direction,options.shot);
   const {scenes:_scenes,shots:_shots,...executionContext}=execution;void _scenes;void _shots;
-  const shots = (options.shot ? [options.shot] : direction.shots).map(shot => ({id: shot.id, sceneId: shot.sceneId, intent: shot.intent,startFrame:execution.shots.find(item=>item.id===shot.id)!.startFrame,durationFrames:execution.shots.find(item=>item.id===shot.id)!.durationFrames,restrictions:shot.production.restrictions,soundCues:shot.soundCues, cinematography: Object.fromEntries(Object.entries(shot.cinematography).map(([key, value]) => [key, renderingText(value, liveAction,medium)]))}));
+  // A still image needs the cinematic choices, not duplicate descriptions or timeline join IDs.
+  const imageExecution={rationale:renderingText(executionContext.rationale,liveAction,medium),editingRhythm:executionContext.editingRhythm,transitions:executionContext.transitions.map(({type,durationFrames})=>({type,durationFrames}))};
+  const shots = (options.shot ? [options.shot] : direction.shots).map(shot => ({id: shot.id, sceneId: shot.sceneId,restrictions:shot.production.restrictions, cinematography: Object.fromEntries(Object.entries(shot.cinematography).map(([key, value]) => [key, renderingText(value, liveAction,medium)]))}));
   const prompt = JSON.stringify({compilerVersion: STORY_VISUAL_PROMPT_VERSION,
     priority: 'Protected narrative/identity/product/exact-copy restrictions remain mandatory. User-applied visual preferences and production medium outrank AI-inferred artistic adjectives. Do not infer medium from story genre.',
     purpose: options.kind === 'concept' ? 'One representative concept artwork for this direction, not a shot storyboard. Edge-to-edge image in the requested aspect ratio; no black bars, letterboxing, borders, text, captions or contact sheet.' : 'One ' + options.kind + ' visual, using the same approved production treatment.',
-    title: direction.title, visualTreatment: treatment, directionExecution:{...executionContext,rationale:renderingText(executionContext.rationale,liveAction,medium)},
+    title: direction.title, visualTreatment: treatment, directionExecution:imageExecution,
     narrative: {concept: direction.narrative.concept, emotion:direction.narrative.emotion, treatment: renderingText(direction.narrative.treatment, liveAction,medium)},
     scenes: direction.scenes.filter(scene => !options.shot || scene.id === options.shot.sceneId).map(scene => ({id: scene.id, environment: renderingText(scene.environment, liveAction,medium), emotion:scene.emotion,audio:scene.audioIntent,transition:scene.transitionIntent, intent: scene.narrativeIntent})),
     shots, protectedCopy: direction.bible.continuity.approvedCopy, products: direction.bible.continuity.products,

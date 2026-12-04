@@ -27,3 +27,12 @@ test('landing breadcrumb matches the Home hierarchy and ignores empty or unknown
   assert.match(html, /aria-current="page">AI Story Engine/);
   assert.doesNotMatch(html, /href="\/create\/story-engine"/);
 });
+
+
+test('saved-story breadcrumbs use the same active step names as the workflow navigation',()=>{
+ for(const [step,title] of [['creative-input','Creative Input'],['story','Story'],['directions','Directions'],['storyboard','Storyboard'],['production','Production'],['review','Review']]){
+  const location=storyEngineLocation(new URLSearchParams('story=saved-story&step='+step));assert.equal(location.title,title);
+  const html=renderToStaticMarkup(<MemoryRouter><StoryEngineBreadcrumb home={false} title={location.title}/></MemoryRouter>);assert(html.includes('aria-current="page">'+title));
+ }
+ assert.equal(storyEngineLocation(new URLSearchParams('story=saved-story&step=unknown')).title,'Story');
+});
