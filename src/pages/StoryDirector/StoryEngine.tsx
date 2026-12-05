@@ -16,9 +16,9 @@ export default function StoryEngine() {
   return <div className={"story-engine-page"+(library?" story-engine-library":"")}>
     <div className="sd-engine-navigation"><StoryEngineBreadcrumb home={home&&!library} title={library?'My Stories':title}/>
     <nav className="sd-engine-paths" aria-label="Story Engine creation paths">
-      <Link to="/create/story-engine?mode=original" className={library?"sd-library-new-story":undefined} aria-current={!library&&!home&&!footage?'page':undefined}><Sparkles size={14}/>{library?'New Story':'Create a story'}</Link>
+      <Link to="/create/story-engine?mode=original"  aria-current={!library&&!home&&!footage?'page':undefined}><Sparkles size={14}/>Create a story</Link>
       <Link to="/create/story-engine?mode=footage" aria-current={footage?'page':undefined}><Film size={14}/> Footage stories</Link>
-      <Link to="/my-content" className="inline-flex items-center gap-1.5"><FolderOpen size={14}/> Existing content projects</Link>
+      <Link to="/create/story-engine/stories" className="inline-flex items-center gap-1.5" aria-current={library?'page':undefined}><FolderOpen size={14}/> All Existing Stories</Link>
     </nav></div>
 
     {library?<StoryLibrary/>:home?<StoryEngineHome/>:footage?<EventHighlight/>:<LiveStoryDirector key={query.get('story')??mode??'original'} embedded mode={mode==='product'?'product':mode==='image'?'image':'original'}/>}

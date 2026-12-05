@@ -1,5 +1,12 @@
 /** Editable starting guidance only; selecting a focus never calls a provider. */
 export const DIRECTOR_GUIDANCE: Record<string,string> = {
+ 'Visual composition':'Refine shot composition, subject placement and depth within the approved cinematic intent.',
+ 'Character performance':'Strengthen observable character performance, emotional expression and believable reactions in the selected shots.',
+ 'Wardrobe continuity':'Refine wardrobe continuity across the selected shots, preserving the established costume, accessories and authorized wardrobe references.',
+ 'Environment continuity':'Refine environment continuity, spatial relationships and prop placement in the selected shots.',
+ 'Lighting and colour':'Refine lighting and colour treatment to serve the selected shots while preserving the approved environment identity.',
+ 'Motion guidance':'Refine subject and camera movement with motivated paths, weight, anticipation and controlled starts and stops.',
+ 'Audio guidance':'Refine music, atmospheric audio, sound design and silence for the selected scope without changing visual execution.',
  'Improve storytelling':'Strengthen the narrative arc, motivation and payoff while preserving the approved story.',
  'Visual direction':'Refine composition, lighting, color and environment to strengthen the visual identity.',
  'Cinematic Realism':'Refine toward cinematic realism with natural skin and material textures, physically plausible lighting and grounded motion in live-action photographic treatment. Preserve character and product identity, the approved narrative, exact wording and Brand Kit restrictions. Fantasy or adventure is the genre, not an illustration medium. Replace AI-inferred illustrated treatment when live-action realism is requested; flag conflicts with explicit protected restrictions.',
