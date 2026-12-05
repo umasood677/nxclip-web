@@ -97,6 +97,7 @@
 .se-header-stills>img{width:100%;height:100%;object-fit:cover;object-position:center;animation:se-header-camera 7s ease-out both}
 .se-header-media[data-playing=false] .se-header-stills>img{animation-play-state:paused}
 @keyframes se-header-camera{from{transform:scale(1.02)}to{transform:scale(1.07)}}
-.se-film-credits{position:absolute;right:110px;bottom:17px;z-index:4;font-size:10px;color:#d2c5dd;background:#13111caa;border-radius:5px;padding:3px 7px;text-decoration:none}
-.se-film-credits:hover,.se-film-credits:focus-visible{color:#f0dbb5;text-decoration:underline}
+.se-hero-footer-controls{display:flex;align-items:center;gap:12px;flex-shrink:0}.se-film-credits{font-size:9px;font-weight:400;line-height:12px;letter-spacing:.02em;color:#b7adbf;background:none;border:0;border-radius:2px;padding:0;text-decoration:none;transition:color .15s}
+.se-film-credits:hover,.se-film-credits:focus-visible{color:#f0dbb5;text-decoration:underline;text-underline-offset:2px}
+.se-film-credits:focus-visible{outline:1px solid #d3bc8b;outline-offset:3px}
 @media(prefers-reduced-motion:reduce){.se-header-stills>img{animation:none}}

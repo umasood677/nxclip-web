@@ -10,3 +10,5 @@
 .sd-title-copy>h1{flex:0 1 auto;overflow-wrap:anywhere}
 .sd-title-copy>.sd-title-metadata{flex:0 0 auto;white-space:nowrap}
 .sd-topline>.sd-title{min-width:0}.sd-topline>.sd-actions{flex-shrink:0}
+
+.sd-workflow-step{position:relative;flex:1;min-width:0}.sd-workflow-step>button{width:100%}.sd-stages .sd-step-label{width:auto;height:auto;border:0;display:inline}

@@ -1,3 +1,4 @@
+import {characterReferenceIssues} from '@/lib/storyCore/contracts/character-reference';
 import {isDirectorPreference} from './directorSuggestion';
 import {PRODUCTION_STYLE_IDS,type ProductionStyleSelection,productionStyleSelection} from '@/lib/storyCore/contracts/production-style';
 import {storyFingerprint,validateComposerContext,type StoryCreativeInput,type StoryComposerContext} from '@/lib/storyCore/contracts/planning';
@@ -33,7 +34,7 @@ export function attachComposerSource(input:StoryCreativeInput,asset:StorySourceO
  if(next.sources.some(r=>referenceKey(r)===referenceKey(asset.reference)))return next;
  if(next.sources.length>=12||asset.mediaType==='image'&&next.sources.filter(r=>assets.find(a=>referenceKey(a.reference)===referenceKey(r))?.mediaType==='image').length>=3)throw Error('Choose up to 3 images and 12 references.');
  const inferred=asset.assetRole==='brand_model'?'character':['brand_product','product_image'].includes(asset.assetRole??'')?'product':mode==='product'&&role==='reference'&&asset.mediaType==='image'&&!next.sources.some(r=>assets.find(a=>referenceKey(a.reference)===referenceKey(r))?.mediaType==='image')?'product':role;
- c={...c,...(asset.reference.kind==='brand-kit'?{brandKitId:asset.id}:{}),referenceRoles:[...c.referenceRoles,{kind:asset.reference.kind,id:asset.id,role:inferred}]};
+ c={...c,...(asset.reference.kind==='brand-kit'?{brandKitId:asset.id}:{}),referenceRoles:[...c.referenceRoles,{kind:asset.reference.kind,id:asset.id,role:inferred,...(inferred==='character'&&asset.mediaType==='image'?{characterPurposeRequired:true,characterName:'Main character'}:{})}]};
  return {...next,sources:[...next.sources,asset.reference],context:c};
 }
 export function primaryComposerSource(input:StoryCreativeInput,mode:CreationMode,assets:StorySourceOption[]):StorySourceOption|undefined {
@@ -43,6 +44,7 @@ export function primaryComposerSource(input:StoryCreativeInput,mode:CreationMode
  return selected.find(a=>role(a)==='product'||['product_image','brand_product'].includes(a.assetRole??''))??selected.find(a=>role(a)==='reference'&&a.assetRole!=='brand_model');
 }
 export function planningComposerInput(input:StoryCreativeInput,mode:CreationMode,assets:StorySourceOption[]=[]):StoryCreativeInput {
+ const issues=characterReferenceIssues(input);if(issues.length)throw Error(issues.join(' '));
  const c=composerContext(input,mode),primary=primaryComposerSource(input,mode,assets);
  if(mode==='product'&&primary)c.referenceRoles=[...c.referenceRoles.filter(r=>referenceKey(r)!==referenceKey(primary.reference)),{kind:primary.reference.kind,id:primary.id,role:'product'}];
  return {...input,...(productionStyleSelection(input)?{productionStyle:productionStyleSelection(input)}:{}),protectedCopy:input.protectedCopy.filter(s=>s.trim()),identityConstraints:input.identityConstraints.filter(s=>s.trim()),context:{...c,originalIdea:c.originalIdea||input.idea,additionalRestrictions:c.additionalRestrictions.filter(s=>s.trim())},idea:input.idea.trim()||(mode==='product'?'Develop an original story around the selected product. Preserve its identity, packaging, branding and approved copy.':mode==='image'?'Develop an original story from the selected primary image. Describe supported visible details and plausible motion without inventing identity or claims.':'')};

@@ -13,3 +13,11 @@
 .sd-workspace .sd-applied-changes .sd-history-value h4{font-size:11px;color:#d6c49f;font-weight:500}
 .sd-history-meta{display:flex;flex-wrap:wrap;gap:4px 9px;margin:4px 0 8px}.sd-workspace .sd-applied-changes .sd-history-meta span,.sd-history-context{font-size:10px;font-weight:400;color:#aaa2b9;line-height:1.5}.sd-history-context{display:block;margin-bottom:5px}
 .sd-history-comparison,.sd-history-archive{border-top:1px solid #ffffff12;margin-top:8px}.sd-history-record{border:1px solid #a79dc225;border-radius:6px;padding:3px 9px;margin:6px 0;background:#ffffff02}.sd-history-archive>.sd-history-record>summary{color:#c9bfd8}
+
+/* Keep the decision beside the results, visible while reviewing long change lists. */
+.sd-direction-proposals{scroll-margin-top:64px}
+.sd-direction-proposals>header{display:grid;gap:5px;margin-top:12px}
+.sd-direction-proposals>header>strong{font-size:13px;color:#ead4ac}
+.sd-direction-proposals>header>small{font-size:11px;line-height:1.5;color:#bfb5cc}
+.sd-director-change-review>.sd-review-apply-bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:6px;margin:10px -5px 4px;padding:8px 5px;border-top:1px solid #c9b58a24;border-bottom:1px solid #c9b58a24;background:#242032;box-shadow:0 4px 8px #00000012}
+.sd-review-apply-bar>button{min-height:32px;font-size:11px;padding:6px 9px}

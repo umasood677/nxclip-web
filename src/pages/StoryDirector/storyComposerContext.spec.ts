@@ -9,7 +9,8 @@ test('home continuation retains complete owner-bound hybrid input without creati
  input=attachComposerSource(input,image,[image],'character') as typeof input;saveComposerDraft('owner',input,storage,[image]);
  const continued=readComposerDraft('owner',storage)!;assert.deepEqual(continued,input);assert.equal(readComposerDraft('another-owner',storage),undefined);assert.equal(readComposerSources('owner',storage)[0].title,'primary');assert.equal('projectId' in continued,false);
  const assisted={...continued,context:{...composerContext(continued,'product'),creativeControl:'ai-assisted' as const}};assert.equal(customDirectionCount(assisted),3);assert.equal(assisted.title,'My title');assert.equal(assisted.motionDirection,'One slow reveal');assert.deepEqual(assisted.sources,input.sources);
- const working=planningComposerInput({...assisted,idea:'My reviewed working idea'},'product');assert.equal(working.context?.originalIdea,'My original idea');assert.equal(working.idea,'My reviewed working idea');
+ const clarified={...assisted,context:{...assisted.context,referenceRoles:assisted.context.referenceRoles.map(ref=>ref.role==='character'?{...ref,characterPurpose:'facial_identity' as const}:ref)}};
+ const working=planningComposerInput({...clarified,idea:'My reviewed working idea'},'product');assert.equal(working.context?.originalIdea,'My original idea');assert.equal(working.idea,'My reviewed working idea');
 });
 test('Brand Kit selection attaches only the kit; changing it drops related assets and retains personal references',()=>{
  const one=asset('one','brand-kit'),two=asset('two','brand-kit'),product=asset('product','brand-asset','one','product_image'),model=asset('model','brand-asset','one','brand_model'),personal=asset('personal');const all=[one,two,product,model,personal];

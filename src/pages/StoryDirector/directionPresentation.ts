@@ -1,3 +1,4 @@
+import {CHARACTER_REFERENCE_PURPOSES,characterReferenceConstraints} from '@/lib/storyCore/contracts/character-reference';
 import {storyVisualTreatment,representativeConceptMoment} from '@/lib/storyCore/contracts/visual-treatment';
 import type {MasterStoryDraft} from '@/lib/storyCore/contracts/planning';
 const normalized=(text:string)=>text.trim().replace(/\s+/g,' ').toLowerCase();
@@ -14,6 +15,7 @@ export function directionProductionDetails(direction:MasterStoryDraft):Array<[st
  const unique=(values:(string|undefined)[])=>[...new Set(values.map(value=>value?.trim().replace(/\s+/g,' ')??'').filter(Boolean))].join(' Â· '),treatment=storyVisualTreatment(direction),moment=representativeConceptMoment(direction);
  return ([
  ['Creative rationale',direction.narrative.treatment],['Emotional objective',direction.narrative.emotion],
+ ['Character reference purposes',characterReferenceConstraints(direction.input,direction.bible.characters).map(ref=>ref.characterName+' · '+(CHARACTER_REFERENCE_PURPOSES.find(p=>p.id===ref.purpose)?.label??'Existing purpose unspecified')+': '+ref.preserve).join(' · ')],['Wardrobe continuity',direction.bible.continuity.wardrobe],
  ['Character performance',unique([...direction.scenes.map(scene=>scene.emotion),...direction.shots.filter(shot=>shot.characters.length>0).map(shot=>shot.cinematography.action)])],
  ['Environment presentation',unique(direction.scenes.map(scene=>scene.environment))],
  ['Environmental action',unique(direction.shots.map(shot=>shot.cinematography.environmentAction))],
