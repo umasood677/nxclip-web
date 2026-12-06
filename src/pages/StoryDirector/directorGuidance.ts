@@ -1,5 +1,10 @@
 /** Editable starting guidance only; selecting a focus never calls a provider. */
 export const DIRECTOR_GUIDANCE: Record<string,string> = {
+ 'Character appearance':'Refine the selected character appearance and visual detail within the approved production medium, preserving canonical identity and approved references.',
+ 'Wardrobe design':'Refine wardrobe design and accessories for the selected character and appearance variation. Preserve approved narrative costume changes, age and all unrelated character wardrobes.',
+ 'Environment design':'Refine environment rendering, set design and spatial presentation for the selected location without changing its canonical identity.',
+ 'Visual consistency':'Improve visual continuity of the selected subject across its applicable shots without replacing unrelated character identities or references.',
+ 'Narrative continuity':'Clarify narrative continuity, entrances, exits, temporal relationships and motivated cause and effect while preserving approved history and character relationships.',
  'Visual composition':'Refine shot composition, subject placement and depth within the approved cinematic intent.',
  'Character performance':'Strengthen observable character performance, emotional expression and believable reactions in the selected shots.',
  'Narrative clarity':'Clarify cause and effect, discoveries, reactions and payoff in the selected execution plan. Preserve approved events, relationships, historical outcomes and exact duration.',

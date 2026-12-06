@@ -14,7 +14,7 @@ export function storyDirectionExecution(direction:MasterStoryDraft,shot?:Plannin
   visualRestrictions:direction.bible.continuity.visualRestrictions??[],
   transitions:direction.timeline.transitions.filter(join=>!shot||direction.timeline.tracks[0].items.some(item=>item.binding.shot.id===shot.id&&item.id===join.fromItemId)),
   scenes:direction.scenes.filter(scene=>ids.has(scene.id)).map(scene=>({id:scene.id,intent:scene.narrativeIntent,performance:scene.emotion,environment:scene.environment,audio:scene.audioIntent,transition:scene.transitionIntent})),
-  shots:selected.map(value=>{const item=direction.timeline.tracks[0].items.find(item=>item.binding.shot.id===value.id)!;return {id:value.id,sceneId:value.sceneId,startFrame:item.startFrame,durationFrames:item.durationFrames,intent:value.intent,continuity:value.continuity,soundCues:value.soundCues,cinematography:value.cinematography,restrictions:value.production.restrictions};})
+  shots:selected.map(value=>{const item=direction.timeline.tracks[0].items.find(item=>item.binding.shot.id===value.id)!;return {id:value.id,sceneId:value.sceneId,startFrame:item.startFrame,durationFrames:item.durationFrames,intent:value.intent,continuity:value.continuity,...(value.cast?{cast:value.cast}:{}),...(value.propIds?{propIds:value.propIds}:{}),dialogue:value.dialogue,soundCues:value.soundCues,cinematography:value.cinematography,restrictions:value.production.restrictions};})
  };
 }
 /** Reject cosmetic-only alternatives, not legitimately shared continuity or equal shot counts. */

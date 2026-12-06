@@ -25,12 +25,18 @@ export interface CreativeContinuity {
   productionStyle?:ProductionStyleSelection;genre?:string;artisticTheme?:string;productionMedium?:string; characterAppearance?:string; environmentRendering?:string; visualRestrictions?:string[];
   approvedCopy: string[]; restrictions: string[]; assumptions: string[];
 }
-export type PlanningBible = Omit<StoryBible, 'schemaVersion'> & { schemaVersion: '1.1'; continuity: CreativeContinuity };
+export type CastRole='lead'|'supporting'|'recurring-background'|'extra';
+export type PlanningCharacter=StoryBible['characters'][number]&{role?:CastRole;relationships?:Array<{characterId:string;relationship:string}>};
+/** Execution describes this appearance, never a second canonical character identity. */
+export interface CharacterExecution {characterId:string;period:string;age:string;wardrobe:string;accessories:string;position:string;eyeline:string;performance:string;appearance?:string}
+export type PlanningBible = Omit<StoryBible, 'schemaVersion'|'characters'> & { schemaVersion: '1.1'; characters:PlanningCharacter[];continuity: CreativeContinuity };
 export type PlanningScene = Omit<Scene, 'schemaVersion'> & {
   schemaVersion: '1.1'; emotion: string; environment: string; audioIntent: string; transitionIntent: string;
 };
 export type PlanningShot = Omit<ShotPlan, 'schemaVersion'> & {
   schemaVersion: '1.1'; title: string;
+  cast?:CharacterExecution[];
+  propIds?:string[];
   continuity?:{narrativeBeat:string;spatial:string;eyeline:string;screenDirection:string;temporal:string;appearanceContext:string;recurringElements:string};
   cinematography: { framing: string; angle: string; camera: string; action: string; environmentAction?:string; lighting: string; visual: string; motion: string };
   production: { method: 'camera' | 'footage' | 'composition' | 'i2v'; sourceType: 'image' | 'video'; restrictions: string[] };
@@ -181,7 +187,8 @@ export function validateMasterStory(input: unknown, ownerId: string, limits: Sto
   for (const [k, v] of Object.entries(doc.narrative)) k === 'keyMoments' ? strings(v) : string(v);
   requireValue(['concept', 'objective', 'opening', 'progression', 'ending', 'treatment', 'pacing'].every(key => (doc.narrative[key as keyof Narrative] as string).trim()), 'Complete narrative required before save or review');
   const { continuity, ...bible } = doc.bible;
-  validateStoryDocument({ ...bible, schemaVersion: '1.0' });
+  validateStoryDocument({ ...bible,characters:bible.characters.map(({role:_role,relationships:_relationships,...identity})=>identity), schemaVersion: '1.0' });
+  for(const character of bible.characters){keys(character,['id','name','description','references'],['role','relationships']);if(character.role!==undefined)requireValue(['lead','supporting','recurring-background','extra'].includes(character.role),'Invalid cast role');if(character.relationships!==undefined){requireValue(Array.isArray(character.relationships)&&character.relationships.length<=100,'Invalid character relationships');for(const relation of character.relationships){keys(relation,['characterId','relationship']);string(relation.relationship);requireValue(relation.characterId!==character.id&&bible.characters.some(c=>c.id===relation.characterId),'Unknown related character');}}}
   keys(continuity, ['products', 'wardrobe', 'lighting', 'palette', 'style', 'approvedCopy', 'restrictions', 'assumptions'],['productionStyle','genre','artisticTheme','productionMedium','characterAppearance','environmentRendering','visualRestrictions']);
   if(continuity['productionStyle']!==undefined)validateProductionStyle(continuity['productionStyle']);
   for(const key of ['genre','artisticTheme','productionMedium','characterAppearance','environmentRendering'] as const)if(continuity[key]!==undefined)string(continuity[key]);
@@ -197,7 +204,9 @@ export function validateMasterStory(input: unknown, ownerId: string, limits: Sto
     [emotion, environment, audioIntent, transitionIntent].forEach(string); validateStoryDocument({ ...base, schemaVersion: '1.0' });
   }
   for (const shot of doc.shots) {
-    const { title, cinematography, production, continuity, ...base } = shot; string(title);
+    const { title, cinematography, production, continuity,cast,propIds, ...base } = shot; string(title);
+    if(cast!==undefined){requireValue(Array.isArray(cast)&&cast.length<=100&&new Set(cast.map(c=>c.characterId)).size===cast.length,'Invalid shot cast');for(const member of cast){keys(member,['characterId','period','age','wardrobe','accessories','position','eyeline','performance'],['appearance']);requireValue(shot.characters.includes(member.characterId),'Shot cast must be present');Object.values(member).forEach(value=>{string(value);requireValue(typeof value==='string'&&value.length<=800,'Cast instruction exceeds bounds');});}}
+    if(propIds!==undefined){strings(propIds);requireValue(new Set(propIds).size===propIds.length&&propIds.every(id=>doc.bible.continuity.products.some(p=>p.id===id)),'Unknown shot prop');}
     if(continuity!==undefined){keys(continuity,['narrativeBeat','spatial','eyeline','screenDirection','temporal','appearanceContext','recurringElements']);Object.values(continuity).forEach(value=>{string(value);requireValue(value.length<=1500,'Continuity instruction exceeds bounds');});}
     validateStoryDocument({ ...base, schemaVersion: '1.0' });
     keys(cinematography, ['framing', 'angle', 'camera', 'action', 'lighting', 'visual', 'motion'],['environmentAction']); Object.values(cinematography).forEach(string);
