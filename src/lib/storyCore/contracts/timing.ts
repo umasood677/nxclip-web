@@ -23,3 +23,23 @@ export function frameToMilliseconds(frame: number, rate: FrameRate): number {
   if(!Number.isSafeInteger(frame)||frame<0)throw new Error('Invalid frame index');
   return frame*1000*rate.denominator/rate.numerator;
 }
+
+function checkedFrame(frame:number,rate:FrameRate){validateFrameRate(rate);if(!Number.isSafeInteger(frame)||frame<0)throw Error('Invalid frame index');}
+/** Integer-rational display quantization only. Never feed a formatted value back into the IR. */
+function centiseconds(frame:number,rate:FrameRate):bigint{checkedFrame(frame,rate);const n=BigInt(frame)*BigInt(rate.denominator)*100n,d=BigInt(rate.numerator);return (2n*n+d)/(2n*d);}
+export function formatStoryDuration(frame:number,rate:FrameRate):string{const ticks=centiseconds(frame,rate);return `${ticks/100n}.${String(ticks%100n).padStart(2,'0')}s`;}
+/** Fractional-second clock; HH is added for long stories. This is not SMPTE timecode. */
+export function formatStoryClock(frame:number,rate:FrameRate):string{const ticks=centiseconds(frame,rate),hours=ticks/360000n,minutes=ticks/6000n%60n,seconds=ticks/100n%60n;return `${hours?String(hours).padStart(2,'0')+':':''}${String(minutes).padStart(2,'0')}:${String(seconds).padStart(2,'0')}.${String(ticks%100n).padStart(2,'0')}`;}
+export function formatStoryRange(startFrame:number,durationFrames:number,rate:FrameRate){checkedFrame(durationFrames,rate);return `${formatStoryClock(startFrame,rate)} – ${formatStoryClock(startFrame+durationFrames,rate)}`;}
+export function formatFrameRate(rate:FrameRate){validateFrameRate(rate);return `${(rate.numerator/rate.denominator).toFixed(3).replace(/\.?0+$/,'')} fps`;}
+export type TimecodeConvention='non-drop'|'drop-frame';
+/** Explicit convention: fractional-second display is kept separate from HH:MM:SS:FF. */
+export function formatFrameTimecode(frame:number,rate:FrameRate,convention:TimecodeConvention='non-drop'):string{
+ checkedFrame(frame,rate);const nominal=Math.round(rate.numerator/rate.denominator);if(nominal<1)throw Error('Timecode requires a nominal frame rate of at least one');let count=BigInt(frame),separator=':';
+ if(convention==='drop-frame'){
+  if(rate.denominator!==1001||![30000,60000].includes(rate.numerator))throw Error('Drop-frame timecode supports 30000/1001 and 60000/1001');
+  const drop=BigInt(nominal===30?2:4),ten=BigInt(nominal*600)-drop*9n,minute=BigInt(nominal*60)-drop,remainder=count%ten;
+  count+=drop*9n*(count/ten)+(remainder>=drop?drop*((remainder-drop)/minute):0n);separator=';';
+ }
+ const fps=BigInt(nominal),seconds=count/fps;return `${String(seconds/3600n).padStart(2,'0')}:${String(seconds/60n%60n).padStart(2,'0')}:${String(seconds%60n).padStart(2,'0')}${separator}${String(count%fps).padStart(Math.max(2,String(nominal-1).length),'0')}`;
+}

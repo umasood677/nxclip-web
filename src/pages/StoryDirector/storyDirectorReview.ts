@@ -1,3 +1,4 @@
+import {formatStoryDuration,formatStoryRange} from '@/lib/storyCore/contracts/timing';
 import {productionStyleLabel,validateProductionStyle} from '@/lib/storyCore/contracts/production-style';
 import {normalizeCreativeValue} from '@/lib/storyCore/contracts/refinement-policy';
 import {canonicalStoryJson,storyFingerprint,validateMasterStory,type MasterStoryDraft,type StoryDirectorEdit,type StoryReleaseLimits} from '@/lib/storyCore/contracts/planning';
@@ -16,7 +17,7 @@ export function changeText(value:unknown):string {
 const sequence=(doc:MasterStoryDraft)=>({scenes:doc.scenes.map(s=>({id:s.id,title:s.title,intent:s.narrativeIntent,emotion:s.emotion,environment:s.environment,audio:s.audioIntent,transition:s.transitionIntent})),shots:doc.shots.map(q=>({id:q.id,sceneId:q.sceneId,title:q.title,intent:q.intent,characters:q.characters,locationId:q.locationId??'',continuity:q.continuity,cast:q.cast,propIds:q.propIds,dialogue:q.dialogue,cinematography:q.cinematography,production:q.production,soundCues:q.soundCues})),timing:timing(doc),transitions:doc.timeline.transitions});
 const timing=(doc:MasterStoryDraft)=>({output:doc.timeline.output,shots:doc.timeline.tracks[0].items.map(i=>({shotId:i.binding.shot.id,start:i.startFrame,frames:i.durationFrames}))});
 const structure=(doc:MasterStoryDraft)=>({scenes:doc.scenes.map(s=>s.id),shots:doc.shots.map(q=>[q.id,q.sceneId])});
-const transitionAfter=(doc:MasterStoryDraft,shotId:string)=>{const item=doc.timeline.tracks[0].items.find(item=>item.binding.shot.id===shotId),join=doc.timeline.transitions.find(join=>join.fromItemId===item?.id);return !join||join.type==='cut'?'Cut':title(join.type.replaceAll('_',' '))+' · '+join.durationFrames/30+' seconds';};
+const transitionAfter=(doc:MasterStoryDraft,shotId:string)=>{const item=doc.timeline.tracks[0].items.find(item=>item.binding.shot.id===shotId),join=doc.timeline.transitions.find(join=>join.fromItemId===item?.id);return !join||join.type==='cut'?'Cut':title(join.type.replaceAll('_',' '))+' · '+formatStoryDuration(join.durationFrames,doc.timeline.output.frameRate);};
 export function directorChanges(before:MasterStoryDraft,after:MasterStoryDraft):DirectorChange[]{
  const rows:DirectorChange[]=[];const rootScope=before.upstream.some(ref=>ref.kind==='story-version')?'direction':'story',rootLabel=rootScope==='direction'?'Direction':'Story';
  const add=(scope:DirectorChange['scope'],targetId:string,label:string,field:string,a:unknown,b:unknown)=>{if(!same(a,b))rows.push({key:scope+':'+targetId+':'+field,scope,targetId,label:label+' · '+title(field.split('.').at(-1)!),field,before:a,after:b});};
@@ -42,6 +43,7 @@ function currentValue(doc:MasterStoryDraft,row:DirectorChange):unknown{
  return doc[group as 'title'|'creativeIntent'];
 }
 function journalText(value:unknown,field:string):string{
+ if(field==='timing'){const content=value as ReturnType<typeof timing>,rate=content.output.frameRate;return 'Total duration: '+formatStoryDuration(content.output.durationFrames,rate)+'\n'+content.shots.map((shot,i)=>'Shot '+(i+1)+': '+formatStoryDuration(shot.frames,rate)+' · '+formatStoryRange(shot.start,shot.frames,rate)+' · '+shot.frames+' frames').join('\n');}
  if(field==='sequence'){const content=value as ReturnType<typeof sequence>;return `${content.scenes.length} scenes · ${content.shots.length} shots\n`+content.scenes.map((scene,i)=>`Scene ${i+1}: ${scene.title} — ${scene.intent}`).join('\n')+'\n'+content.timing.shots.map((shot,i)=>`Shot ${i+1}: ${shot.frames} frames at ${shot.start}`).join('\n');}
  return changeText(value);
 }

@@ -22,7 +22,7 @@ export const DIRECTOR_GUIDANCE: Record<string,string> = {
  'Emotional depth':'Deepen character motivation and emotional connection through expressive, believable moments.',
  'Refine motion':'Refine subject and camera movement for smooth, intentional action and continuity.',
  'Continuity':'Improve continuity of character identity, environment, screen direction and visual details.',
- 'Pacing':'Adjust pacing and shot rhythm to balance anticipation, action and emotional pauses.',
+ 'Pacing':'Redistribute the selected shots’ integer-frame durations to improve pacing, holds and pauses. Preserve narrative, appearance, audio and the approved total duration.',
  'Transitions':'Suggest motivated transitions between adjacent shots while preserving story timing.'
 };
 export function toggleDirectorGuidance(text:string,action:string,selected:boolean){
