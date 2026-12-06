@@ -58,6 +58,31 @@ export default function StoryProductionPanel({masterId,stage,candidates,sources,
   const command=(shotId:string):ShotCommand=>({directionId:activeDirection,shotId,expectedVersion:boardRef.current?.version??0});
   const acceptResult=(result:StoryProductionWorkspace|Recovery)=>{if('phase' in result)accept(result);else {accept(result.board);setNotice(result.status==='failed'?'This image request failed. Review a new estimate to retry it. Existing artwork is kept; no automatic retry was made.':result.status==='completed'?'Saved visual recovered. Review the result.':'Your visual is still processing. Its request is saved; no new generation was sent.');}};
   const direction=directions.find(d=>d.id===activeDirection)??directions[0];
+  useEffect(()=>{
+    if(stage!=='Storyboard'||!board||!activity.receipt)return;
+    let alive=true,checking=false;
+    const reconcileOrphans=async()=>{
+      if(checking||document.hidden||activity.runningRef.current)return;checking=true;
+      try{
+        const receipt=activity.receiptRef.current;if(!receipt)return;
+        for(const item of receipt.items.filter(item=>item.submitted)){
+          const current=boardRef.current,row=current?.shots.find(row=>row.directionId===receipt.directionId&&row.shotId===item.shotId);
+          if(!current||row?.imageRequest?.id===item.requestId||!current.directions.some(d=>d.id===receipt.directionId))continue;
+          try{
+            const result=await api.productionCommand<Recovery&{admitted:boolean;requestId:string}>(masterId,'visual/request-status',{directionId:receipt.directionId,shotId:item.shotId,expectedVersion:current.version,requestId:item.requestId});
+            if(!alive)return;accept(result.board);
+            const latest=boardRef.current?.shots.find(row=>row.directionId===receipt.directionId&&row.shotId===item.shotId);
+            if(!result.admitted&&result.requestId===item.requestId&&latest?.imageRequest?.id!==item.requestId&&['failed','unavailable'].includes(result.status)){
+              activity.released(item.requestId);
+              setNotice('The interrupted attempt is no longer active. Your saved artwork is available; select the shot to review it or request a new estimate.');
+            }else activity.observeProvider(item.requestId,result.status);
+          }catch{/* Keep uncertain receipts intact; a failed status read never permits paid retry. */}
+        }
+      }finally{checking=false;}
+    };
+    void reconcileOrphans();const timer=setInterval(()=>void reconcileOrphans(),4000);
+    return()=>{alive=false;clearInterval(timer);};
+  },[masterId,stage,!!board,activity.receipt?.id]);
   const ProductionView=stage==='Storyboard'?StoryboardWorkspace:ProducedDirection;
   useEffect(()=>{if(stage!=='Storyboard'||!board||!direction){setReadiness(undefined);return;}let alive=true;setReadiness(undefined);setReadinessError('');onReady?.(false);void api.productionReadiness(masterId,direction.id).then(result=>{if(alive){setReadiness(result);onReady?.(!(activity.runningRef.current&&activity.receiptRef.current?.directionId===direction.id)&&result.workspaceVersion===boardRef.current?.version&&result.directionHash===storyFingerprint(direction)&&result.storyboardReady);}}).catch(()=>{if(alive){setReadinessError('Saved storyboard readiness could not be verified. Refresh its status before Production.');onReady?.(false);}});return()=>{alive=false;};},[masterId,stage,board?.version,direction?.id,direction?.version,activity.running]);
   useEffect(()=>{if(stage!=='Storyboard'||!board)return;let alive=true;

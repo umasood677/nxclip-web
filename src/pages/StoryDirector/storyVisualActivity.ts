@@ -7,9 +7,10 @@ export type ActivityItem={shotId:string;title:string;requestId:string;submitted:
 export type VisualActivityReceipt={id:string;ownerId:string;masterId:string;directionId:string;directionHash:string;storyTitle:string;directionTitle:string;style:string;items:ActivityItem[];createdAt:number};
 export const previewKey=(row:StoryProducedShot|undefined)=>row?.visual?[row.visual.id,row.visual.version,row.visual.contentHash].join(':'):'';
 export function visualPhase(row:StoryProducedShot|undefined,item:ActivityItem|undefined,running:boolean,delivery:PreviewDelivery|undefined,providerStatus?:string):VisualPhase{
+ if(providerStatus==='released')item=undefined;
  const matching=!!item&&row?.imageRequest?.id===item.requestId;
  if(providerStatus==='failed'&&row?.imageRequest?.status!=='completed')return 'failed';
- if(item&&!item.submitted)return running?'queued':'not-submitted';
+ if(item&&!item.submitted&&(running||row?.imageRequest?.status!=='completed'||!row.visual))return running?'queued':'not-submitted';
  if(item?.submitted&&!matching&&row?.imageRequest?.id===item.baseRequestId)return running?'queued':'checking';
  if(item?.submitted&&!matching&&!row?.imageRequest)return running?'queued':'checking';
  if(row?.imageRequest?.status==='pending'||matching&&row?.imageRequest?.status==='review-required'||item?.submitted&&!matching){if(providerStatus==='queued')return 'queued';return row?.imageRequest?.status==='pending'||['running','processing','generating'].includes(providerStatus??'')?'generating':'checking';}
