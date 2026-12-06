@@ -2,6 +2,9 @@
 export const DIRECTOR_GUIDANCE: Record<string,string> = {
  'Visual composition':'Refine shot composition, subject placement and depth within the approved cinematic intent.',
  'Character performance':'Strengthen observable character performance, emotional expression and believable reactions in the selected shots.',
+ 'Narrative clarity':'Clarify cause and effect, discoveries, reactions and payoff in the selected execution plan. Preserve approved events, relationships, historical outcomes and exact duration.',
+ 'Spatial continuity':'Clarify exact sublocations, character positions, observer and target, eyelines and screen direction in the selected shots. Preserve location identities and intentional ambiguity.',
+ 'Cinematic storytelling':'Improve narrative communication using motivated establishing, POV, reaction, insert and reveal compositions where appropriate. Preserve approved story facts, shot count and total duration.',
  'Wardrobe continuity':'Refine wardrobe continuity across the selected shots, preserving the established costume, accessories and authorized wardrobe references.',
  'Environment continuity':'Refine environment continuity, spatial relationships and prop placement in the selected shots.',
  'Lighting and colour':'Refine lighting and colour treatment to serve the selected shots while preserving the approved environment identity.',

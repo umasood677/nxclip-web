@@ -23,3 +23,4 @@ export * from './production-style';
 export * from './direction-execution';
 export * from './character-reference';
 export * from './storyboard';
+export * from './visual-continuity';

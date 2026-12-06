@@ -31,6 +31,7 @@ export type PlanningScene = Omit<Scene, 'schemaVersion'> & {
 };
 export type PlanningShot = Omit<ShotPlan, 'schemaVersion'> & {
   schemaVersion: '1.1'; title: string;
+  continuity?:{narrativeBeat:string;spatial:string;eyeline:string;screenDirection:string;temporal:string;appearanceContext:string;recurringElements:string};
   cinematography: { framing: string; angle: string; camera: string; action: string; environmentAction?:string; lighting: string; visual: string; motion: string };
   production: { method: 'camera' | 'footage' | 'composition' | 'i2v'; sourceType: 'image' | 'video'; restrictions: string[] };
 };
@@ -196,7 +197,8 @@ export function validateMasterStory(input: unknown, ownerId: string, limits: Sto
     [emotion, environment, audioIntent, transitionIntent].forEach(string); validateStoryDocument({ ...base, schemaVersion: '1.0' });
   }
   for (const shot of doc.shots) {
-    const { title, cinematography, production, ...base } = shot; string(title);
+    const { title, cinematography, production, continuity, ...base } = shot; string(title);
+    if(continuity!==undefined){keys(continuity,['narrativeBeat','spatial','eyeline','screenDirection','temporal','appearanceContext','recurringElements']);Object.values(continuity).forEach(value=>{string(value);requireValue(value.length<=1500,'Continuity instruction exceeds bounds');});}
     validateStoryDocument({ ...base, schemaVersion: '1.0' });
     keys(cinematography, ['framing', 'angle', 'camera', 'action', 'lighting', 'visual', 'motion'],['environmentAction']); Object.values(cinematography).forEach(string);
     keys(production, ['method', 'sourceType', 'restrictions']); strings(production.restrictions);

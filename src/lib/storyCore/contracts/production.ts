@@ -4,6 +4,7 @@ import {compileStoryVisualPrompt,storyVisualTreatment,STORY_VISUAL_PROMPT_VERSIO
 import type { MasterStoryDraft, PlanningShot } from './planning';
 import { storyFingerprint, validatePhaseTimeline } from './planning';
 import type { StoryApprovalReference, StoryReference, TimelineIR } from './model';
+import {validateVisualAuthorities,visualBatchSnapshot,type StoryVisualAuthority,type StoryVisualBatch} from './visual-continuity';
 export interface RefinementArtworkAllowance {
   directionId:string; baseDirectionHash:string; planningRequestId:string; planningQuoteHash:string; planningMaximumCostUsd:number;
   artworkMaximumCostUsd:number; provider:string; modelId:string;
@@ -19,6 +20,8 @@ export interface StoryProductionWorkspace {
   id:string; projectId:string; ownerId:string; version:number;
   master:StoryReference; directions:StoryReference[]; selectedDirectionIds:string[];
   shots:StoryProducedShot[];
+  visualAuthorities?:StoryVisualAuthority[];
+  visualBatches?:StoryVisualBatch[];
   refinementArtworkAuthorizations?:RefinementArtworkAuthorization[];
   directionConcepts?:Array<{directionId:string;directionHash:string;visual?:StoryReference;request?:{id:string;status:'pending'|'completed'|'review-required';quoteHash:string;sourceHash:string;instruction:string;promptVersion?:string}}>;
   directionReviewRequired?:boolean;
@@ -33,7 +36,7 @@ export interface StoryProducedShot {
   visual?:StoryReference; visualApproval?:StoryApprovalReference;
   animation?:StoryReference; animationApproval?:StoryApprovalReference;
   method:'camera'|'i2v'|'footage'|'composition';
-  imageRequest?:{id:string;status:'pending'|'completed'|'review-required';quoteHash:string;instruction?:string;promptVersion?:string};
+  imageRequest?:{id:string;status:'pending'|'completed'|'review-required';quoteHash:string;instruction?:string;promptVersion?:string;sourceHash?:string;directionHash?:string;authorityHash?:string};
   animationRequest?:{id:string;status:'pending'|'completed'|'review-required';contentId?:string};
 }
 export function storyConceptIsCurrent(direction:MasterStoryDraft,concept:NonNullable<StoryProductionWorkspace['directionConcepts']>[number]|undefined):boolean{return !!concept?.visual&&concept.directionHash===storyFingerprint(direction)&&concept.request?.status==='completed'&&(!storyVisualTreatment(direction).usesAppliedVisualRefinement||concept.request.promptVersion===STORY_VISUAL_PROMPT_VERSION);}
@@ -41,6 +44,8 @@ export function storyShotPrompt(direction:MasterStoryDraft,shot:PlanningShot,ins
   return compileStoryVisualPrompt(direction,{kind:'shot',shot,instruction});
 }
 export function validateProductionWorkspace(doc:StoryProductionWorkspace):StoryProductionWorkspace {
+  validateVisualAuthorities(doc);
+  if(doc?.visualBatches&&(!Array.isArray(doc.visualBatches)||doc.visualBatches.length>24||new Set(doc.visualBatches.map(b=>b.id)).size!==doc.visualBatches.length||doc.visualBatches.some(b=>!Array.isArray(b.entries)||!b.entries.length||b.entries.length>12||new Set(b.entries.map(e=>e.shotId)).size!==b.entries.length||b.entries.some(e=>!doc.shots.some(s=>s.directionId===b.directionId&&s.shotId===e.shotId)||!['queued','generating','completed','failed','reconciling'].includes(e.state)||!Number.isFinite(e.maximumCostUsd)||e.maximumCostUsd<=0||e.maximumCostUsd>1)||b.approval.contentHash!==storyFingerprint(visualBatchSnapshot(b)))))throw Error('Invalid retained visual batch');
   if(!doc||doc.schemaVersion!=='1.1'||doc.type!=='storyboard'||doc.phase!=='production-workspace'||!Number.isSafeInteger(doc.version)||doc.version<1||!Array.isArray(doc.directions)||doc.directions.length>3||!Array.isArray(doc.selectedDirectionIds)||new Set(doc.selectedDirectionIds).size!==doc.selectedDirectionIds.length||doc.selectedDirectionIds.some(id=>!doc.directions.some(d=>d.id===id))||!Array.isArray(doc.shots)||doc.shots.length>36||!Array.isArray(doc.handoffs))throw Error('Invalid production workspace');
   if(doc.joins&&(!Array.isArray(doc.joins)||doc.joins.length>33||doc.joins.some(j=>!TRANSITION_EFFECTS.some(effect=>effect.id===j.type)||!Number.isSafeInteger(j.durationFrames)||j.durationFrames<0||j.durationFrames>36||j.type==='cut'&&j.durationFrames!==0||j.type!=='cut'&&j.durationFrames<1)))throw Error('Invalid storyboard transition');
   for(const join of doc.joins??[])transitionOptions(join);
@@ -60,6 +65,7 @@ export function storyProductionJoins(direction:MasterStoryDraft,board:StoryProdu
 }
 /** Editable production IR, using actual individually approved assets. No flattened preview substitution. */
 export function compileStoryProduction(direction:MasterStoryDraft,board:StoryProductionWorkspace,id:string):TimelineIR {
+  if(board.visualBatches?.some(b=>b.directionId===direction.id&&b.entries.some(e=>['queued','generating','reconciling'].includes(e.state))))throw Error('Complete or reconcile the authorized visual batch before production assembly');
   if(board.directionReviewRequired&&!board.directionApprovals?.some(a=>a.directionId===direction.id&&a.directionHash===storyFingerprint(direction)))throw Error('Approve this direction before assembly');
   if(board.directionReviewRequired&&board.directionMode==='artwork'&&!board.directionApprovals?.some(value=>value.directionId===direction.id&&value.directionHash===storyFingerprint(direction)&&value.storyboardReviewed)&&storyVisualTreatment(direction).usesAppliedVisualRefinement&&!storyConceptIsCurrent(direction,board.directionConcepts?.find(value=>value.directionId===direction.id)))throw Error('Regenerate and approve this direction artwork with the applied visual treatment before production.');
   if(!board.selectedDirectionIds.includes(direction.id))throw Error('Select this direction before assembly');
