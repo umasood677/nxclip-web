@@ -4,7 +4,7 @@ import {compileStoryVisualPrompt,storyVisualTreatment,STORY_VISUAL_PROMPT_VERSIO
 import type { MasterStoryDraft, PlanningShot } from './planning';
 import { storyFingerprint, validatePhaseTimeline } from './planning';
 import type { StoryApprovalReference, StoryReference, TimelineIR } from './model';
-import {validateVisualAuthorities,visualBatchSnapshot,type StoryVisualAuthority,type StoryVisualBatch} from './visual-continuity';
+import {validateVisualAuthorities,visualBatchSnapshot,foundationBatchSnapshot,type StoryFoundationBatch,type StoryVisualAuthority,type StoryVisualBatch} from './visual-continuity';
 export interface RefinementArtworkAllowance {
   directionId:string; baseDirectionHash:string; planningRequestId:string; planningQuoteHash:string; planningMaximumCostUsd:number;
   artworkMaximumCostUsd:number; provider:string; modelId:string;
@@ -22,6 +22,7 @@ export interface StoryProductionWorkspace {
   shots:StoryProducedShot[];
   visualAuthorities?:StoryVisualAuthority[];
   visualBatches?:StoryVisualBatch[];
+  foundationBatches?:StoryFoundationBatch[];
   refinementArtworkAuthorizations?:RefinementArtworkAuthorization[];
   directionConcepts?:Array<{directionId:string;directionHash:string;visual?:StoryReference;request?:{id:string;status:'pending'|'completed'|'review-required';quoteHash:string;sourceHash:string;instruction:string;promptVersion?:string}}>;
   directionReviewRequired?:boolean;
@@ -45,6 +46,7 @@ export function storyShotPrompt(direction:MasterStoryDraft,shot:PlanningShot,ins
 }
 export function validateProductionWorkspace(doc:StoryProductionWorkspace):StoryProductionWorkspace {
   validateVisualAuthorities(doc);
+  if(doc?.foundationBatches&&(!Array.isArray(doc.foundationBatches)||doc.foundationBatches.length>24||new Set(doc.foundationBatches.map(b=>b.id)).size!==doc.foundationBatches.length||doc.foundationBatches.some(b=>!Array.isArray(b.entries)||!b.entries.length||b.entries.length>24||new Set(b.entries.map(e=>e.authorityId)).size!==b.entries.length||new Set(b.entries.map(e=>e.requestId)).size!==b.entries.length||b.entries.some(e=>!e.subjectId||!['facial_identity','wardrobe_only','full_character_appearance','environment','product'].includes(e.purpose)||!Array.isArray(e.shotIds)||!e.shotIds.length||e.shotIds.some(id=>!doc.shots.some(s=>s.directionId===b.directionId&&s.shotId===id))||!['queued','generating','completed','failed','reconciling'].includes(e.state)||!Number.isFinite(e.maximumCostUsd)||e.maximumCostUsd<0||e.maximumCostUsd>1)||b.approval?.contentHash!==storyFingerprint(foundationBatchSnapshot(b)))))throw Error('Invalid retained foundation batch');
   if(doc?.visualBatches&&(!Array.isArray(doc.visualBatches)||doc.visualBatches.length>24||new Set(doc.visualBatches.map(b=>b.id)).size!==doc.visualBatches.length||doc.visualBatches.some(b=>!Array.isArray(b.entries)||!b.entries.length||b.entries.length>12||new Set(b.entries.map(e=>e.shotId)).size!==b.entries.length||b.entries.some(e=>!doc.shots.some(s=>s.directionId===b.directionId&&s.shotId===e.shotId)||!['queued','generating','completed','failed','reconciling'].includes(e.state)||!Number.isFinite(e.maximumCostUsd)||e.maximumCostUsd<=0||e.maximumCostUsd>1)||b.approval.contentHash!==storyFingerprint(visualBatchSnapshot(b)))))throw Error('Invalid retained visual batch');
   if(!doc||doc.schemaVersion!=='1.1'||doc.type!=='storyboard'||doc.phase!=='production-workspace'||!Number.isSafeInteger(doc.version)||doc.version<1||!Array.isArray(doc.directions)||doc.directions.length>3||!Array.isArray(doc.selectedDirectionIds)||new Set(doc.selectedDirectionIds).size!==doc.selectedDirectionIds.length||doc.selectedDirectionIds.some(id=>!doc.directions.some(d=>d.id===id))||!Array.isArray(doc.shots)||doc.shots.length>36||!Array.isArray(doc.handoffs))throw Error('Invalid production workspace');
   if(doc.joins&&(!Array.isArray(doc.joins)||doc.joins.length>33||doc.joins.some(j=>!TRANSITION_EFFECTS.some(effect=>effect.id===j.type)||!Number.isSafeInteger(j.durationFrames)||j.durationFrames<0||j.durationFrames>36||j.type==='cut'&&j.durationFrames!==0||j.type!=='cut'&&j.durationFrames<1)))throw Error('Invalid storyboard transition');

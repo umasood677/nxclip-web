@@ -1,7 +1,7 @@
 import type {StoryProducedShot} from '@/lib/storyCore/contracts/production';
 export type PreviewDelivery='loading'|'ready'|'error';
 export type VisualPhase='planned'|'queued'|'generating'|'checking'|'loading'|'ready'|'approved'|'failed'|'preview-error'|'not-submitted';
-export const visualPhaseLabel:Record<VisualPhase,string>={planned:'Planned',queued:'Queued',generating:'Generating',checking:'Checking saved request',loading:'Loading preview',ready:'Ready to review',approved:'Approved',failed:'Failed — Retry','preview-error':'Preview unavailable','not-submitted':'Not submitted'};
+export const visualPhaseLabel:Record<VisualPhase,string>={planned:'Planned',queued:'Queued',generating:'Generating',checking:'Checking generation status',loading:'Loading preview',ready:'Ready to review',approved:'Approved',failed:'Failed — Retry','preview-error':'Preview unavailable','not-submitted':'Not started'};
 export type ActivityItem={shotId:string;title:string;requestId:string;submitted:boolean;instruction?:string;baseRequestId?:string};
 /** Presentation receipt only. Quotes and paid consent are never stored or replayed. */
 export type VisualActivityReceipt={id:string;ownerId:string;masterId:string;directionId:string;directionHash:string;storyTitle:string;directionTitle:string;style:string;items:ActivityItem[];createdAt:number};

@@ -37,7 +37,7 @@ export type PlanningShot = Omit<ShotPlan, 'schemaVersion'> & {
   schemaVersion: '1.1'; title: string;
   cast?:CharacterExecution[];
   propIds?:string[];
-  continuity?:{narrativeBeat:string;spatial:string;eyeline:string;screenDirection:string;temporal:string;appearanceContext:string;recurringElements:string};
+  continuity?:{narrativeBeat:string;spatial:string;eyeline:string;screenDirection:string;temporal:string;appearanceContext:string;environmentContext?:string;recurringElements:string};
   cinematography: { framing: string; angle: string; camera: string; action: string; environmentAction?:string; lighting: string; visual: string; motion: string };
   production: { method: 'camera' | 'footage' | 'composition' | 'i2v'; sourceType: 'image' | 'video'; restrictions: string[] };
 };
@@ -207,7 +207,7 @@ export function validateMasterStory(input: unknown, ownerId: string, limits: Sto
     const { title, cinematography, production, continuity,cast,propIds, ...base } = shot; string(title);
     if(cast!==undefined){requireValue(Array.isArray(cast)&&cast.length<=100&&new Set(cast.map(c=>c.characterId)).size===cast.length,'Invalid shot cast');for(const member of cast){keys(member,['characterId','period','age','wardrobe','accessories','position','eyeline','performance'],['appearance']);requireValue(shot.characters.includes(member.characterId),'Shot cast must be present');Object.values(member).forEach(value=>{string(value);requireValue(typeof value==='string'&&value.length<=800,'Cast instruction exceeds bounds');});}}
     if(propIds!==undefined){strings(propIds);requireValue(new Set(propIds).size===propIds.length&&propIds.every(id=>doc.bible.continuity.products.some(p=>p.id===id)),'Unknown shot prop');}
-    if(continuity!==undefined){keys(continuity,['narrativeBeat','spatial','eyeline','screenDirection','temporal','appearanceContext','recurringElements']);Object.values(continuity).forEach(value=>{string(value);requireValue(value.length<=1500,'Continuity instruction exceeds bounds');});}
+    if(continuity!==undefined){keys(continuity,['narrativeBeat','spatial','eyeline','screenDirection','temporal','appearanceContext','recurringElements'],['environmentContext']);Object.values(continuity).forEach(value=>{string(value);requireValue(value.length<=1500,'Continuity instruction exceeds bounds');});}
     validateStoryDocument({ ...base, schemaVersion: '1.0' });
     keys(cinematography, ['framing', 'angle', 'camera', 'action', 'lighting', 'visual', 'motion'],['environmentAction']); Object.values(cinematography).forEach(string);
     keys(production, ['method', 'sourceType', 'restrictions']); strings(production.restrictions);
