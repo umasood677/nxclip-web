@@ -1,3 +1,4 @@
+import {initialRecentStrip,rememberRecentStart,RECENT_LAYOUT_INTERVAL_MS} from './recentStoryLayouts';
 import {savedArtworkLabel} from './storyArtworkLabels';
 import {formatStoryDuration} from '@/lib/storyCore/contracts/timing';
 import {INITIAL_STORY_LIMITS} from '@/lib/storyCore/contracts/planning';
@@ -17,14 +18,15 @@ export function StoryLibraryCard({story,deleting,onDelete,variant='standard',mot
  const overview=variant==='overview';
  const [libraryRows,setLibraryRows]=useState(42);
  useEffect(()=>{if(variant!=='standard'||!card.current)return;const node=card.current,update=()=>{const rows=Math.ceil((node.getBoundingClientRect().height+16)/8);setLibraryRows(previous=>previous===rows?previous:rows);};const observer=new ResizeObserver(update);observer.observe(node);update();return()=>observer.disconnect();},[variant]);
- const [strip,setStrip]=useState(false),[menuOpen,setMenuOpen]=useState(false);
+ const [strip,setStrip]=useState(()=>{if(!overview)return false;try{return initialRecentStrip(story.id,window.sessionStorage);}catch{return initialRecentStrip(story.id);}}),[menuOpen,setMenuOpen]=useState(false);
+ useEffect(()=>{if(overview)try{rememberRecentStart(story.id,strip,window.sessionStorage);}catch{/* Storage is optional. */}},[overview,story.id]);
  const moving=motion&&visible&&pageVisible&&!reduced&&!hovered&&!focused&&!confirm&&!deleting&&!menuOpen;
  const previews=images.slice(0,3);
  const imageKey=images.join('|');
  useEffect(()=>{const media=matchMedia('(prefers-reduced-motion: reduce)'),update=()=>setReduced(media.matches),visibility=()=>setPageVisible(!document.hidden);update();media.addEventListener('change',update);document.addEventListener('visibilitychange',visibility);const observer=new IntersectionObserver(entries=>setVisible(entries[0]?.isIntersecting??false),{threshold:.15});if(card.current)observer.observe(card.current);return()=>{observer.disconnect();media.removeEventListener('change',update);document.removeEventListener('visibilitychange',visibility);};},[]);
  useEffect(()=>{setActive(0);},[imageKey]);
  useEffect(()=>{if(!moving||images.length<2)return;const timer=setInterval(()=>setActive(index=>(index+1)%images.length),4500);return()=>clearInterval(timer);},[moving,imageKey,images.length]);
- useEffect(()=>{if(!overview||!moving||!images.length)return;const timer=setInterval(()=>setStrip(value=>!value),20000);return()=>clearInterval(timer);},[overview,moving,imageKey,images.length]);
+ useEffect(()=>{if(!overview||!moving||!images.length)return;const timer=setInterval(()=>setStrip(value=>!value),RECENT_LAYOUT_INTERVAL_MS);return()=>clearInterval(timer);},[overview,moving,imageKey,images.length]);
  const ratio=/^(\d+(?:\.\d+)?):(\d+(?:\.\d+)?)$/.exec(story.aspect??'');
  const artworkRatio=ratio&&Number(ratio[1])>0&&Number(ratio[2])>0?Number(ratio[1])/Number(ratio[2]):16/9;
  const step=story.resume_step??(images.length?'directions':'story');
