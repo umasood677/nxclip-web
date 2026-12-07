@@ -1,0 +1,17 @@
+/* The visible rail shares the native thumb's six-pixel endpoint inset. */
+.sd-workspace input.sd-timing-slider[type=range]{
+ appearance:none;-webkit-appearance:none;display:block;box-sizing:border-box;
+ height:24px;min-height:24px;min-width:44px;padding:0;margin:0;border:0;border-radius:4px;
+ background:linear-gradient(to right,#d5bd86 var(--timing-progress),#4b4558 var(--timing-progress)) center / calc(100% - 12px) 2px no-repeat;
+ box-shadow:none;cursor:pointer;accent-color:#d5bd86;touch-action:pan-y;
+}
+.sd-workspace input.sd-timing-slider[type=range]::-webkit-slider-runnable-track{height:2px;background:transparent;border:0;border-radius:1px}
+.sd-workspace input.sd-timing-slider[type=range]::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:12px;height:12px;margin-top:-5px;border:0;border-radius:50%;background:#d5bd86;box-shadow:0 0 0 1px #17131f;transition:box-shadow .12s ease}
+.sd-workspace input.sd-timing-slider[type=range]::-moz-range-track{height:2px;background:transparent;border:0;border-radius:1px}
+.sd-workspace input.sd-timing-slider[type=range]::-moz-range-progress{background:transparent}
+.sd-workspace input.sd-timing-slider[type=range]::-moz-range-thumb{width:12px;height:12px;border:0;border-radius:50%;background:#d5bd86;box-shadow:0 0 0 1px #17131f;transition:box-shadow .12s ease}
+.sd-workspace input.sd-timing-slider[type=range]:hover::-webkit-slider-thumb,.sd-workspace input.sd-timing-slider[type=range]:active::-webkit-slider-thumb{box-shadow:0 0 0 3px #d5bd8626}
+.sd-workspace input.sd-timing-slider[type=range]:hover::-moz-range-thumb,.sd-workspace input.sd-timing-slider[type=range]:active::-moz-range-thumb{box-shadow:0 0 0 3px #d5bd8626}
+.sd-workspace input.sd-timing-slider[type=range]:focus-visible{outline:1px solid #d5bd86;outline-offset:3px}
+.sd-workspace input.sd-timing-slider[type=range]:disabled{opacity:.4;cursor:default}
+@media(prefers-reduced-motion:reduce){.sd-workspace input.sd-timing-slider[type=range]::-webkit-slider-thumb{transition:none}.sd-workspace input.sd-timing-slider[type=range]::-moz-range-thumb{transition:none}}
