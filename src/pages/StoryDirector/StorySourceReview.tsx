@@ -1,0 +1,12 @@
+import {useState} from 'react';
+import {Dialog,DialogContent,DialogDescription,DialogTitle} from '@/components/ui/dialog';
+import {Button} from '@/components/ui/button';
+import {AuthenticatedImage} from '@/components/AuthenticatedImage';
+import type {StoryCreativeInput} from '@/lib/storyCore/contracts/planning';
+import {referenceKey,type StorySourceOption} from './storyComposerContext';
+
+export function StorySourceReview({input,assets,onApply,onClose}:{input:StoryCreativeInput;assets:StorySourceOption[];onApply:()=>void;onClose:()=>void}){
+ const [loaded,setLoaded]=useState<string[]>([]),[attempt,setAttempt]=useState(0);
+ const missing=input.sources.some(ref=>!assets.some(a=>referenceKey(a.reference)===referenceKey(ref))),images=assets.filter(a=>a.mediaType==='image');
+ return <Dialog open onOpenChange={open=>!open&&onClose()}><DialogContent className="sd-source-review"><DialogTitle>Review your current references</DialogTitle><DialogDescription>The saved reference information changed after selection. Your idea and reference roles are kept. Review the current images before getting a fresh estimate; no AI generation has started.</DialogDescription><div className="sd-source-review-grid">{input.sources.map(ref=>{const asset=assets.find(a=>referenceKey(a.reference)===referenceKey(ref));return <article key={referenceKey(ref)}>{asset?.mediaType==='image'?<AuthenticatedImage key={asset.reference.contentHash+attempt} src={(asset.mediaPath??`/content/${asset.id}/media`)+(attempt?(asset.mediaPath?.includes('?')?'&':'?')+'_preview='+attempt:'')} alt={asset.title} disableRemoteFallback onLoad={()=>setLoaded(ids=>[...new Set([...ids,referenceKey(ref)])])}/>:null}<strong>{asset?.title??'Reference unavailable'}</strong><small>{!asset?'Remove or replace this reference to continue.':asset.reference.contentHash===ref.contentHash&&asset.reference.version===ref.version?'Selected reference':'Updated reference information'}</small></article>;})}</div>{missing&&<p role="alert">One reference is unavailable. Remove or replace it in References. Your other selections are kept.</p>}<footer><Button variant="ghost" onClick={()=>{setLoaded([]);setAttempt(n=>n+1);}}>Reload previews</Button><Button variant="outline" onClick={onClose}>Back to references</Button><Button disabled={missing||images.some(a=>!loaded.includes(referenceKey(a.reference)))} onClick={onApply}>Use references &amp; get estimate</Button></footer></DialogContent></Dialog>;
+}
