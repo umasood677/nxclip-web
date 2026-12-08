@@ -2,11 +2,17 @@
 @media(max-width:600px){.sb-timing>header{flex-wrap:wrap;gap:6px}.sb-timing>header>div{flex-wrap:wrap;gap:7px}.sb-timing time{font-size:11px}.sb-time-hint{line-height:1.5}.sb-proportional{max-width:calc(100vw - 76px)}.sb-time-canvas{touch-action:pan-x pan-y}.sd-review-timing-table{font-size:10px}.sd-review-timing-table td{white-space:nowrap}}
 @media(max-width:760px){.sd-workspace[data-workflow-stage=Storyboard] .sb-context-header .sb-view-controls{flex-wrap:wrap;gap:5px}.sd-workspace[data-workflow-stage=Storyboard] .sb-context-header .sb-view-switch{flex:1 1 100%;justify-content:space-between;margin-left:0}.sd-workspace[data-workflow-stage=Storyboard] .sb-context-header .sb-density{margin-left:auto}.sd-workspace[data-workflow-stage=Storyboard] .sb-context-header .sb-view-switch button{flex:1;padding-inline:5px}}
 
-/* Zoom changes time scale; every media state shares the same thumbnail frame. */
-.sb-workspace .sb-proportional .sb-shot-art{
- height:120px;min-height:120px;max-height:120px;aspect-ratio:auto!important;
- width:120px;min-width:120px;max-width:120px;margin-inline:auto;flex:none;
+/* All media states fill the shot column using its canonical story aspect ratio. */
+.sb-workspace .sb-timeline.sb-proportional .sb-shot-select .sb-shot-art{
+ height:auto;min-height:0;max-height:none;
+ width:100%;min-width:0;max-width:none;margin-inline:0;flex:none;
 }
+.sb-workspace .sb-proportional .sb-shot-select{padding:0 0 6px}
+.sb-workspace .sb-proportional .sb-shot-select>strong,.sb-workspace .sb-proportional .sb-shot-select>.sb-shot-duration,.sb-workspace .sb-proportional .sb-shot-select>small,.sb-workspace .sb-proportional .sb-shot-select>.sb-status{margin-inline:6px}
+.sb-workspace .sb-proportional .sb-scene-group,.sb-workspace .sb-proportional .sb-shot-card{display:flex;flex-direction:column}
+.sb-workspace .sb-proportional .sb-scene-shots,.sb-workspace .sb-proportional .sb-shot-select{flex:1}
+.sb-workspace .sb-proportional .sb-shot-select>.sb-status{margin-top:auto}
+.sb-workspace .sb-proportional .sb-card-actions{margin-top:auto}
 .sb-workspace .sb-proportional .sb-shot-art img,.sb-workspace .sb-proportional .sb-shot-art video{width:100%;height:100%;object-fit:cover}
 .sb-workspace .sb-proportional .sb-shot-select>strong{
  height:31px;min-height:31px;white-space:normal;display:-webkit-box;
@@ -15,3 +21,8 @@
 .sb-workspace .sb-proportional .sb-shot-duration{height:18px;line-height:18px;margin-top:0}
 .sb-workspace .sb-proportional .sb-shot-select>small{height:27px;min-height:27px;overflow:hidden}
 .sb-workspace .sb-proportional .sb-status{height:27px;min-height:27px;overflow:hidden;display:block}
+
+/* Uniform cards preserve media geometry independently of shot duration or delivery state. */
+.sb-workspace .sb-proportional .sb-scene-group{border-right:0;box-shadow:inset -1px 0 #5e516e}
+.sb-workspace .sb-proportional .sb-scene-group:last-child{box-shadow:none}
+.sb-workspace .sb-proportional .sb-scene-shots{gap:0}
