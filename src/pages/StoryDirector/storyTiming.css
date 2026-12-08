@@ -2,10 +2,10 @@
 @media(max-width:600px){.sb-timing>header{flex-wrap:wrap;gap:6px}.sb-timing>header>div{flex-wrap:wrap;gap:7px}.sb-timing time{font-size:11px}.sb-time-hint{line-height:1.5}.sb-proportional{max-width:calc(100vw - 76px)}.sb-time-canvas{touch-action:pan-x pan-y}.sd-review-timing-table{font-size:10px}.sd-review-timing-table td{white-space:nowrap}}
 @media(max-width:760px){.sd-workspace[data-workflow-stage=Storyboard] .sb-context-header .sb-view-controls{flex-wrap:wrap;gap:5px}.sd-workspace[data-workflow-stage=Storyboard] .sb-context-header .sb-view-switch{flex:1 1 100%;justify-content:space-between;margin-left:0}.sd-workspace[data-workflow-stage=Storyboard] .sb-context-header .sb-density{margin-left:auto}.sd-workspace[data-workflow-stage=Storyboard] .sb-context-header .sb-view-switch button{flex:1;padding-inline:5px}}
 
-/* Zoom changes time scale, never the height of an individual thumbnail. */
+/* Zoom changes time scale; every media state shares the same thumbnail frame. */
 .sb-workspace .sb-proportional .sb-shot-art{
  height:120px;min-height:120px;max-height:120px;aspect-ratio:auto!important;
- width:100%;margin-inline:0;flex:none;
+ width:120px;min-width:120px;max-width:120px;margin-inline:auto;flex:none;
 }
 .sb-workspace .sb-proportional .sb-shot-art img,.sb-workspace .sb-proportional .sb-shot-art video{width:100%;height:100%;object-fit:cover}
 .sb-workspace .sb-proportional .sb-shot-select>strong{
