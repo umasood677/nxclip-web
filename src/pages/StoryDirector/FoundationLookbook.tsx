@@ -1,5 +1,5 @@
 import {useEffect,useState} from 'react';
-import {ArrowRight,Clapperboard,Expand,MoreHorizontal,Sparkles} from 'lucide-react';
+import {Clapperboard,Expand,MoreHorizontal,Sparkles} from 'lucide-react';
 import {Button} from '@/components/ui/button';
 import {DropdownMenu,DropdownMenuContent,DropdownMenuItem,DropdownMenuTrigger} from '@/components/ui/dropdown-menu';
 import type {MasterStoryDraft} from '@/lib/storyCore/contracts/planning';
@@ -18,7 +18,7 @@ export function artworkPalette(data:Uint8ClampedArray){
  const buckets=new Map<string,{rgb:number[];count:number}>();for(let i=0;i<data.length;i+=4){if(data[i+3]<250)continue;const rgb=[data[i],data[i+1],data[i+2]].map(n=>Math.min(255,Math.floor(n/32)*32+16)),key=rgb.join(',');const found=buckets.get(key);if(found)found.count++;else buckets.set(key,{rgb,count:1});}
  const selected:number[][]=[];for(const {rgb} of [...buckets.values()].sort((a,b)=>b.count-a.count)){if(selected.every(other=>Math.hypot(...rgb.map((v,i)=>v-other[i]))>55))selected.push(rgb);if(selected.length===6)break;}return selected.map(rgb=>'#'+rgb.map(n=>n.toString(16).padStart(2,'0')).join(''));
 }
-export function FoundationLookbook({direction,board,sources,onRefine,onPreview,onStoryboard}:{direction:MasterStoryDraft;board:StoryProductionWorkspace;sources:StorySourceOption[];onRefine:(focus:LookbookFocus)=>void;onPreview:(reference:StoryReference,name:string)=>void;onStoryboard:()=>void}){
+export function FoundationLookbook({direction,board,sources,onRefine,onPreview}:{direction:MasterStoryDraft;board:StoryProductionWorkspace;sources:StorySourceOption[];onRefine:(focus:LookbookFocus)=>void;onPreview:(reference:StoryReference,name:string)=>void}){
  const plan=foundationPreparation(direction,board),savedConcept=board.directionConcepts?.find(c=>c.directionId===direction.id),concept=storyConceptIsCurrent(direction,savedConcept)?savedConcept?.visual:undefined;
  const rows=direction.timeline.tracks[0].items.flatMap(item=>{
   const shot=direction.shots.find(s=>s.id===item.binding.shot.id)!,row=board.shots.find(r=>r.directionId===direction.id&&r.shotId===shot.id);
@@ -35,7 +35,6 @@ export function FoundationLookbook({direction,board,sources,onRefine,onPreview,o
  </div>;
  const concise=(text:string|undefined)=>text?.split(/(?<=[.!?])\s/)[0]?.slice(0,180)||'Inherited from the approved creative direction';
  return <section className="vf-lookbook" aria-label="Cinematic Lookbook">
-  <div className="vf-look-tools"><span>Direction studies</span><Button size="sm" variant="ghost" className="vf-storyboard-link" onClick={onStoryboard}>View storyboard<ArrowRight size={11}/></Button></div>
   <div className="vf-look-hero">{art(images[0],'Creative direction')}{images[1]&&art(images[1],'Visual identity')}</div>
   <div className="vf-look-studies">{[{title:'Lighting',image:rows[0]??images[0],text:direction.bible.continuity.lighting},{title:'Atmosphere',image:references.find(r=>r.focus.kind==='environment')??images[1]??images[0],text:direction.bible.continuity.environmentRendering},{title:'Cinematography',image:rows[Math.floor(rows.length/2)]??images[2]??images[0],text:direction.narrative.treatment}].map(study=><article key={study.title}>{art(study.image,study.title)}<p>{concise(study.text)}</p></article>)}</div>
   <section className="vf-look-palette"><h4>Colour palette</h4>{palette.length?<><div>{palette.map(colour=><span key={colour} style={{background:colour}} title={colour}><small>{colour}</small></span>)}</div><small>Sampled from existing project artwork</small></>:<p>{concise(direction.bible.continuity.palette)}</p>}</section>
