@@ -39,3 +39,5 @@
 
 .sb-director .sd-direction-director .vf-director-scope-note{font-size:11px;line-height:1.6;color:#bdb0cb}
 .vf-refine-action>svg,.vf-director-character-entry button>svg,.vf-director-reference-link button>svg{color:#57baff}.vf-refine-action:hover>svg,.vf-director-character-entry button:hover>svg{color:#9cddff}
+.vf-look-progression>header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}.vf-look-progression>header>div{min-width:0}.vf-lookbook .vf-look-progression>header h4{margin:0 0 4px}.vf-lookbook .vf-look-progression>header small{font-size:10px;line-height:1.5;color:#b3a5c2;margin:0}.vf-look-progression>header>button{font-size:10px;min-height:26px;height:26px;white-space:nowrap;padding:3px 7px;color:#d6c296}.vf-look-palette>div{min-height:38px}
+@media(max-width:760px){.vf-look-progression>header{flex-wrap:wrap}.vf-look-progression>header>button{margin-left:auto}}
