@@ -1325,6 +1325,7 @@ export const contentApi = {
   storyDirector: {
     delete: (id:string,expectedVersion:number) => performApiRequest<{deleted:true}>(`/content/story-director/stories/${id}/delete`,{method:'POST',body:JSON.stringify({confirmDelete:true,expectedVersion})}),
     productionGet:(id:string)=>performApiRequest<import('@/lib/storyCore/contracts/production').StoryProductionWorkspace|null>(`/content/story-director/stories/${id}/production`,{cache:'no-store'}),
+    productionAnimationProgress:(id:string,directionId:string)=>performApiRequest<import('@/lib/storyCore/contracts/production').StoryAnimationProgressResponse>(`/content/story-director/stories/${id}/production/animation/progress/${directionId}`,{cache:'no-store',suppressErrorLog:true}),
     productionReadiness:(id:string,directionId:string)=>performApiRequest<import('@/lib/storyCore/contracts/storyboard').StoryboardReadiness>(`/content/story-director/stories/${id}/production/readiness/${directionId}`,{cache:'no-store'}),
     productionCommand:<T=import('@/lib/storyCore/contracts/production').StoryProductionWorkspace>(id:string,action:string,body:unknown)=>performApiRequest<T>(`/content/story-director/stories/${id}/production/${action}`,{method:'POST',body:JSON.stringify(body)}),
     readiness: () => performApiRequest<{ownerId:string;available:boolean;migrationRequired:boolean;activationRequired:boolean;limits:import('@/lib/storyCore/contracts/planning').StoryReleaseLimits}>('/content/story-director/readiness',{cache:'no-store'}),

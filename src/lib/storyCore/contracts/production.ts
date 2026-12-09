@@ -40,6 +40,27 @@ export interface StoryProducedShot {
   imageRequest?:{id:string;status:'pending'|'completed'|'review-required';quoteHash:string;instruction?:string;promptVersion?:string;sourceHash?:string;directionHash?:string;authorityHash?:string};
   animationRequest?:{id:string;status:'pending'|'completed'|'review-required';contentId?:string};
 }
+/** Read-only execution telemetry. Unknown provider completion must remain indeterminate. */
+export interface StoryAnimationProgress {
+  shotId:string;requestId:string;
+  phase:'preparing'|'queued'|'generating'|'baking'|'saving'|'completed'|'failed'|'review-required';
+  percent:number|null;
+}
+export interface StoryAnimationProgressResponse {directionId:string;workspaceVersion:number;items:StoryAnimationProgress[]}
+export function measuredStoryAnimationProgress(input:{shotId:string;requestId:string;method:string;requestStatus:string;ready:boolean;executionPhase?:string;mediaStatus?:string;checkpoint?:Record<string,unknown>}):StoryAnimationProgress{
+  const {shotId,requestId}=input;
+  if(input.ready)return {shotId,requestId,phase:'completed',percent:100};
+  if(input.requestStatus==='review-required'||input.executionPhase==='recovery-required')return {shotId,requestId,phase:'review-required',percent:null};
+  if(input.executionPhase==='failed'||input.mediaStatus==='failed')return {shotId,requestId,phase:'failed',percent:null};
+  if(input.executionPhase==='queued')return {shotId,requestId,phase:'queued',percent:0};
+  const baking=input.checkpoint?.['baking'] as {encodedFrames?:unknown;totalFrames?:unknown}|undefined;
+  if(baking&&Number.isSafeInteger(baking.encodedFrames)&&Number.isSafeInteger(baking.totalFrames)&&Number(baking.encodedFrames)>=0&&Number(baking.totalFrames)>0){
+    const percent=Math.min(99,Math.floor(Number(baking.encodedFrames)/Number(baking.totalFrames)*100));
+    return {shotId,requestId,phase:Number(baking.encodedFrames)>=Number(baking.totalFrames)?'saving':'baking',percent};
+  }
+  if(input.executionPhase==='callback-pending'||input.executionPhase==='completed')return {shotId,requestId,phase:'saving',percent:null};
+  return {shotId,requestId,phase:input.method==='i2v'&&input.executionPhase==='running'?'generating':'preparing',percent:null};
+}
 export function storyConceptIsCurrent(direction:MasterStoryDraft,concept:NonNullable<StoryProductionWorkspace['directionConcepts']>[number]|undefined):boolean{return !!concept?.visual&&concept.directionHash===storyFingerprint(direction)&&concept.request?.status==='completed'&&(!storyVisualTreatment(direction).usesAppliedVisualRefinement||concept.request.promptVersion===STORY_VISUAL_PROMPT_VERSION);}
 export function storyShotPrompt(direction:MasterStoryDraft,shot:PlanningShot,instruction=''):string {
   return compileStoryVisualPrompt(direction,{kind:'shot',shot,instruction});

@@ -50,6 +50,11 @@
 @media(max-width:400px){.se-overview-preview-grid{max-width:252px}.se-library-card-overview.is-cinematic-strip .se-overview-preview-grid{max-width:252px}}
 
 .se-library-card-overview.is-cinematic-strip[data-motion=true] .se-overview-preview-grid>button[aria-pressed=true] .se-library-image-content{animation:se-library-drift 7s ease-out both}
+.se-library-card-overview .se-overview-info,.se-library-card-overview .se-overview-directions{animation:se-recent-overview-in .4s ease-out both;animation-delay:var(--recent-layout-delay,0ms)}
+.se-library-card-overview.is-cinematic-strip .se-overview-info,.se-library-card-overview.is-cinematic-strip .se-overview-directions{animation-name:se-recent-strip-in}
+@keyframes se-recent-overview-in{from{opacity:.7;transform:translateY(3px)}to{opacity:1;transform:none}}
+@keyframes se-recent-strip-in{from{opacity:.7;transform:translateY(3px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.se-library-card-overview .se-overview-info,.se-library-card-overview .se-overview-directions{animation:none}}
 
 @media(min-width:1001px){.se-library-card-overview.is-cinematic-strip .se-overview-info{display:grid;grid-template-columns:minmax(190px,1fr) auto;column-gap:24px;align-items:start}.se-library-card-overview.is-cinematic-strip .se-overview-info>h3,.se-library-card-overview.is-cinematic-strip .se-overview-info>p,.se-library-card-overview.is-cinematic-strip .se-overview-info>time,.se-library-card-overview.is-cinematic-strip .se-overview-eyebrow{grid-column:1}.se-library-card-overview.is-cinematic-strip .se-overview-actions{grid-column:2;grid-row:1/span 6;align-self:end;margin:0}}
 

@@ -12,3 +12,6 @@
 .sd-topline>.sd-title{min-width:0}.sd-topline>.sd-actions{flex-shrink:0}
 
 .sd-workflow-step{position:relative;flex:1;min-width:0}.sd-workflow-step>button{width:100%}.sd-stages .sd-step-label{width:auto;height:auto;border:0;display:inline}
+
+/* One recognizable Director action across artwork cards, menus and refinement panels. */
+.sd-refine-action{color:#57baff!important;gap:5px}.sd-refine-action>svg{color:currentColor!important;flex-shrink:0}.sd-refine-action:hover:not(:disabled),.sd-refine-action:focus-visible,.sd-refine-action[data-highlighted]{color:#9cddff!important}.sd-refine-action:disabled,.sd-refine-action[data-disabled]{opacity:.5}
