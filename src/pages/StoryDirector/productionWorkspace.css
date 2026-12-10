@@ -34,6 +34,10 @@
 .pw-workspace .sb-card-actions>button.pw-regenerate-shot{background:#398bcd0c;color:#7ccfff;border:1px solid #57a8d94d;box-shadow:none;font-size:9px}
 .pw-workspace .sb-card-actions:has(>.pw-regenerate-shot)>button>svg{width:11px;height:11px}
 .pw-workspace .sb-card-actions>button.pw-regenerate-shot:hover:enabled{background:#398bcd20;border-color:#69c3fa80;color:#a8dfff}
+.pw-workspace .sb-timeline.sb-proportional .sb-shot-select{flex:0 0 auto;padding-bottom:0}
+.pw-workspace .sb-timeline.sb-proportional .sb-shot-select>.sb-status{margin-top:0;height:18px;min-height:18px}
+.pw-workspace .sb-timeline.sb-proportional .sb-shot-select>strong,.pw-workspace .sb-timeline.sb-proportional .sb-shot-select>.sb-shot-duration,.pw-workspace .sb-timeline.sb-proportional .sb-shot-select>small,.pw-workspace .sb-timeline.sb-proportional .sb-shot-select>.sb-status{margin-inline:0}
+.pw-workspace .sb-timeline.sb-proportional .sb-card-actions{margin-top:0;padding-top:4px;min-height:39px}
 
 /* Shared preview geometry; restrained steel accents distinguish the production desk. */
 .pw-workspace .sb-stage{background:#10141b;border-color:#53687960}.pw-workspace .sb-inspector-tabs button[aria-selected=true]{color:#9bd5ef}.pw-workspace .sb-timeline{border-color:#53687960}.pw-workspace .pw-heading h2{display:flex;align-items:center;gap:7px}.story-engine-page [data-story-workspace][data-workflow-stage=Production] .sd-stages [aria-current=step] .sd-step-content{background:#202c36;border-color:#7898ab80}
