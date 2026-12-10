@@ -51,6 +51,7 @@
 .pw-cost-methods:disabled label{cursor:wait;opacity:.6}
 .pw-cost-estimate-state{font-size:12px;padding:12px 0;color:#adcbe4}
 .sd-direction-consent:has(.pw-cost-methods){max-height:90dvh;overflow-y:auto}
+.pw-baking-progress>.pw-provider-progress-note{grid-column:1/-1;font-size:10px;line-height:1.4;color:#a3afc1}
 
 /* Shared preview geometry; restrained steel accents distinguish the production desk. */
 .pw-workspace .sb-stage{background:#10141b;border-color:#53687960}.pw-workspace .sb-inspector-tabs button[aria-selected=true]{color:#9bd5ef}.pw-workspace .sb-timeline{border-color:#53687960}.pw-workspace .pw-heading h2{display:flex;align-items:center;gap:7px}.story-engine-page [data-story-workspace][data-workflow-stage=Production] .sd-stages [aria-current=step] .sd-step-content{background:#202c36;border-color:#7898ab80}

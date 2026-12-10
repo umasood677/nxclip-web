@@ -17,6 +17,7 @@ test('saved completion removes the processing bar instead of leaving 100 percent
 test('unknown provider execution stays indeterminate rather than claiming an invented percentage',()=>{
  const html=renderToStaticMarkup(<AnimationBakingProgress compact value={{shotId:'shot',requestId:'request',phase:'generating',percent:null}}/>);
  assert(html.includes('Generating'));assert(!html.includes('Processing'));assert(!html.includes('aria-valuenow'));assert(!html.includes('%'));
+ assert.match(html,/provider does not report a generation percentage/);
 });
 
 test('lost progress delivery replaces a frozen percentage with an explicit connection state',()=>{
