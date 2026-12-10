@@ -20,6 +20,7 @@
     "nxclip-web": {}
   },
   "publicBuildValues": {
+    "VITE_CLIP_STUDIO_V3": "true",
     "VITE_API_GATEWAY_URL": "https://api-gateway-216098834386.us-central1.run.app",
     "VITE_API_GATEWAY_URL_PRODUCTION": "https://api-gateway-216098834386.us-central1.run.app",
     "VITE_NOTIFICATION_WS_URL": "https://notification-service-okab7lw4ha-uc.a.run.app",
