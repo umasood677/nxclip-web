@@ -28,8 +28,10 @@
 .pw-source-layer{position:absolute;inset:0}.pw-source-layer[hidden]{display:none}
 .pw-workspace .pw-preview{max-height:none;width:min(100%,calc(58dvh * var(--pw-preview-ratio,1.777778)))}
 .pw-workspace .pw-preview>video,.pw-expanded-art>video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.pw-workspace .sb-card-actions{display:flex;flex-wrap:wrap;gap:4px}
-.pw-workspace .sb-card-actions>button.pw-regenerate-shot{background:transparent;color:#7ccfff;border:1px solid #57a8d933;box-shadow:none;min-height:25px;font-size:10px}
+.pw-workspace .sb-card-actions{display:grid;grid-template-columns:minmax(0,1fr);grid-auto-rows:28px;align-content:start;align-items:stretch;gap:4px;min-height:74px}
+.pw-workspace .sb-card-actions>button.sb-card-primary,.pw-workspace .sb-card-actions>button.pw-regenerate-shot{width:100%;min-width:0;height:28px;min-height:28px;padding:4px 8px;justify-content:center;gap:5px;white-space:nowrap;font-size:10px}
+.pw-workspace .sb-card-actions>button.pw-regenerate-shot{background:#398bcd0c;color:#7ccfff;border:1px solid #57a8d94d;box-shadow:none}
+.pw-workspace .sb-card-actions>button.pw-regenerate-shot:hover:enabled{background:#398bcd20;border-color:#69c3fa80;color:#a8dfff}
 
 /* Shared preview geometry; restrained steel accents distinguish the production desk. */
 .pw-workspace .sb-stage{background:#10141b;border-color:#53687960}.pw-workspace .sb-inspector-tabs button[aria-selected=true]{color:#9bd5ef}.pw-workspace .sb-timeline{border-color:#53687960}.pw-workspace .pw-heading h2{display:flex;align-items:center;gap:7px}.story-engine-page [data-story-workspace][data-workflow-stage=Production] .sd-stages [aria-current=step] .sd-step-content{background:#202c36;border-color:#7898ab80}
