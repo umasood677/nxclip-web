@@ -1,3 +1,4 @@
+import {readProductionDirection,resolveProductionDirection} from './productionDirectionSelection';
 import {EMPTY_STAGE_COMPLETION,storyStageCompletion,type StoryStageCompletion} from './storyStageReadiness';
 import {contentApi} from '@/services/apiClient';
 import {StoryTimingSlider} from './StoryTimingSlider';
@@ -53,7 +54,7 @@ export default function StoryDirectorWorkspace({ releaseLimits = INITIAL_STORY_L
   const [directionsApproved,setDirectionsApproved]=useState(false);
   const [completion,setCompletion]=useState(EMPTY_STAGE_COMPLETION);
   const acceptCompletion=(next:StoryStageCompletion)=>setCompletion(previous=>previous.directions===next.directions&&previous.storyboard===next.storyboard&&previous.production===next.production?previous:next);
-  useEffect(()=>{if(!integration||!renderStage||(stage!=='Story'&&stage!=='Creative Input'))return;let alive=true;void(async()=>{try{const board=await contentApi.storyDirector.productionGet(doc.id);if(!board){if(alive)acceptCompletion(EMPTY_STAGE_COMPLETION);return;}const saved=await Promise.all(board.directions.map(ref=>contentApi.storyDirector.get(ref.id)));if(alive)acceptCompletion(storyStageCompletion(board,saved.map(value=>value.document),(()=>{const retained=sessionStorage.getItem('nxclip.production.direction.'+doc.id);return retained&&board.selectedDirectionIds.includes(retained)?retained:board.selectedDirectionIds[0];})()));}catch{if(alive)acceptCompletion(EMPTY_STAGE_COMPLETION);}})();return()=>{alive=false;};},[doc.id,stage,!!integration,!!renderStage]);
+  useEffect(()=>{if(!integration||!renderStage||(stage!=='Story'&&stage!=='Creative Input'))return;let alive=true;void(async()=>{try{const board=await contentApi.storyDirector.productionGet(doc.id);if(!board){if(alive)acceptCompletion(EMPTY_STAGE_COMPLETION);return;}const saved=await Promise.all(board.directions.map(ref=>contentApi.storyDirector.get(ref.id)));if(alive)acceptCompletion(storyStageCompletion(board,saved.map(value=>value.document),resolveProductionDirection(board,saved.map(value=>value.document),readProductionDirection(board.ownerId,doc.id))));}catch{if(alive)acceptCompletion(EMPTY_STAGE_COMPLETION);}})();return()=>{alive=false;};},[doc.id,stage,!!integration,!!renderStage]);
   const [stageReadiness,setStageReadiness]=useState<{stage:string;ready:boolean}>({stage:'',ready:false});
   const directionsReady=stageReadiness.stage===stage&&stageReadiness.ready;
   const [selectedSceneId, setSelectedSceneId] = useState(initialStory?.scenes[0].id??'scene-1'), [selectedShotId, setSelectedShotId] = useState(initialStory?.shots[0].id??'shot-1');
