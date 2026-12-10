@@ -16,7 +16,8 @@ export function animationProgressForDisplay(value:StoryAnimationProgress,row:Sto
  return deliveryFailed&&!terminal(value)?{...value,percent:null,connectionInterrupted:true}:value;
 }
 
-export const animationProgressLabel:Record<StoryAnimationProgress['phase'],string>={preparing:'Preparing animation',queued:'Queued',generating:'Generating motion',baking:'Baking animation',saving:'Saving animation',completed:'Animation ready',failed:'Animation failed','review-required':'Check saved request'};
+export const animationProgressLabel:Record<StoryAnimationProgress['phase'],string>={preparing:'Preparing animation',queued:'Queued',generating:'Generating animation',baking:'Rendering animation',saving:'Saving animation',completed:'Animation ready',failed:'Animation failed','review-required':'Check saved request'};
+const compactProgressLabel:Record<StoryAnimationProgress['phase'],string>={preparing:'Preparing',queued:'Queued',generating:'Generating',baking:'Rendering',saving:'Saving',completed:'Ready',failed:'Failed','review-required':'Check request'};
 export function useAnimationBakingProgress(board:StoryProductionWorkspace,directionId:string,busy:boolean,onWorkspaceChange?:(board:StoryProductionWorkspace)=>void){
  const [saved,setSaved]=useState<{directionId:string;workspaceVersion:number;items:StoryAnimationProgress[]}>();
  const [failedDirection,setFailedDirection]=useState<string>();
@@ -41,10 +42,10 @@ export function useAnimationBakingProgress(board:StoryProductionWorkspace,direct
 
 export function AnimationBakingProgress({value,compact=false}:{value:AnimationProgressDisplay;compact?:boolean}){
  if(value.phase==='completed')return null;
- if(value.connectionInterrupted)return <div className={'pw-baking-progress'+(compact?' is-compact':'')} data-phase="connection-interrupted" data-active={false} role="status"><span><Film size={compact?10:12}/>Connection interrupted</span><small>Checking saved animation status</small></div>;
+ if(value.connectionInterrupted)return <div className={'pw-baking-progress'+(compact?' is-compact':'')} data-phase="connection-interrupted" data-active={false} role="status"><span>{!compact&&<Film size={12}/>}Connection interrupted</span><small>Checking saved animation status</small></div>;
  const determinate=value.percent!==null,active=!['completed','failed','review-required'].includes(value.phase);
  return <div className={'pw-baking-progress'+(compact?' is-compact':'')} data-phase={value.phase} data-active={active}>
-  <span><Film size={compact?10:12}/>{animationProgressLabel[value.phase]}</span><b>{determinate?value.percent+'%':active?'Processing':'Needs review'}</b>
+  <span title={animationProgressLabel[value.phase]}>{!compact&&<Film size={12}/>}<span>{compact?compactProgressLabel[value.phase]:animationProgressLabel[value.phase]}</span></span>{determinate&&<b>{value.percent}%</b>}
   <div role="progressbar" aria-label={animationProgressLabel[value.phase]} aria-valuemin={0} aria-valuemax={100} aria-valuenow={value.percent??undefined} aria-valuetext={determinate?value.percent+'%':animationProgressLabel[value.phase]}><i style={determinate?{width:value.percent+'%'}:undefined}/></div>
  </div>;
 }
