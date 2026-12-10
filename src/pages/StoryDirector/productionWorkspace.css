@@ -9,6 +9,21 @@
 
 .pw-expanded-art.sb-expanded-art{max-height:none;margin:0 auto;position:relative}
 
+.pw-workspace .pw-preview-caption{display:flex;align-items:center;justify-content:space-between;gap:8px 16px;width:100%;padding:8px 0 1px;border-top:1px solid #8798bb24}
+.pw-preview-caption-title{display:grid;gap:3px;min-width:0}
+.pw-preview-caption-title strong{font-size:11px;font-weight:500;color:#c8c9ed}
+.pw-preview-caption-title small{font-size:10px;line-height:1.4;color:#95a5bb}
+.pw-preview-caption .pw-monitor-specs{width:auto;padding:0;flex:none;font-size:10px;justify-content:flex-end}
+.pw-workspace .pw-preview-caption .pw-monitor-specs span:first-child{margin:0;color:inherit}
+.pw-workspace .pw-motion-brief{display:flex;flex-direction:column;align-self:stretch;min-width:0}
+.pw-workspace .pw-motion-brief .sb-inspector-body{flex:1;min-height:0;padding-right:7px}
+.pw-brief-actions{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding-top:9px;margin-top:9px;border-top:1px solid #8798bb24}
+.pw-workspace .pw-brief-actions .sb-transition{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:0;font-size:10px}
+.pw-brief-actions>.sd-refine-action{margin-left:auto;min-height:28px;padding:4px 7px;font-size:11px}
+.pw-baking-progress[data-phase=connection-interrupted]{color:#e0bb82;border-color:#b58d5340}
+.pw-baking-progress[data-phase=connection-interrupted]>small{grid-column:1/-1;color:#b9a98f;font-size:10px}
+@media(max-width:760px){.pw-workspace .pw-preview-caption{align-items:flex-start;flex-wrap:wrap;gap:6px}.pw-preview-caption .pw-monitor-specs{justify-content:flex-start}.pw-brief-actions{gap:6px}.pw-brief-actions>.sd-refine-action{margin-left:0}}
+
 .pw-preview-issue{display:flex;align-items:center;gap:6px;font-size:10px;line-height:1.5;color:#d6bd8c;align-self:stretch;margin-top:5px}.pw-preview-issue button{flex:none;font-size:10px;min-height:26px;padding:3px 7px}
 
 /* Shared preview geometry; restrained steel accents distinguish the production desk. */
