@@ -23,7 +23,20 @@ export function recommendedAnimationMethod(shot:PlanningShot):{method:AnimationM
 export const productionMethodLabel=(method:StoryProducedShot['method']|AnimationMethod)=>method==='footage'?'Existing Footage':method==='i2v'?'AI Image-to-Video':method==='composition'?'Static Composition':'Camera Motion';
 
 export function productionTimelineGeometry(items:ReadonlyArray<{durationFrames:number}>,zoom:number){
- const total=items.reduce((sum,item)=>sum+item.durationFrames,0),shortest=Math.min(...items.map(item=>item.durationFrames));
- // Give the shortest shot room for a compact icon action without falsifying its duration.
- return {minimumWidth:total/Math.max(1,shortest)*112*zoom,weights:items.map(item=>item.durationFrames),total};
+ const total=items.reduce((sum,item)=>sum+item.durationFrames,0);
+ // Timeline cards use a uniform visual rhythm; their printed timecodes preserve exact timing.
+ return {minimumWidth:items.length*160*zoom,weights:items.map(()=>1),total};
+}
+
+/** Map exact frame time into an equal-width shot sequence, including shot boundaries. */
+export function productionTimelinePosition(items:ReadonlyArray<{startFrame:number;durationFrames:number}>,frame:number){
+ if(!items.length)return 0;
+ const total=items.reduce((sum,item)=>sum+item.durationFrames,0),bounded=Math.max(0,Math.min(total,frame));
+ let elapsed=0;
+ for(let index=0;index<items.length;index++){
+  const item=items[index],end=elapsed+item.durationFrames;
+  if(bounded<=end||index===items.length-1)return (index+Math.max(0,Math.min(1,(bounded-elapsed)/Math.max(1,item.durationFrames))))/items.length;
+  elapsed=end;
+ }
+ return 1;
 }

@@ -4,11 +4,11 @@ import type {MasterStoryDraft,PlanningShot} from '@/lib/storyCore/contracts/plan
 import type {StoryProducedShot} from '@/lib/storyCore/contracts/production';
 import {formatStoryClock,formatStoryDuration} from '@/lib/storyCore/contracts/timing';
 import {AnimationBakingProgress,type AnimationProgressDisplay} from './AnimationBakingProgress';
-import {ANIMATION_METHODS,type AnimationMethod} from './AnimationMethodReview';
+import type {AnimationMethod} from './AnimationMethodReview';
 import {productionMethodLabel,productionShotPresentation,recommendedAnimationMethod} from './productionShotPresentation';
 import {StoryboardArtwork} from './StoryboardArtwork';
 
-type Props={direction:MasterStoryDraft;shot:PlanningShot;row?:StoryProducedShot;index:number;startFrame:number;durationFrames:number;active:boolean;checked:boolean;busy:boolean;generationBlocked:boolean;method:AnimationMethod;progress?:AnimationProgressDisplay;onSelect:()=>void;onCheck:()=>void;onMethod:(method:AnimationMethod)=>void;onGenerate:()=>void;onApprove:()=>void;onPreview:()=>void;onSource:()=>void;onRefine:()=>void;onRecover:()=>void;onFootage:()=>void};
+type Props={direction:MasterStoryDraft;shot:PlanningShot;row?:StoryProducedShot;index:number;startFrame:number;durationFrames:number;active:boolean;checked:boolean;busy:boolean;generationBlocked:boolean;method:AnimationMethod;progress?:AnimationProgressDisplay;onSelect:()=>void;onCheck:()=>void;onGenerate:()=>void;onApprove:()=>void;onPreview:()=>void;onSource:()=>void;onRefine:()=>void;onRecover:()=>void;onFootage:()=>void};
 export function ProductionShotCard(p:Props){
  const {direction,shot,row}=p,state=productionShotPresentation(row,p.progress),rate=direction.timeline.output.frameRate,recommendation=recommendedAnimationMethod(shot);
  const unresolved=!!row?.animationRequest&&row.animationRequest.status!=='completed';
@@ -28,15 +28,14 @@ export function ProductionShotCard(p:Props){
    <span className="pw-shot-status" role="status" data-state={state.state}>{state.state==='approved'&&<Check size={11}/>} {state.label}</span>
    {p.progress&&unresolved&&<AnimationBakingProgress compact value={p.progress}/>}
    {(state.state==='failed'||state.state==='reconcile')&&<small className="pw-shot-recovery">Check the saved result before retrying. Original artwork is kept.</small>}
-   {!unresolved&&!row?.animation?<label className="pw-shot-method"><span className="sr-only">Animation method for {shot.title}</span><select aria-label={'Animation method for '+shot.title} value={p.method} disabled={p.busy} onChange={e=>p.onMethod(e.target.value as AnimationMethod)}>{ANIMATION_METHODS.map(option=><option key={option.id} value={option.id}>{productionMethodLabel(option.id)}</option>)}</select></label>:<small className="pw-shot-method-label">{productionMethodLabel(row?.method??p.method)}</small>}
-   {!row?.animation&&!unresolved&&recommendation.method!==p.method&&<small className="pw-method-suggestion" title={recommendation.reason}>Suggested: {productionMethodLabel(recommendation.method)}</small>}
+   <small className="pw-shot-method-label">{row?.animation?productionMethodLabel(row.method):!unresolved?`Suggested · ${productionMethodLabel(recommendation.method)}`:''}</small>
    <div className="pw-shot-actions">
     {unresolved?<Button size="sm" variant="outline" disabled={p.busy} onClick={p.onRecover}><RefreshCw size={12}/><span>Check request</span></Button>:state.canApprove?<Button size="sm" className="pw-gold" disabled={p.busy} onClick={p.onApprove}><Check size={12}/><span>Approve animation</span></Button>:row?.animation?<Button size="sm" className="pw-neutral" onClick={p.onPreview}><Play size={12}/><span>Preview animation</span></Button>:<Button size="sm" className="pw-gold" disabled={p.busy||p.generationBlocked||!state.canGenerate} onClick={p.onGenerate}><Film size={12}/><span>Animate</span></Button>}
     <details className="pw-shot-more"><summary aria-label={'More actions for '+shot.title}><MoreHorizontal size={15}/></summary><div>
      {row?.animation&&<Button size="sm" variant="ghost" onClick={p.onPreview}><Play size={12}/>Preview animation</Button>}
      {row?.visual&&<Button size="sm" variant="ghost" onClick={p.onSource}>Preview storyboard visual</Button>}
      <Button size="sm" variant="ghost" className="pw-ai-action" disabled={p.busy} onClick={p.onRefine}><Sparkles size={12}/>Refine motion</Button>
-     {row?.animation&&!unresolved&&<><label>Next animation method<select aria-label={'Regeneration method for '+shot.title} value={p.method} disabled={p.busy} onChange={e=>p.onMethod(e.target.value as AnimationMethod)}>{ANIMATION_METHODS.map(option=><option key={option.id} value={option.id}>{productionMethodLabel(option.id)}</option>)}</select></label><Button size="sm" variant="ghost" disabled={p.busy||p.generationBlocked||!state.canGenerate} onClick={p.onGenerate}><RefreshCw size={12}/>Regenerate</Button></>}
+     {row?.animation&&!unresolved&&<Button size="sm" variant="ghost" disabled={p.busy||p.generationBlocked||!state.canGenerate} onClick={p.onGenerate}><RefreshCw size={12}/>Regenerate</Button>}
      <Button size="sm" variant="ghost" disabled={p.busy||unresolved} onClick={p.onFootage}>Use existing clip</Button>
     </div></details>
    </div>
