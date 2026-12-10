@@ -6,10 +6,13 @@ import {AnimationBakingProgress,animationProgressForDisplay,animationProgressNee
 import type {StoryProducedShot,StoryProductionWorkspace,StoryAnimationProgress} from '@/lib/storyCore/contracts/production';
 
 test('baking percentages are numeric and accessible through saving and completion',()=>{
- for(const [phase,percent] of [['queued',0],['baking',52],['saving',99],['completed',100]] as const){
+ for(const [phase,percent] of [['queued',0],['baking',52],['saving',99]] as const){
   const html=renderToStaticMarkup(<AnimationBakingProgress value={{shotId:'shot',requestId:'request',phase,percent}}/>);
   assert(html.includes('aria-valuenow="'+percent+'"'));assert(html.includes(percent+'%'));assert(!html.includes('\ufffd'));
  }
+});
+test('saved completion removes the processing bar instead of leaving 100 percent on screen',()=>{
+ assert.equal(renderToStaticMarkup(<AnimationBakingProgress value={{shotId:'shot',requestId:'request',phase:'completed',percent:100}}/>),'');
 });
 test('unknown provider execution stays indeterminate rather than claiming an invented percentage',()=>{
  const html=renderToStaticMarkup(<AnimationBakingProgress compact value={{shotId:'shot',requestId:'request',phase:'generating',percent:null}}/>);

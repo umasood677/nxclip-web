@@ -40,6 +40,7 @@ export function useAnimationBakingProgress(board:StoryProductionWorkspace,direct
 }
 
 export function AnimationBakingProgress({value,compact=false}:{value:AnimationProgressDisplay;compact?:boolean}){
+ if(value.phase==='completed')return null;
  if(value.connectionInterrupted)return <div className={'pw-baking-progress'+(compact?' is-compact':'')} data-phase="connection-interrupted" data-active={false} role="status"><span><Film size={compact?10:12}/>Connection interrupted</span><small>Checking saved animation status</small></div>;
  const determinate=value.percent!==null,active=!['completed','failed','review-required'].includes(value.phase);
  return <div className={'pw-baking-progress'+(compact?' is-compact':'')} data-phase={value.phase} data-active={active}>
