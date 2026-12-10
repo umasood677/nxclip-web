@@ -1,5 +1,5 @@
 /* Stage 4.3. One compact production desk, shared saved state in both views. */
-.pw-workspace{--pw-gold:#d5bd86;--pw-rule:#ffffff15;--pw-teal:#82d6c5;--pw-ai:#baa4ef}
+.pw-workspace{--pw-gold:#d5bd86;--pw-rule:#ffffff15;--pw-teal:#82d6c5;--pw-ai:#57baff}
 .pw-workspace .sb-stage{background:#121522;border:1px solid #777d9d38;box-shadow:none}
 .pw-workspace .pw-heading{margin-bottom:8px}.pw-workspace .pw-preview{box-shadow:none;border-color:#6a758947}
 .pw-workspace .sb-timing{background:#11131f;border:1px solid var(--pw-rule);padding:0;overflow:visible}
