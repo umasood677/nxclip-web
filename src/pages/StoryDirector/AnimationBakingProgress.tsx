@@ -45,10 +45,9 @@ export function AnimationBakingProgress({value,compact=false}:{value:AnimationPr
  if(value.connectionInterrupted)return <div className={'pw-baking-progress'+(compact?' is-compact':'')} data-phase="connection-interrupted" data-active={false} role="status"><span>{!compact&&<Film size={12}/>}Connection interrupted</span><small>Checking saved animation status</small></div>;
  const determinate=value.percent!==null,active=!['completed','failed','review-required'].includes(value.phase);
  const providerWaiting=value.phase==='generating'&&!determinate;
- const progressText=providerWaiting?'Generating animation. The video provider does not report a generation percentage.':animationProgressLabel[value.phase];
+ const progressText=providerWaiting?'Generating animation':animationProgressLabel[value.phase];
  return <div className={'pw-baking-progress'+(compact?' is-compact':'')} data-phase={value.phase} data-active={active}>
   <span title={progressText}>{!compact&&<Film size={12}/>}<span>{compact?compactProgressLabel[value.phase]:animationProgressLabel[value.phase]}</span></span>{determinate&&<b>{value.percent}%</b>}
-  <div role="progressbar" aria-label={animationProgressLabel[value.phase]} aria-valuemin={0} aria-valuemax={100} aria-valuenow={value.percent??undefined} aria-valuetext={determinate?value.percent+'%':progressText}><i style={determinate?{width:value.percent+'%'}:undefined}/></div>
-  {providerWaiting&&!compact&&<small className="pw-provider-progress-note">Live provider status · a generation percentage is unavailable.</small>}
+  <div role="progressbar" aria-label={animationProgressLabel[value.phase]} aria-valuemin={0} aria-valuemax={100} aria-valuenow={value.percent??undefined} aria-valuetext={determinate?value.percent+'%':providerWaiting?'Generation progress percentage unavailable':progressText}><i style={determinate?{width:value.percent+'%'}:undefined}/></div>
  </div>;
 }

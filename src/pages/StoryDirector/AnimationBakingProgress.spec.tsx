@@ -14,10 +14,11 @@ test('baking percentages are numeric and accessible through saving and completio
 test('saved completion removes the processing bar instead of leaving 100 percent on screen',()=>{
  assert.equal(renderToStaticMarkup(<AnimationBakingProgress value={{shotId:'shot',requestId:'request',phase:'completed',percent:100}}/>),'');
 });
-test('unknown provider execution stays indeterminate rather than claiming an invented percentage',()=>{
+test('unknown provider execution stays indeterminate without a redundant provider-status sentence',()=>{
  const html=renderToStaticMarkup(<AnimationBakingProgress compact value={{shotId:'shot',requestId:'request',phase:'generating',percent:null}}/>);
  assert(html.includes('Generating'));assert(!html.includes('Processing'));assert(!html.includes('aria-valuenow'));assert(!html.includes('%'));
- assert.match(html,/provider does not report a generation percentage/);
+ assert.match(html,/aria-valuetext="Generation progress percentage unavailable"/);assert.doesNotMatch(html,/Live provider status|video provider does not report/);
+ const full=renderToStaticMarkup(<AnimationBakingProgress value={{shotId:'shot',requestId:'request',phase:'generating',percent:null}}/>);assert.doesNotMatch(full,/Live provider status|a generation percentage is unavailable/i);
 });
 
 test('lost progress delivery replaces a frozen percentage with an explicit connection state',()=>{
