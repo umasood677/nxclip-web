@@ -21,10 +21,11 @@ export function ProductionMonitorBar({mode,onMode,hasAnimation,scene,shot}:{mode
 }
 
 export function ProductionQueue({progress,onSelect}:{progress:Progress;onSelect:(ids:string[])=>void}){
- return <div className="pw-production-queue" aria-label="Animation review queue"><span>Shot queue</span>
+ return <div className="pw-production-queue" aria-label="Production progress"><strong>Production progress <span>{progress.animated.length} of {progress.total} animations created</span></strong>
+  <div className="pw-progress-segments" aria-label={`${progress.approved.length} approved, ${progress.review.length} ready to review, ${progress.active.length} active requests`}><i data-kind="approved" style={{width:100*progress.approved.length/Math.max(1,progress.total)+'%'}}/><i data-kind="review" style={{width:100*progress.review.length/Math.max(1,progress.total)+'%'}}/><i data-kind="active" style={{width:100*progress.active.length/Math.max(1,progress.total)+'%'}}/></div>
   <button type="button" disabled={!progress.waiting.length} onClick={()=>onSelect(progress.waiting)}><i className="pw-queue-dot"/>To animate <b>{progress.waiting.length}</b></button>
-  {!!progress.active.length&&<button type="button" onClick={()=>onSelect(progress.active)}><i className="pw-queue-dot is-active"/>Check requests <b>{progress.active.length}</b></button>}
-  <button type="button" disabled={!progress.review.length} onClick={()=>onSelect(progress.review)}><i className="pw-queue-dot is-review"/>To review <b>{progress.review.length}</b></button>
+  <button type="button" disabled={!progress.active.length} onClick={()=>onSelect(progress.active)}><i className="pw-queue-dot is-active"/>Processing / check <b>{progress.active.length}</b></button>
+  <button type="button" disabled={!progress.review.length} onClick={()=>onSelect(progress.review)}><i className="pw-queue-dot is-review"/>Ready to review <b>{progress.review.length}</b></button>
   <button type="button" disabled={!progress.approved.length} onClick={()=>onSelect(progress.approved)}><i className="pw-queue-dot is-approved"/>Approved <b>{progress.approved.length}</b></button>
  </div>;
 }

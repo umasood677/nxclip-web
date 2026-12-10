@@ -1,5 +1,13 @@
 /** Editable starting guidance only; selecting a focus never calls a provider. */
 export const DIRECTOR_GUIDANCE: Record<string,string> = {
+ 'Camera Movement':'Refine camera movement in the selected shot with a motivated path, controlled starts and stops, preserving framing and exact timing.',
+ 'Character Performance':'Refine character movement and observable emotional performance in the selected shot; preserve approved appearance and composition.',
+ 'Environmental Motion':'Refine environmental motion with physically plausible wind, water and atmosphere while preserving the approved setting.',
+ 'Emotional Expression':'Refine emotional performance through subtle gestures and reactions in motion, preserving approved narrative facts and storyboard appearance.',
+ 'Cinematic Movement':'Refine cinematic movement with motivated camera and subject motion, preserving the approved shot composition and duration.',
+ 'Motion Realism':'Refine motion realism, physical weight, balance and believable movement without changing approved appearance.',
+ 'Animation Pacing':'Refine the pacing of motion within the existing exact shot duration; preserve shot frame boundaries and total duration.',
+ 'Visual Continuity':'Refine motion continuity, eyelines and screen direction; preserve approved visual identity and spatial relationships.',
  'Character appearance':'Refine the selected character appearance and visual detail within the approved production medium, preserving canonical identity and approved references.',
  'Wardrobe design':'Refine wardrobe design and accessories for the selected character and appearance variation. Preserve approved narrative costume changes, age and all unrelated character wardrobes.',
  'Environment design':'Refine environment rendering, set design and spatial presentation for the selected location without changing its canonical identity.',
