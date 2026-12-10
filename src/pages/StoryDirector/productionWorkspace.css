@@ -49,7 +49,7 @@
 .pw-cost-methods strong{font-size:11px;font-weight:500;color:#e2e4ee}
 .pw-cost-methods small{font-size:10px;line-height:1.45;color:#a3a6ba}
 .pw-cost-methods:disabled label{cursor:wait;opacity:.6}
-.pw-cost-estimate-state{font-size:12px;padding:12px 0;color:#adcbe4}
+.pw-cost-estimate-state{font-size:11px;line-height:16px;min-height:20px;margin:4px 0;color:#adcbe4}.pw-cost-estimate-state[data-state=error]{color:#e8a3a3}.pw-cost-summary{transition:opacity .16s ease}.pw-cost-summary.is-refreshing{opacity:.58;pointer-events:none}
 .sd-direction-consent:has(.pw-cost-methods){max-height:90dvh;overflow-y:auto}
 .pw-baking-progress>.pw-provider-progress-note{grid-column:1/-1;font-size:10px;line-height:1.4;color:#a3afc1}
 
