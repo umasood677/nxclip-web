@@ -3,7 +3,7 @@
   "repository": "umasood677/nxclip-web",
   "sourceSha": "d0b9d255a3a76d85ec494b50cae1af61ad60ba92",
   "peerRepository": "umasood677/nxclip",
-  "peerSourceSha": "7c0bf3343520d547694f8161e2b376987a467f4f",
+  "peerSourceSha": "6e5bf9897c071ab5f0c8f235a92f333d6463990e",
   "services": [
     "nxclip-web"
   ],
