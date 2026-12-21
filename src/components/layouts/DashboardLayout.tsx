@@ -122,8 +122,8 @@ export default function DashboardLayout() {
       });
     }
     if (isLibrary) {
-      return t("content_library.subtitle", {
-        defaultValue: "Manage your AI-generated clips and images.",
+      return t("content_library.asset_subtitle", {
+        defaultValue: "Browse your uploads, creative projects and saved media.",
       });
     }
     if (isFeed) {

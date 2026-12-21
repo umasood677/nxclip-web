@@ -1,0 +1,7 @@
+.sd-style-placeholder{position:relative;width:100%;height:100%;min-height:0;overflow:hidden;background:#14131e;border-radius:inherit;isolation:isolate}
+.sd-style-placeholder>img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 30%}
+.sd-style-placeholder>.sd-style-placeholder-tag{position:absolute;right:7px;bottom:7px;left:auto;top:auto;max-width:calc(100% - 14px);padding:3px 6px;border:1px solid #d9c18b38;border-radius:4px;background:#10121de8;color:#dfcc9e;font-family:inherit;font-weight:400;font-size:10px;line-height:1.35;letter-spacing:0;text-align:left;white-space:normal}
+.sd-style-placeholder.is-compact>.sd-style-placeholder-tag{right:5px;bottom:5px;max-width:calc(100% - 10px);padding:2px 5px;font-size:9px;line-height:1.25}
+
+.sd-context-strip .sd-style-placeholder{height:72px;flex:none}
+.sd-preview-frame>.sd-style-placeholder>.sd-style-placeholder-tag{top:8px;bottom:auto}

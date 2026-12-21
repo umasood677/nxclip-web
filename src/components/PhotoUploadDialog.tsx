@@ -25,12 +25,14 @@ import { Slider } from "./ui/slider";
 import { cn } from "../lib/utils";
 import { AuthenticatedImage } from "./AuthenticatedImage";
 import {
-  contentApi,
-  extractValidImageUrl,
   resolveBaseGatewayUrl,
-  type ContentDto,
 } from "../services/apiClient";
 import { getAccessToken } from "../services/auth/authService";
+import type { LibraryItem } from '../services/contentLibraryApi';
+import { useContentLibrary } from '../pages/ContentLibrary/lib/useContentLibrary';
+import { canReuseLibraryContent } from '../pages/ContentLibrary/lib/libraryModel';
+import { Skeleton } from './ui/skeleton';
+import { EmptyState } from './common/EmptyState';
 
 export type PhotoUploadVariant = "avatar" | "cover";
 
@@ -43,15 +45,6 @@ interface PhotoUploadDialogProps {
 }
 
 type DialogMode = "choice" | "camera" | "library" | "preview";
-
-function isImageLikeContent(item: ContentDto): boolean {
-  const type = String(item.contentType || "").toLowerCase();
-  if (type === "clip" || type === "video") return false;
-  if (type === "image" || type === "meme") return true;
-  if (item.memeSpec || item.style === "meme") return true;
-  // Uploads / unknown still usable if they have a media URL
-  return !!extractValidImageUrl(item);
-}
 
 /** Resolve gated `/content/.../media` (or public URL) into a same-origin blob URL for canvas crop. */
 async function mediaSrcToObjectUrl(src: string): Promise<string> {
@@ -144,9 +137,12 @@ export function PhotoUploadDialog({
   const [frameSize, setFrameSize] = useState(designFrame);
   const [dragging, setDragging] = useState(false);
   const [confirming, setConfirming] = useState(false);
-  const [libraryItems, setLibraryItems] = useState<ContentDto[]>([]);
-  const [libraryLoading, setLibraryLoading] = useState(false);
-  const [libraryError, setLibraryError] = useState<string | null>(null);
+  const [libraryPickError, setLibraryError] = useState<string | null>(null);
+  const [librarySearch, setLibrarySearch] = useState(''), [libraryQuery, setLibraryQuery] = useState('');
+  useEffect(() => { const timer = setTimeout(() => setLibraryQuery(librarySearch), 300); return () => clearTimeout(timer); }, [librarySearch]);
+  const library = useContentLibrary({ studio: 'all', view: 'assets', category: 'visuals', mediaType: 'image', status: 'all', q: libraryQuery, sort: 'newest' }, isOpen && mode === 'library');
+  const libraryItems = library.items.filter(item => canReuseLibraryContent(item, 'image'));
+  const libraryLoading = library.loading, libraryError = libraryPickError || library.error;
   const [pickingLibraryId, setPickingLibraryId] = useState<string | null>(null);
 
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -229,26 +225,11 @@ export function PhotoUploadDialog({
     if (fileInputRef.current) fileInputRef.current.value = "";
   }, [stopStream, revokeObjectUrl]);
 
-  const openLibrary = useCallback(async () => {
-    setMode("library");
-    setLibraryError(null);
-    setLibraryLoading(true);
-    try {
-      // Same source as Content Library (includes uploaded references, not only studio generations).
-      const items = await contentApi.getUserContentList(400);
-      setLibraryItems((items || []).filter(isImageLikeContent));
-    } catch (err) {
-      console.error("Failed to load content library:", err);
-      setLibraryError("Could not load your content library.");
-      setLibraryItems([]);
-    } finally {
-      setLibraryLoading(false);
-    }
-  }, []);
+  const openLibrary = useCallback(() => { setMode("library"); setLibraryError(null); }, []);
 
   const pickFromLibrary = useCallback(
-    async (item: ContentDto) => {
-      const mediaSrc = extractValidImageUrl(item);
+    async (item: LibraryItem) => {
+      const mediaSrc = item.source?.kind === "content" && item.mediaType === "image" ? item.mediaPath : undefined;
       if (!mediaSrc || pickingLibraryId) return;
       setPickingLibraryId(item.id);
       setLibraryError(null);
@@ -594,28 +575,12 @@ export function PhotoUploadDialog({
                 </Button>
               </div>
 
+              <input aria-label="Search library images" value={librarySearch} onChange={event => setLibrarySearch(event.target.value)} maxLength={160} placeholder="Search your images…" className="w-full rounded-md border border-border bg-background px-3 py-2 text-xs"/>
+              {library.error && <div role="alert" className="flex items-center gap-2 text-xs text-amber-300"><span>{library.error}</span><Button type="button" size="sm" variant="ghost" onClick={library.refresh}>Retry</Button></div>}
               {libraryLoading ? (
-                <div className="flex flex-col items-center justify-center gap-3 py-16 text-muted-foreground">
-                  <Loader2 className="animate-spin text-primary" size={28} />
-                  <p className="text-xs font-medium">Loading library…</p>
-                </div>
+                <div className="grid grid-cols-3 gap-2 w-full" aria-label="Loading library images">{[0,1,2,3,4,5].map(index => <Skeleton key={index} className="aspect-square rounded-lg"/>)}</div>
               ) : libraryItems.length === 0 ? (
-                <div className="flex flex-col items-center justify-center gap-3 py-14 text-center">
-                  <ImageIcon className="text-muted-foreground/40" size={36} />
-                  <p className="text-sm font-medium text-muted-foreground max-w-sm">
-                    {libraryError ||
-                      "No images or memes in your library yet. Create something in Image Studio first."}
-                  </p>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    className="font-bold"
-                    onClick={() => setMode("choice")}
-                  >
-                    Choose another option
-                  </Button>
-                </div>
+                !library.error && <EmptyState compact title="No matching images" description="Try another search, upload an authorized image or browse the next page."/>
               ) : (
                 <>
                   {libraryError ? (
@@ -623,7 +588,7 @@ export function PhotoUploadDialog({
                   ) : null}
                   <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 max-h-[360px] overflow-y-auto custom-scrollbar pr-1">
                     {libraryItems.map((item) => {
-                      const thumb = extractValidImageUrl(item);
+                      const thumb = item.thumbnailPath;
                       const busy = pickingLibraryId === item.id;
                       return (
                         <button
@@ -637,7 +602,7 @@ export function PhotoUploadDialog({
                             busy && "opacity-70 ring-2 ring-primary",
                             pickingLibraryId && !busy && "opacity-40",
                           )}
-                          title={item.title || item.caption || "Select"}
+                          title={item.title || "Select"}
                         >
                           {thumb ? (
                             <AuthenticatedImage
@@ -664,6 +629,7 @@ export function PhotoUploadDialog({
                   </div>
                 </>
               )}
+              <div className="flex gap-2">{library.hasPrevious && <Button type="button" variant="ghost" size="sm" disabled={library.paging || !!pickingLibraryId} onClick={() => void library.loadPage('previous')}>Earlier images</Button>}{library.hasMore && <Button type="button" variant="outline" size="sm" disabled={library.paging || !!pickingLibraryId} onClick={() => void library.loadPage('next')}>{library.paging ? 'Loading…' : 'Load more images'}</Button>}</div>
             </div>
           )}
 

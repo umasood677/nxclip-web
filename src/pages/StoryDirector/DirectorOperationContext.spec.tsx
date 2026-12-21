@@ -1,0 +1,10 @@
+import React from 'react';
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {renderToStaticMarkup} from 'react-dom/server';
+import {createStoryExample} from '@/lib/storyCore/contracts/planning-lifecycle';
+import {DirectorOperationContext} from './DirectorOperationContext';
+const direction=createStoryExample('single'),base={direction,scope:'shot' as const,shotId:direction.shots[0].id,sceneId:direction.scenes[0].id,selectedShotIds:[],method:'AI Image-to-Video'};
+test('shot audio context describes audio without animation method or motion wording',()=>{const html=renderToStaticMarkup(<DirectorOperationContext {...base} audio/>);assert.ok(html.includes('Audio refinement'));assert.ok(html.includes(direction.shots[0].title));assert.ok(!html.includes('AI Image-to-Video'));assert.ok(!html.includes('Motion refinement'));assert.ok(html.includes('Approved visuals and animations stay protected.'));});
+test('scene timing repair names the scene and full story scope names the package',()=>{const scene=renderToStaticMarkup(<DirectorOperationContext {...base} scope="scene" audio timingRepair/>);assert.ok(scene.includes(direction.scenes[0].title));assert.ok(scene.includes('Narration timing repair'));const story=renderToStaticMarkup(<DirectorOperationContext {...base} scope="story" audio/>);assert.ok(story.includes('Full story package'));assert.ok(story.includes(direction.title));});
+test('motion context retains its production method',()=>{const html=renderToStaticMarkup(<DirectorOperationContext {...base} audio={false}/>);assert.ok(html.includes('AI Image-to-Video'));assert.ok(html.includes('Motion refinement'));});

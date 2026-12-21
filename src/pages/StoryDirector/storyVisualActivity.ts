@@ -1,7 +1,7 @@
 import type {StoryProducedShot} from '@/lib/storyCore/contracts/production';
 export type PreviewDelivery='loading'|'ready'|'error';
-export type VisualPhase='planned'|'queued'|'generating'|'checking'|'loading'|'ready'|'approved'|'failed'|'preview-error'|'not-submitted';
-export const visualPhaseLabel:Record<VisualPhase,string>={planned:'Planned',queued:'Queued',generating:'Generating',checking:'Checking generation status',loading:'Loading preview',ready:'Ready to review',approved:'Approved',failed:'Failed — Retry','preview-error':'Preview unavailable','not-submitted':'Not started'};
+export type VisualPhase='planned'|'authorizing'|'resuming'|'queued'|'generating'|'checking'|'loading'|'ready'|'approved'|'failed'|'preview-error'|'not-submitted';
+export const visualPhaseLabel:Record<VisualPhase,string>={planned:'Planned',authorizing:'Starting approved generation',resuming:'Resuming approved batch',queued:'Queued',generating:'Generating',checking:'Checking generation status',loading:'Loading preview',ready:'Ready to review',approved:'Approved',failed:'Failed — review','preview-error':'Preview unavailable','not-submitted':'Not started'};
 export type ActivityItem={shotId:string;title:string;requestId:string;submitted:boolean;instruction?:string;baseRequestId?:string};
 /** Presentation receipt only. Quotes and paid consent are never stored or replayed. */
 export type VisualActivityReceipt={id:string;ownerId:string;masterId:string;directionId:string;directionHash:string;storyTitle:string;directionTitle:string;style:string;items:ActivityItem[];createdAt:number};
@@ -20,7 +20,7 @@ export function visualPhase(row:StoryProducedShot|undefined,item:ActivityItem|un
  return 'planned';
 }
 export function batchGenerated(receipt:VisualActivityReceipt,rows:StoryProducedShot[]){return receipt.items.filter(item=>rows.some(row=>row.directionId===receipt.directionId&&row.shotId===item.shotId&&row.imageRequest?.id===item.requestId&&row.imageRequest.status==='completed'&&row.visual)).length;}
-export const visualLocked=(phase:VisualPhase)=>['queued','generating','checking'].includes(phase);
+export const visualLocked=(phase:VisualPhase)=>['authorizing','resuming','queued','generating','checking'].includes(phase);
 export function newerWorkspace<T extends {version:number}>(current:T|null,next:T):T{return current&&current.version>next.version?current:next;}
 /** Reopening restores display context only; unknown fields (including consent) are discarded. */
 export function restoreActivityReceipt(value:unknown,ownerId:string|undefined,masterId:string,now=Date.now()):VisualActivityReceipt|undefined{

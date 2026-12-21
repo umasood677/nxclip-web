@@ -72,6 +72,8 @@ export interface FootageStoryVersion extends VersionBase {
 }
 export type StoryVersion = AdStoryVersion | FilmStoryVersion | FootageStoryVersion;
 export interface FrameRate { numerator: number; denominator: number }
+/** A video track is an ordered picture sequence and may hold timed stills.
+ * Image tracks remain image-only overlays. Export adapters must declare mixed support. */
 export type TimelineTrackKind = 'video' | 'image' | 'text' | 'logo' | 'graphic' | 'audio' | 'caption';
 export type TimelineEasing = 'linear' | 'easeIn' | 'easeOut' | 'easeInOut' | 'step';
 export type TimelineTransformProperty = 'x' | 'y' | 'scaleX' | 'scaleY' | 'rotation' | 'opacity' | 'visibility';
@@ -94,7 +96,7 @@ export interface TimelineItem {
   keyframes: Array<{ property: TimelineTransformProperty; frame: number; value: number; easing: TimelineEasing }>;
   text?: TimelineText;
   graphic?: { shape: 'rectangle' | 'roundedRectangle' | 'ellipse'; fill: string; strokeColor?: string; strokeWidth?: number; cornerRadius?: number };
-  audio?: { gain: number; muted: boolean; fadeInFrames: number; fadeOutFrames: number };
+  audio?: { gain: number; muted: boolean; fadeInFrames: number; fadeOutFrames: number;role?:'narration'|'dialogue'|'music'|'ambience'|'effects'|'native';gainEnvelope?:Array<{startFrame:number;endFrame:number;gain:number}> };
 }
 export interface TimelineIR extends StoryArtifactBase {
   type: 'timeline';

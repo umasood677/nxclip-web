@@ -11,3 +11,7 @@
 .sd-context-strip [aria-pressed=true]{border-color:var(--sd-primary)}
 .sd-context-strip .sd-illustration{height:42px}.sd-context-strip span{display:block;font-size:9px;padding:3px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media(max-width:760px){.sd-context-strip{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.sd-context-strip>button{display:flex;flex-direction:column;align-items:stretch;justify-content:center;min-height:88px;background:radial-gradient(ellipse at 50% 35%,#292332,#14121b)}
+.sd-context-strip .sd-planned-placeholder{height:36px;flex:none;gap:0;padding-top:7px;background:none}
+.sd-context-strip .sd-planned-placeholder>span{display:none}
+.sd-context-strip>button>span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;white-space:normal;padding:5px 8px 8px;font-size:11px;font-weight:500;line-height:1.4;letter-spacing:0;text-align:center;color:#d7cee6}

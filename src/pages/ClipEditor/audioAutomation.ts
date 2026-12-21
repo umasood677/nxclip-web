@@ -1,0 +1,3 @@
+import type {TimelineEdlItem} from './AudioTimelineEditor';
+/** Move existing automation with its editable note, keeping independent source trim intact. */
+export function rebaseAudioAutomation(previous:TimelineEdlItem[],next:TimelineEdlItem[]):TimelineEdlItem[]{return next.map(item=>{const prior=previous.find(value=>value.id===item.id);if(!item.gainEnvelope||!prior||prior.startMs===item.startMs)return item;const delta=item.startMs-prior.startMs;return {...item,gainEnvelope:item.gainEnvelope.map(span=>({...span,startMs:Math.max(item.startMs,span.startMs+delta),endMs:Math.min(item.endMs??Infinity,span.endMs+delta)})).filter(span=>span.endMs>span.startMs)};});}

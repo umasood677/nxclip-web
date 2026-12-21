@@ -77,6 +77,7 @@ export function timelineToCompose(input: unknown, bindings: TimelineAssetBinding
   const sources=items.map((item,index)=>{
     if(item.visible===false||item.transform||item.keyframes.length||item.objectFit==='contain'||item.objectFit==='fill')unsupported('Unsupported compose transform or visibility');
     const asset=timeline.assets.find(a=>a.id===item.assetId)!;
+      if(asset.mediaType!=='video')unsupported('Compose still-image segments require an explicit deterministic still adapter');
     if(asset.hasAudio===undefined)unsupported('Source audio presence must be known');
     const inMs=frameToMilliseconds(item.sourceInFrame!,asset.frameRate!);
     return {contentId:asset.source.id,source:asset.source,storageKey:boundAsset(asset,bindings),order:index,inMs,outMs:inMs+frameToMilliseconds(item.sourceDurationFrames!,asset.frameRate!)};

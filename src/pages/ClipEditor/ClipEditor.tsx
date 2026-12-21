@@ -32,7 +32,7 @@ import { ManualTimelinePanel } from './ManualTimelinePanel';
 import {useEditorHistory} from './useEditorHistory';
 import './clipStudioV3.css';
 import {sourceWaveformsFromMedia,type SourceWaveform} from './audioWaveform';
-import {clipAudioEnvelope} from './clipAudioEnvelope';
+import {clipDuckingWindows,clipAudioEnvelope} from './clipAudioEnvelope';
 import {ClipMediaPanel} from './ClipMediaPanel';
 import {BasicClipTextControls} from './BasicClipTextControls';
 import {clipStudioV3Enabled} from '../ClipUpload/clipStudioEntryModel';
@@ -594,7 +594,7 @@ export default function ClipEditor() {
   }):{snapshot:persistedSoundDesign,music:null},[isClipStudioV3,persistedSoundDesign,selectedTrackId,trimEnd,trimStart,editorVideo.speed,musicVolume,isMusicMuted,clipVolume,isClipMuted,previewTimelineDraft]);
   const effectiveSoundDesign=libraryMusicProjection.snapshot;
   const stageAudioDraft=(snapshot:PersistedSoundDesign,items:TimelineEdlItem[])=>{
-    pendingAudioEdlRef.current={audioEdl:items.map(item=>({id:item.id,type:item.type,startMs:item.startMs,endMs:item.endMs,gainDb:item.gainDb,fadeInMs:item.fadeInMs,fadeOutMs:item.fadeOutMs,enabled:item.enabled,assetId:item.assetId,metadata:item.metadata})),durationMs:Math.max(1000,Math.round((trimEnd-trimStart)/editorVideo.speed*1000))};
+    pendingAudioEdlRef.current={audioEdl:items.map(item=>({id:item.id,type:item.type,startMs:item.startMs,endMs:item.endMs,sourceInMs:item.sourceInMs,gainEnvelope:item.gainEnvelope,gainDb:item.gainDb,fadeInMs:item.fadeInMs,fadeOutMs:item.fadeOutMs,enabled:item.enabled,assetId:item.assetId,metadata:item.metadata})),durationMs:Math.max(1000,Math.round((trimEnd-trimStart)/editorVideo.speed*1000))};
     const music=items.find(item=>item.type==='music');
     if(music){setSelectedTrackId(music.assetId??selectedTrackId);setMusicVolume(musicLinearGain(music.gainDb));setIsMusicMuted(!music.enabled);}
     else if(selectedTrackId)setSelectedTrackId(null);
@@ -629,6 +629,7 @@ export default function ClipEditor() {
         (d as { enabled?: boolean }).enabled !== false,
     );
   }, [persistedSoundDesign,id]);
+  const storyMusicLayers=!!persistedSoundDesign?.audioEdl?.some(raw=>raw&&typeof raw==='object'&&(raw as {metadata?:{storyAudioRole?:string}}).metadata?.storyAudioRole==='music');
   /** Live Studio mix for commentary/Foley (EDL is keep-window relative). */
   const soundOverlayClips = useMemo(() => {
     const edl = Array.isArray(persistedSoundDesign?.audioEdl)
@@ -640,7 +641,8 @@ export default function ClipEditor() {
       endMs?: number;
       url: string;
       gain: number;
-      type: "voice" | "foley" | "ambience";
+      type: "voice" | "foley" | "ambience" | "music";
+      sourceInMs?:number;gainEnvelope?:Array<{startMs:number;endMs:number;gain:number}>;duckWindows?:Array<{startMs:number;endMs:number;gain:number}>;
       fadeInMs?:number;
       fadeOutMs?:number;
     }> = [];
@@ -657,14 +659,16 @@ export default function ClipEditor() {
         gainDb?: number;
         fadeInMs?:number;
         fadeOutMs?:number;
-        metadata?: { type?: string };
+        metadata?: { type?: string;generatedContentId?:string };
+        sourceInMs?:number;gainEnvelope?:Array<{startMs:number;endMs:number;gain:number}>;
       };
-      if (!it.id || (it.type !== "voice" && it.type !== "foley" && it.type !== "ambience")) continue;
+      if (!it.id || (it.type !== "voice" && it.type !== "foley" && it.type !== "ambience" && !(storyMusicLayers&&it.type==='music'))) continue;
       if (it.enabled === false) continue;
       const startMs = Number(it.startMs);
       if (!Number.isFinite(startMs)) continue;
       let url: string | null = null;
-      if (it.type === "foley" || it.type === "ambience") {
+      if(it.metadata?.generatedContentId){url=buildGatewayProxyUrl(`/content/${encodeURIComponent(it.metadata.generatedContentId)}/media`);}
+      else if (it.type === "foley" || it.type === "ambience" || it.type==='music') {
         url =
           resolveSfxPreviewUrl(it.assetId, it.metadata?.type, it.sourceUrl) ||
           (isHttpAudioUrl(it.sourceUrl) ? it.sourceUrl! : null);
@@ -685,13 +689,14 @@ export default function ClipEditor() {
         endMs: typeof it.endMs === "number" ? it.endMs : undefined,
         url,
         gain,
-        type: it.type,
+        type: it.type as "voice"|"foley"|"ambience"|"music",
+        sourceInMs:it.sourceInMs,gainEnvelope:it.gainEnvelope,duckWindows:clipDuckingWindows(edl,it.type,persistedSoundDesign?.audioStoryPlan?.mix?.duckingRules),
         fadeInMs:it.fadeInMs,
         fadeOutMs:it.fadeOutMs,
       });
     }
     return out;
-  }, [persistedSoundDesign,id]);
+  }, [persistedSoundDesign,id,storyMusicLayers]);
   const soundOverlayAudiosRef = useRef<Map<string, HTMLAudioElement>>(new Map());
   const soundOverlayFiredRef = useRef<Set<string>>(new Set());
   const coachStitchIndexRef = useRef(0);
@@ -1540,7 +1545,7 @@ export default function ClipEditor() {
           !soundOverlayFiredRef.current.has(clip.id) || audio.paused;
         if (!needsStart) continue;
         if(clip.type!=='ambience'&&audio.ended && soundOverlayFiredRef.current.has(clip.id))continue;
-        const offsetSec = voiceOverlayStartOffsetSec(clip.startMs,keepMs,!soundOverlayFiredRef.current.has(clip.id));
+        const offsetSec = (clip.type==='voice'?0:(clip.sourceInMs??0)/1000)+voiceOverlayStartOffsetSec(clip.startMs,keepMs,!soundOverlayFiredRef.current.has(clip.id));
         try {
           audio.currentTime = clip.type==='ambience'&&mediaDurationSec?offsetSec%mediaDurationSec:offsetSec;
         } catch {
@@ -1579,7 +1584,12 @@ export default function ClipEditor() {
   }, [showingFinalRender, stopSoundOverlays]);
 
   const applyPreviewMix = useCallback(() => {
-    const {master,clip,music,musicOn}=clipPreviewGains({rendered:previewReadOnly,previewMuted:isPreviewMuted,master:masterVolume,clip:clipVolume,music:musicVolume,masterMuted:isMasterMuted,clipMuted:isClipMuted,musicMuted:isMusicMuted,hasMusic:Boolean(selectedTrackId)});
+    const gains=clipPreviewGains({rendered:previewReadOnly,previewMuted:isPreviewMuted,master:masterVolume,clip:clipVolume,music:musicVolume,masterMuted:isMasterMuted,clipMuted:isClipMuted,musicMuted:isMusicMuted,hasMusic:Boolean(selectedTrackId)&&!storyMusicLayers});
+    const {master,music,musicOn}=gains;
+    const original=(persistedSoundDesign?.audioEdl??[]).find(raw=>raw&&typeof raw==='object'&&(raw as {type?:string}).type==='original') as {id:string;startMs:number;endMs?:number;gainEnvelope?:Array<{startMs:number;endMs:number;gain:number}>}|undefined;
+    const keepMs=sequencePlaybackRef.current.active?sequencePlaybackRef.current.control.position()/editorVideo.speed:Math.max(0,((videoRef.current?.currentTime??trimStart)-trimStart)/editorVideo.speed*1000);
+    const automation=!previewReadOnly&&original?clipAudioEnvelope({...original,type:'original',duckWindows:clipDuckingWindows(persistedSoundDesign?.audioEdl??[],'original',persistedSoundDesign?.audioStoryPlan?.mix?.duckingRules)},keepMs):1;
+    const clip=gains.clip*automation;
     const usedGraph = setMixPreviewGains({ master, clip, music, musicOn });
     const el = videoRef.current;
     const bgm = mixBgmRef.current;
@@ -1610,7 +1620,7 @@ export default function ClipEditor() {
     isMasterMuted,
     musicVolume,
     isMusicMuted,
-    selectedTrackId,
+    selectedTrackId,storyMusicLayers,persistedSoundDesign,
     isPreviewMuted,
     showingFinalRender,previewOriginal,
     syncSoundOverlays,

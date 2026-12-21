@@ -17,3 +17,5 @@
 @media(min-width:1351px){.sd-workspace .sd-grid{grid-template-columns:320px minmax(0,1fr) 320px}.sd-workspace .sd-grid.sd-grid-collapsed{grid-template-columns:320px minmax(0,1fr) 44px}}
 @media(min-width:761px) and (max-width:1350px){.sd-workspace .sd-grid{grid-template-columns:270px minmax(0,1fr) 270px}.sd-workspace .sd-grid.sd-grid-collapsed{grid-template-columns:270px minmax(0,1fr) 44px}}
 .sd-director-tools button[aria-pressed=true]{display:inline-flex;align-items:center;gap:4px;color:#ead7b0;border-color:#cbb68e;background:#b49acb24}.sd-director-tools button:focus-visible{outline:2px solid #b8a6ea;outline-offset:2px}.sd-inspector .sd-director-tools button{font-size:11px;padding:7px 9px}.sd-inspector .sd-director-prompt textarea{height:140px;resize:vertical}
+
+.sd-workspace .sd-title-copy>.sd-title-metadata{flex:0 1 auto;max-width:100%;white-space:normal;overflow-wrap:anywhere}

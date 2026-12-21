@@ -1,0 +1,47 @@
+.isr-gallery{padding:12px;border:1px solid #afa1ce26;border-radius:10px;background:#111522;min-width:0;margin-bottom:14px;color:#d6cfe1}
+.isr-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;font-size:13px;font-weight:500}
+.isr-heading>div,.isr-tools,.isr-project-filters{display:flex;align-items:center;flex-wrap:wrap;gap:7px}
+.isr-gallery button,.isr-gallery select,.isr-gallery input{font-family:inherit}
+.isr-heading button,.isr-tools>button,.isr-tools>select,.isr-project-filters>select{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:34px;padding:5px 9px!important;border:1px solid #ffffff12;border-radius:7px;background:#211f30;color:#bbb2cc;font-size:11px!important;white-space:nowrap}
+.isr-heading button[aria-pressed=true],.isr-tools>button[aria-pressed=true]{border-color:#d8c28c50;color:#dec99a;background:#d8c28c09}
+.isr-gallery .isr-studios{margin-bottom:9px;max-width:100%;flex:none;scrollbar-width:thin}
+.isr-tools{margin-bottom:10px}
+.isr-search{display:flex;align-items:center;gap:7px;flex:1;min-width:160px;border:1px solid #ffffff12;border-radius:7px;padding:0 9px;color:#968da8;background:#171b29}
+.sd-composer .isr-search>input{width:100%;min-width:0;border:0!important;background:transparent!important;min-height:34px!important;padding:6px 0!important;font-size:12px!important;color:#ded8e9;box-shadow:none}
+.isr-tools>select{width:auto;max-width:150px}
+.isr-breadcrumbs{display:flex;align-items:center;gap:6px;font-size:11px;margin:0 0 9px;color:#aaa0be;min-width:0}
+.isr-breadcrumbs>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.isr-breadcrumbs>button{color:#d3bf95;font-size:11px;flex-shrink:0;min-height:28px}
+.isr-all-assets{margin-left:auto}
+.isr-project-filters{margin-bottom:10px}
+.sd-composer .isr-project-filters>select{width:auto;max-width:min(100%,300px);height:32px;min-height:32px}
+.isr-viewport{max-height:460px;max-height:clamp(280px,51dvh,500px);min-height:150px;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin;padding:0 3px 0 0;min-width:0}
+.isr-scroll-sentinel{min-height:1px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:11px;color:#a69ab8}
+.isr-scroll-sentinel:has(svg){min-height:32px}
+.isr-skeletons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.isr-card.library-asset-card{position:relative;height:100%;width:100%;min-width:0;overflow:hidden;border:1px solid #ffffff13;border-radius:9px;background:#1a1b29}
+.isr-artwork{position:absolute;inset:0;width:100%;height:100%;overflow:hidden;border:0;background:#10131e;padding:0!important}
+.isr-poster{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;min-height:0;background:transparent!important}
+.isr-poster-image{position:absolute!important;inset:0;width:100%!important;height:100%!important;min-height:0;max-height:100%;object-fit:contain!important;object-position:center}
+.isr-artwork-unavailable{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;color:#81758f;font-size:10px}
+.isr-card .library-tile-video{z-index:1}
+.isr-preview-play{position:absolute;inset:0;margin:auto;width:38px;height:38px;border:1px solid #ffffff25;border-radius:50%;background:#11131bcc;color:#f2e9fc;display:grid;place-items:center;z-index:3;pointer-events:none}
+.isr-card-caption{position:absolute;bottom:0;left:0;right:0;padding:34px 65px 9px 9px;background:linear-gradient(transparent,#0a0b12e8);pointer-events:none;z-index:2;text-align:left}
+.isr-card-caption strong{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:11px!important;line-height:1.45;color:#f1eaf7;font-weight:500!important}
+.isr-card-caption small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px;font-size:9px;color:#b8acc8}
+.isr-card-actions{position:absolute;right:7px;bottom:8px;z-index:4;display:flex;align-items:center;gap:4px}
+.isr-preview-action,.isr-attach{display:inline-flex;align-items:center;justify-content:center;gap:3px;min-height:30px;min-width:30px;border:1px solid #dfca983d;border-radius:6px;padding:5px;color:#e5cf9b;background:#1b1922ed;font-size:10px}
+.isr-preview-action{min-width:25px;color:#c5b6dc;border-color:#b4a0d52b}
+.isr-attach.is-added{color:#7be1ba;border-color:#70c5a940;background:#102620ed}
+.isr-preview-only{font-size:9px;color:#b2a4ca;padding:4px;background:#151421e8;border-radius:4px}
+.isr-clip-label,.isr-collection-label{position:absolute;top:7px;left:7px;z-index:3;display:flex;align-items:center;gap:4px;padding:3px 5px;border-radius:4px;background:#11131bdb;color:#c8bbdf;font-size:9px;pointer-events:none}
+.isr-notice{display:flex;align-items:flex-start;gap:7px;color:#e0bf7e;font-size:11px;font-weight:400;line-height:1.6;padding:6px 0;margin:0 0 7px}
+.isr-notice>svg{flex-shrink:0;margin-top:2px}
+.isr-notice>button{color:#d0bfec;text-decoration:underline;font-size:11px;white-space:nowrap}
+.isr-inline-preview{margin-bottom:10px;max-width:100%;border-bottom:1px solid #ffffff12;padding-bottom:10px}
+.isr-inline-preview>header{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:6px;font-size:12px}
+.isr-inline-preview strong{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:12px;font-weight:500}
+.isr-preview-media{height:220px!important;max-height:30dvh;width:100%;background:#0b0e17;border-radius:7px}
+.isr-preview-media>img,.isr-preview-media>video{width:100%!important;height:100%!important;object-fit:contain!important}
+.isr-gallery button:focus-visible,.isr-gallery select:focus-visible,.isr-gallery input:focus-visible{outline:2px solid #b69ed8;outline-offset:2px}
+@media(max-width:650px){.isr-gallery{padding:9px}.isr-tools{gap:6px}.isr-search{flex-basis:100%}.isr-tools>button,.isr-tools>select{min-height:36px;font-size:10px!important}.isr-heading{font-size:12px}.isr-heading>div{gap:5px}.isr-heading button{min-height:34px;padding:5px 7px!important;font-size:10px!important}.isr-heading button>span{display:none}.isr-gallery .library-studios button{font-size:11px;padding:7px 8px;min-height:36px}.isr-project-filters>select{max-width:100%}.isr-viewport{max-height:450px;max-height:52dvh}.isr-card-caption{padding-right:58px}.isr-preview-action{display:none}.isr-skeletons{grid-template-columns:repeat(2,minmax(0,1fr))}}

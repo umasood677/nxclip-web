@@ -1,0 +1,3 @@
+.sb-shot-art>.sd-shot-voice-indicator,.pw-shot-picture>.sd-shot-voice-indicator{position:absolute;inset:auto 7px 7px auto;z-index:3;display:grid;place-items:center;width:24px;height:24px;padding:0;border:1px solid #76d8b580;border-radius:6px;background:#101c1bed;color:#76e0ba;box-shadow:0 1px 5px #0008;pointer-events:none}.sd-shot-voice-indicator>svg{display:block;color:inherit}
+
+.sb-shot-art>.sd-shot-voice-indicator[data-muted=true],.pw-shot-picture>.sd-shot-voice-indicator[data-muted=true]{color:#f3bf6a;border-color:#f3bf6a80;background:#211c13ed}

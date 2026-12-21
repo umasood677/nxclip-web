@@ -4,6 +4,9 @@ import { ArrowLeft, ChevronRight } from 'lucide-react';
 export const STORY_ENGINE_HOME = '/create/story-engine';
 export const STORY_WORKFLOW_STEPS=['Creative Input','Story','Directions','Storyboard','Production','Review'] as const;
 export const storyWorkflowStep=(query:URLSearchParams)=>STORY_WORKFLOW_STEPS.find(step=>step.toLowerCase().replace(' ','-')===query.get('step'))??'Story';
+export function storyWorkflowQuery(query:URLSearchParams,step:typeof STORY_WORKFLOW_STEPS[number]){
+  const next=new URLSearchParams(query);next.set('step',step.toLowerCase().replace(' ','-'));return next;
+}
 
 export function storyEngineLocation(query: URLSearchParams) {
   const mode = query.get('mode');

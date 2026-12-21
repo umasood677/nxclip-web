@@ -8,6 +8,7 @@ type Request={directionId:string;shotId:string;requestId:string};
 export function retainedAnimationResult(board:StoryProductionWorkspace|null,request:Request):AnimationResult|undefined{
  const row=board?.shots.find(row=>row.directionId===request.directionId&&row.shotId===request.shotId);
  if(!board||row?.animationRequest?.id!==request.requestId)return;
+ if(row.animationRequest.notSubmitted)return {status:'not-submitted',board};
  return row.animationRequest.status==='completed'&&row.animation?board:{status:row.animationRequest.status,board};
 }
 export async function submitAnimationOnce(request:Request,execute:()=>Promise<AnimationResult>,load:()=>Promise<StoryProductionWorkspace|null>,onInterrupted?:()=>void):Promise<AnimationResult>{

@@ -1,0 +1,8 @@
+import type {MasterStoryDraft} from '@/lib/storyCore/contracts/planning';
+import {formatStoryDuration} from '@/lib/storyCore/contracts/timing';
+type Props={direction:MasterStoryDraft;scope:'story'|'scene'|'shot'|'shots';shotId:string;sceneId:string;selectedShotIds:string[];audio:boolean;timingRepair?:boolean;method:string};
+export function DirectorOperationContext({direction,scope,shotId,sceneId,selectedShotIds,audio,timingRepair,method}:Props){
+ const shots=direction.shots.filter(s=>scope==='story'||scope==='scene'&&s.sceneId===sceneId||scope==='shots'&&selectedShotIds.includes(s.id)||scope==='shot'&&s.id===shotId),ids=new Set(shots.map(s=>s.id)),frames=direction.timeline.tracks[0].items.filter(i=>ids.has(i.binding.shot.id)).reduce((sum,i)=>sum+i.durationFrames,0);
+ const title=scope==='story'?`Full story package · ${direction.title}`:scope==='scene'?`Current scene · ${direction.scenes.find(s=>s.id===sceneId)?.title??'Scene'}`:scope==='shots'?`${shots.length} selected shots`:direction.shots.find(s=>s.id===shotId)?.title??'Selected shot';
+ return <p className="pw-director-context" aria-label="Refinement context"><strong>{title}</strong><span>{audio?'Audio direction':method} · {formatStoryDuration(frames,direction.timeline.output.frameRate)}{scope==='scene'||scope==='story'?` · ${shots.length} shots`:''}</span><small>{timingRepair?'Narration timing repair · shorten the selected line to fit its speaking window.':audio?'Audio refinement · narration, dialogue and sound.':'Motion refinement · movement, performance and camera work.'} {audio?'Approved visuals and animations stay protected.':'Approved storyboard artwork stays protected.'}</small></p>;
+}

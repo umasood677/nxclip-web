@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createStoryExample} from '@/lib/storyCore/contracts/planning-lifecycle';
 import {storyFingerprint} from '@/lib/storyCore/contracts/planning';
 import type {StoryProductionWorkspace} from '@/lib/storyCore/contracts/production';
-import {readProductionDirection,rememberProductionDirection,resolveProductionDirection} from './productionDirectionSelection';
+import {readProductionDirection,rememberProductionDirection,resolveProductionDirection,loadProductionDirection} from './productionDirectionSelection';
 
 function fixture(){
   const first=createStoryExample('single'),second=structuredClone(first);second.id='second-treatment';
@@ -15,6 +15,20 @@ function fixture(){
   return {board,directions,first,second};
 }
 function storage(){const entries=new Map<string,string>();return {getItem:(key:string)=>entries.get(key)??null,setItem:(key:string,value:string)=>{entries.set(key,value);}};}
+
+test('switching directions reads the requested document even when titles, characters and shot IDs are shared',async()=>{
+ const {board,first,second}=fixture();board.ownerId=first.ownerId;board.projectId=first.projectId;second.shots[0].intent='A distinct treatment intention';
+ const before=JSON.stringify(board),reads:string[]=[];
+ const document=await loadProductionDirection(board,second.id,async id=>{reads.push(id);return second;});
+ assert.equal(document,second);assert.equal(document.shots[0].id,first.shots[0].id);assert.notEqual(document.shots[0].intent,first.shots[0].intent);assert.deepEqual(reads,[second.id]);assert.equal(JSON.stringify(board),before);
+});
+test('switching rejects an unselected, wrong-direction or cross-owner document instead of displaying another plan',async()=>{
+ const {board,first,second}=fixture();board.ownerId=first.ownerId;board.projectId=first.projectId;let reads=0;
+ await assert.rejects(loadProductionDirection(board,'not-selected',async()=>{reads++;return first;}),/not selected/);assert.equal(reads,0);
+ await assert.rejects(loadProductionDirection(board,second.id,async()=>first),/does not match/);
+ await assert.rejects(loadProductionDirection(board,second.id,async()=>({...second,ownerId:'other-owner'})),/does not match/);
+ await assert.rejects(loadProductionDirection(board,second.id,async()=>({...second,projectId:'other-project'})),/does not match/);
+});
 
 test('fresh browser session reopens the fully reviewed treatment without changing artwork or approvals',()=>{
   const {board,directions,second}=fixture(),before=JSON.stringify(board);

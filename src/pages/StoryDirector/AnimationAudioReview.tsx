@@ -1,0 +1,10 @@
+import type {StoryAnimationAudioMode} from '@/lib/storyCore/contracts/audio-hierarchy';
+export const ANIMATION_AUDIO_OPTIONS=[
+ {id:'follow-story',label:'Follow Story Plan',description:'Planned sound guidance. Editable narration is generated after all selected animations finish.'},
+ {id:'ai-creative',label:'AI Creative Audio',description:'Embedded AI voices, music and effects. Words and voices may vary between shots.'},
+ {id:'silent',label:'Silent Animation',description:'Generate clips without native sound. Existing separate audio is retained.'},
+ {id:'background-score',label:'AI Background Music Only',description:'Silent animation with a continuous selected instrumental score. Existing independent narration is preserved.'},
+] as const;
+export function AnimationAudioReview({value,disabled,aiAvailable,onChange}:{value:StoryAnimationAudioMode;disabled:boolean;aiAvailable:boolean;onChange:(mode:StoryAnimationAudioMode)=>void}){
+ return <fieldset className="pw-cost-audio" disabled={disabled}><legend>Animation audio</legend><div role="radiogroup" aria-label="Animation audio">{ANIMATION_AUDIO_OPTIONS.map(option=><label key={option.id} data-selected={option.id===value}><input type="radio" name="animation-audio" value={option.id} checked={value===option.id} disabled={option.id==='ai-creative'&&!aiAvailable} onChange={()=>onChange(option.id)}/><span><strong>{option.label}</strong><small>{option.id==='ai-creative'&&!aiAvailable?'Requires AI Image-to-Video.':option.description}</small></span></label>)}</div>{value==='background-score'&&<div className="pw-cost-audio-summary"><label><input type="radio" checked readOnly/>Continuous selected score · recommended</label><label title="Native speech-free background output is not verified for the active model."><input type="radio" disabled/>Native background music · verification required</label><small>Choose reviewed instrumental music in Audio before estimating. Optional ambience and effects remain separate tracks. Native music, when available, is mixed audio and may contain speech; continuity across separate clips is not guaranteed.</small></div>}</fieldset>;
+}

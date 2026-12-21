@@ -1,0 +1,15 @@
+import {NarrationPlacementCard} from './NarrationPlacementReview';
+import React from 'react';
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {renderToStaticMarkup} from 'react-dom/server';
+import {NarrationTimingCard,type VoiceTimingReview} from './NarrationTimingReview';
+const review:VoiceTimingReview={lineId:'scene:one:line',sceneId:'one',kind:'narration',text:'Another storm. Another night. Just me and the sea.',startFrame:10,endFrame:50,assignedMs:1333.33,estimatedSpeechMs:5820,reason:'Use the available scene span across compatible shots.',resolutionHash:'hash',frameRate:{numerator:30,denominator:1},recommendation:{startFrame:0,endFrame:190,shotIds:['one','two'],speakingRate:1}};
+const never=()=>{throw Error('Rendering must not mutate or request providers');};
+test('actual timing card displays complete copy, labelled estimates and applicable local correction',()=>{const html=renderToStaticMarkup(<NarrationTimingCard review={review} busy={false} onApply={never} onRefine={never} onCancel={never}/>);for(const text of ['Another storm. Another night. Just me and the sea.','Current speaking window','Estimated speech length','1.33','5.82','Apply recommended timing','6.33s','Refine narration wording','Timing review has no provider charge.'])assert.ok(html.includes(text),text);});
+test('unresolvable timing offers review rather than an inapplicable Apply or generation button',()=>{const html=renderToStaticMarkup(<NarrationTimingCard review={{...review,recommendation:undefined}} busy={false} onApply={never} onRefine={never} onCancel={never}/>);assert.ok(!html.includes('Apply recommended timing'));assert.ok(!html.includes('Generate voice'));assert.ok(html.includes('Refine narration wording'));});
+test('applying timing exposes a busy label and disables repeated actions',()=>{const html=renderToStaticMarkup(<NarrationTimingCard review={review} busy onApply={never} onRefine={never} onCancel={never}/>);assert.ok(html.includes('Applying timing'));assert.equal((html.match(/<button[^>]* disabled=""/g)??[]).length,3);});
+
+test('measured timing with an adjusted rate offers cost review without a redundant timing save',()=>{const html=renderToStaticMarkup(<NarrationTimingCard review={{...review,needsTimingChange:false,measuredSpeechMs:2000}} busy={false} onApply={never} onRefine={never} onCancel={never}/>);assert.ok(html.includes('Review voice generation cost'));assert.ok(html.includes('Saved voice length'));assert.ok(!html.includes('Apply recommended timing'));});
+
+test('placement correction is explicitly reviewed with before and after times and no generation action',()=>{const html=renderToStaticMarkup(<NarrationPlacementCard review={{lineId:'line',sceneId:'scene',reviewHash:'hash',frameRate:{numerator:30,denominator:1},changes:[{lineId:'line',text:'The complete saved narration.',fromStart:410,fromEnd:460,toStart:520,toEnd:570,shotIds:['six']}]}} busy={false} onApply={never} onCancel={never}/>);assert.ok(html.includes('Apply corrected placement'));assert.ok(html.includes('Wording, saved recordings, visuals and video timing are preserved.'));assert.ok(!html.includes('Generate voice'));});

@@ -80,3 +80,21 @@
 .sd-direction-loading .sd-direction-title-skeleton{height:20px;width:75%;animation:none}
 .sd-direction-loading .sd-direction-summary-skeleton{height:58px;width:100%;animation:none}
 .sd-direction-loading .sd-direction-detail-skeleton{height:14px;width:45%;animation:none}
+
+/* Visible activity inside each treatment frame; progress remains server-milestone based. */
+.sd-direction-workflow{display:grid;gap:7px;margin:0 2px 14px;max-width:420px}
+.sd-direction-workflow>div:first-child{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:11px;color:#bdb4ce}
+.sd-direction-workflow strong{color:#e4cd98;font-size:12px;font-variant-numeric:tabular-nums}
+.sd-direction-workflow [data-slot=progress-indicator]{background:linear-gradient(90deg,#8273d8,#58bad5);transition:width .4s ease}
+.sd-direction-generating-art{position:relative;isolation:isolate;overflow:hidden;aspect-ratio:16/9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:#c4b9dd;background:radial-gradient(ellipse at 50% 45%,#52427640,transparent 68%),#171622}
+.sd-direction-generating-art::before{content:'';position:absolute;inset:-100%;z-index:-1;background:linear-gradient(115deg,transparent 42%,#b4a2e010 49%,#83d7ec14 52%,transparent 60%);animation:sd-direction-sweep 3.4s ease-in-out infinite;animation-delay:var(--direction-delay)}
+.sd-direction-creative-mark{display:grid;place-items:center;width:62px;height:62px;border:1px solid #c6b0ee35;border-radius:18px;background:#40355240;color:#d9c18b;animation:sd-direction-breathe 2.8s ease-in-out infinite;animation-delay:var(--direction-delay)}
+.sd-direction-orbit{position:absolute;width:120px;height:120px;top:calc(50% - 88px);border:1px solid #bba1e318;border-top-color:#baa0e479;border-radius:50%;animation:sd-direction-orbit 9s linear infinite;animation-delay:var(--direction-delay)}
+.sd-direction-generating-art>strong{font-size:14px;font-weight:600;color:#ddd3ec}
+.sd-direction-generating-art>span{font-size:11px;color:#aaa0bd}
+.sd-generating-directions .sd-direction-copy [data-slot=skeleton]{background:linear-gradient(100deg,#a99bd90b 25%,#b9a9e326 48%,#a99bd90b 72%);background-size:220% 100%;animation:sd-direction-shimmer 2.4s ease-in-out infinite;animation-delay:var(--direction-delay)}
+@keyframes sd-direction-sweep{from{transform:translateX(-20%)}to{transform:translateX(20%)}}
+@keyframes sd-direction-breathe{0%,100%{transform:scale(1);opacity:.7}50%{transform:scale(1.06);opacity:1}}
+@keyframes sd-direction-orbit{to{transform:rotate(360deg)}}
+@keyframes sd-direction-shimmer{from{background-position:180% 0}to{background-position:-80% 0}}
+@media(prefers-reduced-motion:reduce){.sd-direction-generating-art::before,.sd-direction-creative-mark,.sd-direction-orbit,.sd-generating-directions .sd-direction-copy [data-slot=skeleton]{animation:none}}

@@ -9,7 +9,7 @@ export type VoiceOverlayClip = {
   startMs: number;
   /** EDL/plan end; may under-report vs decoded media. */
   endMs?: number;
-  type: "voice" | "foley" | "ambience";
+  type: "voice" | "foley" | "ambience" | "music";
   /** Decoded HTMLMediaElement.duration in seconds, when known. */
   mediaDurationSec?: number | null;
 };

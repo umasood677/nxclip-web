@@ -1,3 +1,4 @@
+import {rebaseAudioAutomation} from './audioAutomation';
 import {EditorTooltip} from './EditorTooltip';
 import {resizeMusicNote} from './libraryMusicTimeline';
 import {audioNoteDragStart} from './audioNoteDrag';
@@ -10,6 +11,8 @@ export type TimelineEdlItem = {
   type: "original" | "voice" | "foley" | "ambience" | "music";
   startMs: number;
   endMs?: number;
+  sourceInMs?:number;
+  gainEnvelope?:Array<{startMs:number;endMs:number;gain:number}>;
   gainDb: number;
   enabled: boolean;
   fadeInMs?:number;
@@ -400,7 +403,7 @@ export function AudioTimelineEditor({
   const commit = (next: TimelineEdlItem[]) => {
     draftRef.current = null;
     setDraft(null);
-    onChange(next);
+    onChange(rebaseAudioAutomation(items,next));
   };
 
   const commitGain = (id: string, gainDb: number) => {

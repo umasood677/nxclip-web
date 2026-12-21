@@ -8,7 +8,7 @@
  width:100%;min-width:0;max-width:none;margin-inline:0;flex:none;
 }
 .sb-workspace .sb-proportional .sb-shot-select{padding:0 0 6px}
-.sb-workspace .sb-proportional .sb-shot-select>strong,.sb-workspace .sb-proportional .sb-shot-select>.sb-shot-duration,.sb-workspace .sb-proportional .sb-shot-select>small,.sb-workspace .sb-proportional .sb-shot-select>.sb-status{margin-inline:6px}
+.sb-workspace .sb-proportional .sb-shot-select>strong,.sb-workspace .sb-proportional .sb-shot-select>.sb-shot-duration,.sb-workspace .sb-proportional .sb-shot-select>small,.sb-workspace .sb-proportional .sb-shot-select>.sb-status,.sb-workspace .sb-proportional .sb-shot-select>.sb-shot-transition{margin-inline:6px}
 .sb-workspace .sb-proportional .sb-scene-group,.sb-workspace .sb-proportional .sb-shot-card{display:flex;flex-direction:column}
 .sb-workspace .sb-proportional .sb-scene-shots,.sb-workspace .sb-proportional .sb-shot-select{flex:1}
 .sb-workspace .sb-proportional .sb-shot-select>.sb-status{margin-top:auto}

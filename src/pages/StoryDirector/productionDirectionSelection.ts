@@ -4,6 +4,13 @@ import {storyFingerprint} from '@/lib/storyCore/contracts/planning';
 import {storyStageCompletion} from './storyStageReadiness';
 
 type SelectionStorage=Pick<Storage,'getItem'|'setItem'>;
+/** A selector value must never display another document through a first-plan fallback. */
+export async function loadProductionDirection(board:StoryProductionWorkspace,directionId:string,read:(id:string)=>Promise<MasterStoryDraft>){
+ if(!board.selectedDirectionIds.includes(directionId)||!board.directions.some(ref=>ref.id===directionId))throw Error('This direction is not selected for production. Review the approved direction selection.');
+ const document=await read(directionId);
+ if(document.id!==directionId||document.projectId!==board.projectId||document.ownerId!==board.ownerId)throw Error('The returned direction does not match this story selection. Your current workspace is unchanged.');
+ return document;
+}
 const key=(ownerId:string,masterId:string)=>`nxclip.production.direction.${ownerId}.${masterId}`;
 
 export function readProductionDirection(ownerId:string,masterId:string,storage?:SelectionStorage,session?:SelectionStorage):string|undefined{

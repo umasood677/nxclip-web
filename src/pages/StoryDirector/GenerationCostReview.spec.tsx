@@ -1,3 +1,4 @@
+import {AnimationAudioReview} from './AnimationAudioReview';
 import React from 'react';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
@@ -15,4 +16,17 @@ test('one authorization can start at most one execution during repeated clicks',
 test('loading and failed estimates cannot authorize an old provider or cost',()=>{
  for(const status of ['loading','error'] as const){const lock={current:false},value=quote();value.animation!.status=status;assert.equal(claimGenerationAuthorization(lock,value),undefined);assert.equal(lock.current,false);}
  const value=quote();value.cost=0;value.animation!.method='camera';assert.equal(claimGenerationAuthorization({current:false},value),value);
+});
+
+test('audio choices distinguish editable narration from embedded AI sound without exposing a provider',()=>{
+ const html=renderToStaticMarkup(<AnimationAudioReview value="follow-story" disabled={false} aiAvailable onChange={()=>{}}/>);
+ assert.match(html,/Follow Story Plan/);assert.match(html,/AI Creative Audio/);assert.match(html,/Silent Animation/);assert.match(html,/Editable narration/);assert.doesNotMatch(html,/Veo|Vertex|Google/i);
+ const local=renderToStaticMarkup(<AnimationAudioReview value="silent" disabled={false} aiAvailable={false} onChange={()=>{}}/>);
+ assert.match(local,/<input(?=[^>]*value="ai-creative")(?=[^>]*disabled)[^>]*>/);
+});
+
+test('planned audio cost preparation cannot authorize a zero estimate and consumes approval once',()=>{
+ const value:GenerationAuthorization={kind:'planned-audio',audio:{status:'loading',scope:'Full story',reused:2,blocked:1,shared:0},label:'Story voice',cost:0,run:async()=>{throw Error('Must not run while preparing');}};
+ const lock={current:false};assert.equal(claimGenerationAuthorization(lock,value),undefined);assert.equal(lock.current,false);
+ value.audio!.status='ready';value.cost=.012;assert.equal(claimGenerationAuthorization(lock,value),value);assert.equal(claimGenerationAuthorization(lock,value),undefined);
 });

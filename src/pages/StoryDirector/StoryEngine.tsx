@@ -7,6 +7,7 @@ import StoryEngineHome from './StoryEngineHome';
 import { StoryEngineBreadcrumb, storyEngineLocation } from './StoryEngineNavigation';
 import './storyDirector.input.css';
 import './storyWorkspace.header.css';
+import './storyEngineNotices.css';
 
 /** Existing Story Engine remains the single end-to-end entry; legacy footage routes are preserved. */
 export default function StoryEngine() {

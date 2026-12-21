@@ -3,14 +3,36 @@ import {storyFingerprint,type MasterStoryDraft} from './planning';
 import type {StoryProductionWorkspace,StoryProducedShot} from './production';
 import {formatStoryClock} from './timing';
 import {directorEffectiveProperties} from './refinement-policy';
-/** Production Apply may revise motion over approved artwork, never its visual authority or timing. */
+/** Execution comparison excludes audio and revision bookkeeping, while retaining actual visual clocks. */
+export function storyProductionShotSignature(doc:MasterStoryDraft,shotId:string):string{
+ const properties=directorEffectiveProperties(doc),shot=properties.shots.find(s=>s.id===shotId),scene=properties.scenes.find(s=>s.id===shot?.sceneId),item=doc.timeline.tracks[0].items.find(i=>i.binding.shot.id===shotId);
+ if(!shot||!scene||!item)throw Error('Production shot identity is unavailable.');
+ const {soundCues,narration,narrationTiming,dialogue,dialogueTiming,audioTransitionGuidance,audioOverride,...visual}=shot;
+ const {audio,audioPlan,...sceneVisual}=scene;const {binding,...timing}=item;
+ void soundCues;void narration;void narrationTiming;void dialogue;void dialogueTiming;void audioTransitionGuidance;void audioOverride;void audio;void audioPlan;void binding;
+ return storyFingerprint({shot:visual,scene:sceneVisual,timing,narrative:properties.narrative,continuity:properties.continuity,characters:properties.characters,locations:properties.locations,sources:properties.sources});
+}
+/** Audio patches may change only audio fields; even camera motion remains protected here. */
+export function assertAudioOnlyRefinement(before:MasterStoryDraft,after:MasterStoryDraft):void{
+ const restored=structuredClone(after);restored.audioPlan=structuredClone(before.audioPlan);
+ for(const scene of restored.scenes){const prior=before.scenes.find(s=>s.id===scene.id);if(prior){scene.audioIntent=prior.audioIntent;scene.audioPlan=structuredClone(prior.audioPlan);}}
+ for(const shot of restored.shots){const prior=before.shots.find(s=>s.id===shot.id);if(prior)for(const key of ['audioOverride','soundCues','narration','narrationTiming','dialogue','dialogueTiming','audioTransitionGuidance'] as const)Object.assign(shot,{[key]:structuredClone(prior[key])});}
+ if(storyFingerprint(directorEffectiveProperties(before))!==storyFingerprint(directorEffectiveProperties(restored)))throw Error('Audio refinement changed protected visual execution, story identity or visual timing.');
+}
+/** Production Apply may revise motion or audio over approved artwork, never visual authority, story or timing. */
 export function assertProductionMotionRefinement(before:MasterStoryDraft,after:MasterStoryDraft):void{
  const restored=structuredClone(after);
+ restored.audioPlan=structuredClone(before.audioPlan);
  for(const shot of restored.shots){const prior=before.shots.find(value=>value.id===shot.id);if(!prior)throw Error('Motion refinement cannot change shot identities.');
   for(const key of ['camera','motion','action','environmentAction'] as const){if(prior.cinematography[key]===undefined)delete shot.cinematography[key];else shot.cinematography[key]=prior.cinematography[key];}
   if(shot.cast)for(const member of shot.cast){const priorMember=prior.cast?.find(value=>value.characterId===member.characterId);if(priorMember)member.performance=priorMember.performance;}
  }
- if(storyFingerprint(directorEffectiveProperties(before))!==storyFingerprint(directorEffectiveProperties(restored)))throw Error('This proposal changes approved artwork, story or timing. Apply motion-only changes here; review visual changes in Storyboard.');
+ // Production refinements may update sound design, narration and dialogue. Exclude
+ // those audio-only fields from the protected comparison while keeping all other
+ // story, shot composition, references and exact timeline properties guarded.
+ for(const scene of restored.scenes){const prior=before.scenes.find(value=>value.id===scene.id);if(prior){scene.audioIntent=prior.audioIntent;scene.audioPlan=structuredClone(prior.audioPlan);}}
+ for(const shot of restored.shots){const prior=before.shots.find(value=>value.id===shot.id);if(prior){shot.audioOverride=structuredClone(prior.audioOverride);shot.soundCues=structuredClone(prior.soundCues);shot.narration=prior.narration;shot.narrationTiming=structuredClone(prior.narrationTiming);shot.dialogue=structuredClone(prior.dialogue);shot.dialogueTiming=structuredClone(prior.dialogueTiming);shot.audioTransitionGuidance=prior.audioTransitionGuidance;}}
+ if(storyFingerprint(directorEffectiveProperties(before))!==storyFingerprint(directorEffectiveProperties(restored)))throw Error('This proposal changes approved visuals, story or timing. Production allows motion and audio refinements; review visual changes in Storyboard.');
 }
 /** Legacy compatibility wrapper. New surfaces pass the canonical rational rate directly to formatStoryClock. */
 export function storyTimecode(frame:number,fps=30):string{const scale=Number.isInteger(fps)?1:1000;let n=Math.round(fps*scale),d=scale,a=n,b=d;while(b){const next=a%b;a=b;b=next;}n/=a;d/=a;return formatStoryClock(Math.max(0,Math.round(frame)),{numerator:n,denominator:d});}

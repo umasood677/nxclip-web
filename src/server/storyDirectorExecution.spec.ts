@@ -1,0 +1,6 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {isStoryDirectorExecution} from './storyDirectorExecution';
+test('quoted execution cannot fall back to another gateway after an uncertain response',()=>{for(const path of ['content/story-director/execute','/content/story-director/execute','/content/story-director/execute/','/content/story-director/execute?trace=test'])assert.equal(isStoryDirectorExecution('POST',path),true);for(const path of ['/content/story-director/quote','/content/story-director/status','/content/story-director/execute/extra'])assert.equal(isStoryDirectorExecution('POST',path),false);assert.equal(isStoryDirectorExecution('GET','/content/story-director/execute'),false);});
+
+test('production authorization and resume never replay into another environment',()=>{for(const action of ['visual/execute','visual/batch/authorize','visual/batch/resume','foundation/execute','foundation/batch/authorize','foundation/batch/resume','animation/execute','voice/execute']){const path='/content/story-director/stories/saved-story/production/'+action;assert.equal(isStoryDirectorExecution('POST',path),true);assert.equal(isStoryDirectorExecution('GET',path),false);}});

@@ -88,3 +88,17 @@
  .se-library-card-overview[data-art-layout=landscape] .se-overview-preview-grid::-webkit-scrollbar{display:none}
  .se-library-card-overview[data-art-layout=landscape] .se-overview-preview-grid>button{scroll-snap-align:start}
 }
+
+/* Planning stories have no artwork column or slideshow. Keep every layout seed compact. */
+.se-recent-overviews>.se-library-card.se-library-card-overview.is-planning-only{grid-template-columns:minmax(0,1fr);min-height:0;gap:0;padding:20px 22px}
+.se-library-card-overview.is-planning-only .se-overview-info{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:24px;align-items:center;animation:none}
+.se-library-card-overview.is-planning-only .se-overview-info>:not(.se-overview-actions){grid-column:1}
+.se-library-card-overview.is-planning-only .se-overview-eyebrow{margin-bottom:6px}
+.se-library-card-overview.is-planning-only .se-overview-info h3{margin-bottom:6px}
+.se-library-card-overview.is-planning-only .se-overview-info .se-overview-progress{margin-top:8px}
+.se-library-card-overview.is-planning-only .se-overview-actions{grid-column:2;grid-row:1/span 5;margin:0;align-self:center}
+@media(max-width:760px){
+ .se-recent-overviews>.se-library-card.se-library-card-overview.is-planning-only{padding:16px}
+ .se-library-card-overview.is-planning-only .se-overview-info{grid-template-columns:minmax(0,1fr);gap:0}
+ .se-library-card-overview.is-planning-only .se-overview-actions{grid-column:1;grid-row:auto;margin-top:14px;justify-self:start}
+}

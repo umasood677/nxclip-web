@@ -32,3 +32,9 @@ test('motion-only Apply protects visual authorities, narrative and exact frame b
  const changed=structuredClone(direction);changed.shots[0].cinematography.motion='A gentle, motivated push-in.';changed.shots[0].cinematography.action='A brief, restrained gesture.';assert.doesNotThrow(()=>assertProductionMotionRefinement(direction,changed));
  for(const mutate of [(d:typeof direction)=>{d.shots[0].cinematography.framing='Different composition';},(d:typeof direction)=>{d.timeline.tracks[0].items[0].durationFrames++;},(d:typeof direction)=>{d.narrative.ending='Different ending';},(d:typeof direction)=>{d.sources=[];d.creativeIntent='Different intent';}]){const invalid=structuredClone(direction);mutate(invalid);assert.throws(()=>assertProductionMotionRefinement(direction,invalid));}
 });
+
+ test('only a server-verified unsubmitted attempt unlocks the fresh estimate action',()=>{
+ const saved=row({animationRequest:{id:'rejected-before-admission',status:'review-required',notSubmitted:true}});
+ assert.equal(productionShotPresentation(saved).canGenerate,true);assert.equal(productionShotPresentation(saved).state,'waiting');
+ delete saved.animationRequest!.notSubmitted;assert.equal(productionShotPresentation(saved).canGenerate,false);
+ });

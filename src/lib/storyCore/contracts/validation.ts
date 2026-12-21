@@ -44,7 +44,7 @@ const item=object({id,startFrame:uint,durationFrames:positive,assetId:id,sourceI
   transform:object({x:num(),y:num(),width:num(0.001,100000),height:num(0.001,100000),rotation:num(),opacity:num(0,1),scaleX:num(-1000,1000),scaleY:num(-1000,1000)}),
   keyframes:list(object({property:one('x','y','scaleX','scaleY','rotation','opacity','visibility'),frame:uint,value:num(),easing:one('linear','easeIn','easeOut','easeInOut','step')}),0,2000),
   text:typography,graphic:object({shape:one('rectangle','roundedRectangle','ellipse'),fill:text(false,64),strokeColor:text(false,64),strokeWidth:num(0,1024),cornerRadius:num(0,100000)},['strokeColor','strokeWidth','cornerRadius']),
-  audio:object({gain:num(0,16),muted:bool,fadeInFrames:uint,fadeOutFrames:uint})},
+  audio:object({gain:num(0,16),muted:bool,fadeInFrames:uint,fadeOutFrames:uint,role:one('narration','dialogue','music','ambience','effects','native'),gainEnvelope:list(object({startFrame:uint,endFrame:positive,gain:num(0,1)}),0,1000)},['role','gainEnvelope'])},
   ['assetId','sourceInFrame','sourceDurationFrames','objectFit','visible','locked','zIndex','transform','text','graphic','audio']);
 const base={schemaVersion:one('1.0'),id,projectId:id,version:positive,origin,upstream:refs,approvals};
 const direction=object({...base,type:one('direction'),title:text(),treatment:text(),visualApproach:text()});
@@ -130,9 +130,9 @@ function validateTimelineSemantics(doc:TimelineIR):void {
     const a=item.assetId?assets.get(item.assetId):undefined;
     if(['video','image','logo','audio'].includes(track.kind)) {
       const expected=track.kind==='logo'?'image':track.kind;
-      if(!a||a.mediaType!==expected)fail('$.tracks','missing or incompatible asset');
+      if(!a||(a.mediaType!==expected&&!(track.kind==='video'&&a.mediaType==='image')))fail('$.tracks','missing or incompatible asset');
     } else if(item.assetId)fail('$.tracks','non-media item cannot reference a primary asset');
-    if(['text','caption'].includes(track.kind)!==Boolean(item.text)|| (track.kind==='graphic')!==Boolean(item.graphic)|| (track.kind==='audio')!==Boolean(item.audio))fail('$.tracks','item payload does not match track kind');
+    if(['text','caption'].includes(track.kind)!==Boolean(item.text)|| (track.kind==='graphic')!==Boolean(item.graphic)|| (track.kind==='audio'||track.kind==='video'&&item.audio?.role==='native')!==Boolean(item.audio))fail('$.tracks','item payload does not match track kind');
     if(item.text?.fontAssetId&&assets.get(item.text.fontAssetId)?.mediaType!=='font')fail('$.tracks','unknown font asset');
     if(a?.mediaType==='video'||a?.mediaType==='audio') {
       if(item.sourceInFrame===undefined||!item.sourceDurationFrames||item.sourceInFrame+item.sourceDurationFrames>a.durationFrames!)fail('$.tracks','invalid source range');
@@ -141,6 +141,7 @@ function validateTimelineSemantics(doc:TimelineIR):void {
       if(Math.abs(sourceSeconds-outputSeconds)>Math.max(a.frameRate!.denominator/a.frameRate!.numerator,doc.output.frameRate.denominator/doc.output.frameRate.numerator)+1e-9)fail('$.tracks','source and output timing disagree; retiming is not implicit');
     }else if(item.sourceInFrame!==undefined||item.sourceDurationFrames!==undefined)fail('$.tracks','untimed asset has source range');
     if(item.audio&&(item.audio.fadeInFrames>item.durationFrames||item.audio.fadeOutFrames>item.durationFrames))fail('$.tracks','audio fade exceeds item');
+    for(const [index,span] of (item.audio?.gainEnvelope??[]).entries())if(span.startFrame<item.startFrame||span.endFrame>item.startFrame+item.durationFrames||span.endFrame<=span.startFrame||index>0&&span.startFrame<item.audio!.gainEnvelope![index-1].endFrame)fail('$.tracks','invalid audio gain envelope');
     const previous=new Map<string,number>();
     for(const k of item.keyframes) {
       if(k.frame<item.startFrame||k.frame>item.startFrame+item.durationFrames||(previous.get(k.property)??-1)>=k.frame)fail('$.tracks','keyframes must be strictly ordered within their item');

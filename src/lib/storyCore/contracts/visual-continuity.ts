@@ -12,8 +12,8 @@ export interface StoryVisualAuthority {
  sourceShotId?:string;visual?:StoryReference;approval?:StoryApprovalReference;executionHash?:string;
  request?:{id:string;status:'pending'|'completed'|'review-required';sourceHash:string;quoteHash:string};
 }
-export interface StoryVisualBatch {id:string;directionId:string;directionHash:string;createdAt:string;approval:StoryApprovalReference;entries:Array<{shotId:string;requestId:string;quoteHash:string;maximumCostUsd:number;instruction:string;replaceApproved:boolean;state:'queued'|'generating'|'completed'|'failed'|'reconciling'}>}
-export function visualBatchSnapshot(batch:Omit<StoryVisualBatch,'approval'>|StoryVisualBatch){return {id:batch.id,directionId:batch.directionId,directionHash:batch.directionHash,createdAt:batch.createdAt,entries:batch.entries.map(({state:_state,...entry})=>entry)};}
+export interface StoryVisualBatch {pausedRequestId?:string;id:string;directionId:string;directionHash:string;createdAt:string;approval:StoryApprovalReference;entries:Array<{approvedConfigurationSnapshot?:import('./admin-ai-configuration').AiExecutionConfigurationSnapshot;vertexImageSelection?:import('./admin-ai-configuration').VertexImageSelection;shotId:string;requestId:string;quoteHash:string;maximumCostUsd:number;instruction:string;replaceApproved:boolean;failureCode?:'PROVIDER_ACCESS_DENIED'|'BLOCKED_PROVIDER_ACCESS';denialReason?:'BILLING_ELIGIBILITY';state:'queued'|'generating'|'completed'|'failed'|'reconciling'}>}
+export function visualBatchSnapshot(batch:Omit<StoryVisualBatch,'approval'>|StoryVisualBatch){return {id:batch.id,directionId:batch.directionId,directionHash:batch.directionHash,createdAt:batch.createdAt,entries:batch.entries.map(({state:_state,failureCode:_failureCode,denialReason:_denialReason,...entry})=>entry)};}
 export function visualBatchPhase(board:StoryProductionWorkspace,directionId:string,shotId:string){const batch=[...(board.visualBatches??[])].reverse().find(b=>b.directionId===directionId&&b.entries.some(e=>e.shotId===shotId)),entry=batch?.entries.find(e=>e.shotId===shotId),row=board.shots.find(r=>r.directionId===directionId&&r.shotId===shotId);if(!entry||row?.imageRequest&&row.imageRequest.id!==entry.requestId)return undefined;return entry.state==='queued'?'queued' as const:entry.state==='reconciling'?'checking' as const:entry.state==='failed'?'failed' as const:entry.state==='generating'&&row?.imageRequest?.status!=='completed'?'generating' as const:undefined;}
 export function authoritySnapshot(value:StoryVisualAuthority){return {id:value.id,directionId:value.directionId,subjectId:value.subjectId,purpose:value.purpose,shotIds:value.shotIds,sourceShotId:value.sourceShotId??null,visual:value.visual??null,...(value.executionHash?{executionHash:value.executionHash}:{})};}
 export function authorityExecutionHash(direction:MasterStoryDraft,value:Pick<StoryVisualAuthority,'subjectId'|'purpose'|'shotIds'>){return storyFingerprint({subject:value.purpose==='environment'?direction.bible.locations.find(v=>v.id===value.subjectId):value.purpose==='product'?direction.bible.continuity.products.find(v=>v.id===value.subjectId):direction.bible.characters.find(v=>v.id===value.subjectId),medium:direction.bible.continuity.productionStyle??direction.bible.continuity.productionMedium,appearance:value.purpose==='environment'?direction.bible.continuity.environmentRendering:direction.bible.continuity.characterAppearance,wardrobe:value.purpose==='facial_identity'?null:direction.bible.continuity.wardrobe,contexts:direction.shots.filter(s=>value.shotIds.includes(s.id)).map(s=>({id:s.id,context:s.continuity?.appearanceContext??'',...(value.purpose==='environment'&&s.continuity?.environmentContext?{environmentContext:s.continuity.environmentContext}:{}),...(s.cast?.find(c=>c.characterId===value.subjectId)?{appearance:characterAppearance(s,value.subjectId,value.purpose)}:{})}))});}
@@ -21,19 +21,68 @@ export function characterAppearance(shot:PlanningShot,subjectId:string,purpose:C
 export function recommendedAuthorityScope(direction:MasterStoryDraft,subjectId:string,purpose:ContinuityPurpose,shotId?:string){const shots=direction.shots.filter(s=>purpose==='environment'?s.locationId===subjectId:purpose==='product'?s.propIds===undefined||s.propIds.includes(subjectId):s.characters.includes(subjectId)),seed=shots.find(s=>s.id===shotId)??shots[0];if(!seed)return [];return shots.filter(s=>purpose==='product'||purpose==='environment'?(purpose==='product'||(s.continuity?.environmentContext??'')===(seed.continuity?.environmentContext??'')):storyFingerprint(characterAppearance(s,subjectId,purpose))===storyFingerprint(characterAppearance(seed,subjectId,purpose))).map(s=>s.id);}
 export function authorityApplies(value:Pick<StoryVisualAuthority,'subjectId'|'purpose'|'shotIds'>,shot:PlanningShot){return value.shotIds.includes(shot.id)&&(value.purpose==='environment'?shot.locationId===value.subjectId:value.purpose==='product'?shot.propIds===undefined||shot.propIds.includes(value.subjectId):shot.characters.includes(value.subjectId));}
 export function approvedAuthorities(direction:MasterStoryDraft,board:StoryProductionWorkspace,shot?:PlanningShot){return (board.visualAuthorities??[]).filter(value=>value.directionId===direction.id&&value.visual&&value.approval?.contentHash===storyFingerprint(authoritySnapshot(value))&&(!value.executionHash||value.executionHash===authorityExecutionHash(direction,value))&&(!shot||authorityApplies(value,shot)));}
+export function foundationReferenceRemoved(board:StoryProductionWorkspace,directionId:string,subjectId:string,ref:StoryReference){return !!board.removedFoundationReferences?.some(value=>value.directionId===directionId&&value.subjectId===subjectId&&value.reference.kind===ref.kind&&value.reference.id===ref.id&&value.reference.contentHash===ref.contentHash);}
+/** Initial image-story identity is reusable; generic source clothing is never implicitly locked. */
+export function initialCharacterFaceReference(direction:MasterStoryDraft,subjectId:string){
+ const character=direction.bible.characters.find(value=>value.id===subjectId);if(!character)return;
+ const bindings=characterReferenceConstraints(direction.input,direction.bible.characters);
+ const explicit=bindings.find(value=>value.characterId===subjectId&&(value.purpose==='facial_identity'||value.purpose==='full_character_appearance'));
+ if(explicit)return direction.sources.find(ref=>ref.kind===explicit.kind&&ref.id===explicit.assetId);
+ if(direction.input?.context?.creationMode!=='image')return;
+ for(const original of direction.input.sources){
+  const reference=direction.sources.find(ref=>ref.id===original.id&&ref.kind===original.kind);if(!reference)continue;
+  const role=direction.input.context.referenceRoles.find(value=>value.id===reference.id&&value.kind===reference.kind);
+  const binding=bindings.find(value=>value.assetId===reference.id&&value.kind===reference.kind);
+  if(role&&role.role!=='reference'&&!(role.role==='character'&&binding?.characterId===subjectId&&binding.purpose==='legacy_unspecified'))continue;
+  const associated=direction.bible.characters.filter(value=>value.references.some(ref=>ref.id===reference.id&&ref.kind===reference.kind));
+  if(associated.length===1&&associated[0].id===subjectId||associated.length===0&&(direction.bible.characters.length===1||binding?.characterId===subjectId))return reference;
+ }
+ return undefined;
+}
+function characterFaceAuthority(direction:MasterStoryDraft,board:StoryProductionWorkspace,shot:PlanningShot,subjectId:string){
+ const compatible=[...approvedAuthorities(direction,board)].reverse().filter(value=>value.subjectId===subjectId&&!foundationReferenceRemoved(board,direction.id,subjectId,value.visual!)&&['facial_identity','full_character_appearance'].includes(value.purpose)&&recommendedAuthorityScope(direction,subjectId,'facial_identity',value.shotIds[0]).includes(shot.id));
+ const selected=compatible.find(value=>!value.request);if(selected?.visual)return {reference:selected.visual,subjectId,purpose:'facial_identity' as const,source:'owner-selected-face'};
+ const initial=initialCharacterFaceReference(direction,subjectId);if(initial&&!foundationReferenceRemoved(board,direction.id,subjectId,initial)){const explicit=characterReferenceConstraints(direction.input,direction.bible.characters).some(binding=>binding.characterId===subjectId&&binding.assetId===initial.id&&binding.kind===initial.kind&&['facial_identity','full_character_appearance'].includes(binding.purpose));return {reference:initial,subjectId,purpose:'facial_identity' as const,source:explicit?'external':'initial-story-face'};}
+ const generated=compatible.at(-1);if(generated?.visual)return {reference:generated.visual,subjectId,purpose:'facial_identity' as const,source:'foundation'};
+ return undefined;
+}
 export function shotContinuityReferences(direction:MasterStoryDraft,board:StoryProductionWorkspace,shot:PlanningShot){
  const result:Array<{reference:StoryReference;subjectId:string;purpose:ContinuityPurpose;source:string}>=[];
  for(const binding of characterReferenceConstraints(direction.input,direction.bible.characters)){if(!binding.characterId||!shot.characters.includes(binding.characterId)||!characterReferencePurpose(binding.purpose))continue;const reference=direction.sources.find(ref=>ref.id===binding.assetId&&ref.kind===binding.kind);if(reference)result.push({reference,subjectId:binding.characterId,purpose:binding.purpose,source:'external'});}
- // Legacy character references have no declared purpose. Never silently upgrade them to a full-appearance lock.
- for(const location of direction.bible.locations.filter(l=>l.id===shot.locationId))for(const reference of location.references)result.push({reference,subjectId:location.id,purpose:'environment',source:'approved-bible'});
- for(const product of direction.bible.continuity.products.filter(p=>shot.propIds===undefined||shot.propIds.includes(p.id)))for(const reference of product.references)result.push({reference,subjectId:product.id,purpose:'product',source:'approved-bible'});
+ for(const location of direction.bible.locations.filter(value=>value.id===shot.locationId))for(const reference of location.references)result.push({reference,subjectId:location.id,purpose:'environment',source:'approved-bible'});
+ for(const product of direction.bible.continuity.products.filter(value=>shot.propIds===undefined||shot.propIds.includes(value.id)))for(const reference of product.references)result.push({reference,subjectId:product.id,purpose:'product',source:'approved-bible'});
  for(const value of approvedAuthorities(direction,board,shot)){
-  // Explicitly reviewed scoped references supersede only the reviewed domains, never unrelated identities.
-  const domains=(p:ContinuityPurpose)=>p==='full_character_appearance'?['facial_identity','wardrobe_only']:[p];
-  for(let i=result.length-1;i>=0;i--){const prior=result[i];if(prior.subjectId!==value.subjectId||!domains(prior.purpose).some(p=>domains(value.purpose).includes(p)))continue;if(prior.purpose==='full_character_appearance'&&value.purpose!=='full_character_appearance')prior.purpose=value.purpose==='facial_identity'?'wardrobe_only':'facial_identity';else result.splice(i,1);}
+  const domains=(purpose:ContinuityPurpose)=>purpose==='full_character_appearance'?['facial_identity','wardrobe_only']:[purpose];
+  for(let i=result.length-1;i>=0;i--){const prior=result[i];if(prior.subjectId!==value.subjectId||!domains(prior.purpose).some(purpose=>domains(value.purpose).includes(purpose)))continue;if(prior.purpose==='full_character_appearance'&&value.purpose!=='full_character_appearance')prior.purpose=value.purpose==='facial_identity'?'wardrobe_only':'facial_identity';else result.splice(i,1);}
   result.push({reference:value.visual!,subjectId:value.subjectId,purpose:value.purpose,source:value.sourceShotId?'approved-shot':'foundation'});
  }
- return result;
+ // Keep the explicit owner replacement or original source face authoritative. Generated
+ // appearance studies may supply wardrobe, but cannot silently replace that face.
+ for(const subjectId of shot.characters){
+  const face=characterFaceAuthority(direction,board,shot,subjectId);if(!face)continue;
+  const same=(ref:StoryReference)=>ref.kind===face.reference.kind&&ref.id===face.reference.id&&ref.contentHash===face.reference.contentHash;
+  for(let i=result.length-1;i>=0;i--){const prior=result[i];if(prior.subjectId!==subjectId||same(prior.reference))continue;if(prior.purpose==='facial_identity')result.splice(i,1);else if(prior.purpose==='full_character_appearance')prior.purpose='wardrobe_only';}
+  if(!result.some(value=>value.subjectId===subjectId&&same(value.reference)&&['facial_identity','full_character_appearance'].includes(value.purpose)))result.push(face);
+ }
+ return result.filter(value=>!foundationReferenceRemoved(board,direction.id,value.subjectId,value.reference));
+}
+/** The same named facial authority conditions appearance regeneration and shot production. */
+export function foundationGenerationReferences(direction:MasterStoryDraft,board:StoryProductionWorkspace,shot:PlanningShot,subjectId:string){return shotContinuityReferences(direction,board,shot).filter(value=>value.subjectId===subjectId);}
+/** Resolve each character's complementary authorities without treating a face or location plate as a costume. */
+export function shotAppearanceContinuity(direction:MasterStoryDraft,board:StoryProductionWorkspace,shot:PlanningShot){
+ const resolved=shotContinuityReferences(direction,board,shot);
+ return shot.characters.map(subjectId=>{
+  const member=shot.cast?.find(value=>value.characterId===subjectId),refs=resolved.filter(value=>value.subjectId===subjectId);
+  const facial=refs.filter(value=>['facial_identity','full_character_appearance'].includes(value.purpose));
+  const wardrobe=refs.filter(value=>['wardrobe_only','full_character_appearance'].includes(value.purpose));
+  const describe=(values:typeof refs)=>values.map(value=>({assetId:value.reference.id,kind:value.reference.kind,purpose:value.purpose}));
+  return {subjectId,name:direction.bible.characters.find(value=>value.id===subjectId)?.name??subjectId,
+   appearanceContext:characterAppearance(shot,subjectId,'full_character_appearance'),
+   facialAuthorities:describe(facial),wardrobeAndJewelryAuthorities:describe(wardrobe),
+   writtenWardrobe:member?.wardrobe||direction.bible.continuity.wardrobe,writtenAccessories:member?.accessories??'',
+   wardrobeReferenceLocked:wardrobe.length>0,
+   rule:wardrobe.length?'Use the named approved wardrobe/appearance image for this character’s exact clothing and visible jewelry. Preserve silhouette, neckline, sleeve length, garment details, material and color, plus jewelry design, count, size, finish and placement. Neither a facial-only reference nor people in an environment plate may supply or replace these details. The same approved look remains the same across camera angles, shot sizes, indoor/outdoor locations and lighting; only natural lighting, perspective and occlusion may change its presentation. Do not invent jewelry absent from both the approved appearance and written plan. Use only the appearance authority resolved for this shot’s approved time/costume context.':'Follow the written wardrobe and accessories for this shot context. A facial-only image supplies no clothing or jewelry authority; do not infer a costume from it or from people in an environment image.'};
+ });
 }
 export function continuityDependencies(direction:MasterStoryDraft,board:StoryProductionWorkspace,shot:PlanningShot){
  const refs=shotContinuityReferences(direction,board,shot),missing:Array<{subjectId:string;name:string;purpose:ContinuityPurpose;seedShotId:string}>=[];
@@ -42,9 +91,17 @@ export function continuityDependencies(direction:MasterStoryDraft,board:StoryPro
  for(const product of direction.bible.continuity.products){const uses=direction.shots.filter(s=>s.propIds?.includes(product.id));if(shot.propIds?.includes(product.id)&&uses.length>1&&!refs.some(r=>r.subjectId===product.id&&r.purpose==='product'))missing.push({subjectId:product.id,name:product.description.split(/[.!\n]/)[0].slice(0,60),purpose:'product',seedShotId:uses[0].id});}
  return missing;
 }
+/** Ambiguous multi-character sources require a choice; a primary image-story face persists by default. */
+export function foundationIdentityPolicy(direction:MasterStoryDraft,board:StoryProductionWorkspace,shot:PlanningShot,subjectId:string){
+ const references=foundationGenerationReferences(direction,board,shot,subjectId),character=direction.bible.characters.find(value=>value.id===subjectId),bindings=characterReferenceConstraints(direction.input,direction.bible.characters);
+ const hasFacialAuthority=references.some(value=>value.purpose==='facial_identity'||value.purpose==='full_character_appearance');
+ const unscopedLead=!!character&&(character.role==='lead'||direction.bible.characters.length===1)&&direction.input?.context?.creationMode==='image'&&direction.input.context.referenceRoles.some(role=>role.role==='reference')&&!bindings.some(binding=>binding.characterId===subjectId&&binding.purpose!=='legacy_unspecified');
+ const unscopedCharacter=!!character?.references.some(ref=>!bindings.some(binding=>binding.characterId===subjectId&&binding.assetId===ref.id&&binding.kind===ref.kind&&binding.purpose!=='legacy_unspecified'));
+ return {references,hasFacialAuthority,needsChoice:!hasFacialAuthority&&(unscopedLead||unscopedCharacter)};
+}
 /** A single planned seed can establish an appearance; dependent shots await explicit visual review. */
 export function continuityGenerationBlockers(direction:MasterStoryDraft,board:StoryProductionWorkspace,shot:PlanningShot){return continuityDependencies(direction,board,shot).filter(value=>value.seedShotId!==shot.id||shot.characters.filter(id=>direction.bible.characters.find(c=>c.id===id)?.role!=='extra').length>1&&['facial_identity','wardrobe_only'].includes(value.purpose));}
-export interface FoundationCandidate {key:string;reference:StoryReference;label:string;purpose?:ContinuityPurpose;sourceShotId?:string;foundationId?:string;authorityId?:string;shotIds?:string[];established:boolean;sourceApproved?:boolean;sourceType?:'storyboard'|'concept'|'foundation'|'reference'}
+export interface FoundationCandidate {key:string;reference:StoryReference;label:string;purpose?:ContinuityPurpose;generated?:boolean;sourceShotId?:string;foundationId?:string;authorityId?:string;shotIds?:string[];established:boolean;sourceApproved?:boolean;sourceType?:'storyboard'|'concept'|'foundation'|'reference'}
 export interface FoundationSubject {id:string;kind:'character'|'environment'|'product';name:string;description:string;role?:string;shotIds:string[];required:boolean;variants:Array<{key:string;label:string;shotIds:string[]}>;candidates:FoundationCandidate[];missing:ContinuityPurpose[]}
 /** Projection of the selected saved direction, never another store, AI call or approval. */
 export function visualFoundationPlan(direction:MasterStoryDraft,board:StoryProductionWorkspace){
@@ -55,7 +112,7 @@ export function visualFoundationPlan(direction:MasterStoryDraft,board:StoryProdu
   for(const shot of shots){const context=subject.kind==='character'?characterAppearance(shot,subject.id,purpose):subject.kind==='environment'?{environmentContext:shot.continuity?.environmentContext??''}:{},key=storyFingerprint(context);let variant=variants.find(v=>v.key===key);if(!variant){const member=shot.cast?.find(c=>c.characterId===subject.id);variant={key,label:member?[member.period,member.age,member.wardrobe,member.accessories].filter(Boolean).join(' · '):subject.kind==='character'?shot.continuity?.appearanceContext||'Current appearance':shot.continuity?.environmentContext||subject.name,shotIds:[]};variants.push(variant);}variant.shotIds.push(shot.id);}
   const candidates:FoundationCandidate[]=[];
   const add=(candidate:FoundationCandidate)=>{if(!candidates.some(c=>c.key===candidate.key))candidates.push(candidate);};
-  for(const a of (board.visualAuthorities??[]).filter(a=>a.directionId===direction.id&&a.subjectId===subject.id&&a.visual)){const valid=established.some(v=>v.id===a.id),appearance=variants.find(v=>v.shotIds.includes(a.shotIds[0]))?.label;add({key:a.id,reference:a.visual!,label:subject.name+(appearance&&appearance!==subject.name?' · '+appearance:''),purpose:a.purpose,foundationId:a.request?.status==='completed'&&!valid?a.id:undefined,authorityId:a.id,sourceShotId:a.sourceShotId,sourceType:'foundation',sourceApproved:valid,shotIds:a.shotIds,established:valid});}
+  for(const a of (board.visualAuthorities??[]).filter(a=>a.directionId===direction.id&&a.subjectId===subject.id&&a.visual&&!foundationReferenceRemoved(board,direction.id,subject.id,a.visual))){const valid=established.some(v=>v.id===a.id),appearance=variants.find(v=>v.shotIds.includes(a.shotIds[0]))?.label;add({key:a.id,reference:a.visual!,label:subject.name+(appearance&&appearance!==subject.name?' · '+appearance:''),purpose:a.purpose,foundationId:a.request?.status==='completed'&&!valid?a.id:undefined,authorityId:a.id,sourceShotId:a.sourceShotId,sourceType:'foundation',generated:!!a.request,sourceApproved:valid,shotIds:a.shotIds,established:valid});}
   if(subject.kind==='character')for(const binding of bindings.filter(b=>b.characterId===subject.id&&characterReferencePurpose(b.purpose))){const reference=direction.sources.find(r=>r.id===binding.assetId&&r.kind===binding.kind);if(reference)add({key:reference.kind+reference.id,reference,label:'Authorized reference',purpose:binding.purpose as ContinuityPurpose,shotIds:shots.map(s=>s.id),established:true});}
   else {const original=subject.kind==='environment'?direction.bible.locations.find(l=>l.id===subject.id)?.references:direction.bible.continuity.products.find(p=>p.id===subject.id)?.references;for(const reference of original??[])add({key:reference.kind+reference.id,reference,label:'Authorized reference',purpose,established:true});}
   if(subject.kind==='character')for(const reference of direction.bible.characters.find(c=>c.id===subject.id)?.references??[])add({key:reference.kind+reference.id,reference,label:'Existing character image · confirm purpose',established:false});
@@ -71,7 +128,34 @@ export function visualFoundationPlan(direction:MasterStoryDraft,board:StoryProdu
 /** Audited inline-image capacity for the existing Story image execution path. */
 export const STORY_REFERENCE_LIMIT=3;
 export const STORY_REFERENCE_MAX_BYTES=7*1024*1024;
-export function shotReferenceCapacity(direction:MasterStoryDraft,board:StoryProductionWorkspace,shot:PlanningShot){const refs=shotContinuityReferences(direction,board,shot),images=[...new Set(refs.map(r=>r.reference.kind+':'+r.reference.id))];return {required:images.length,limit:STORY_REFERENCE_LIMIT,exceeded:images.length>STORY_REFERENCE_LIMIT,subjects:[...new Set(refs.map(r=>direction.bible.characters.find(c=>c.id===r.subjectId)?.name??direction.bible.locations.find(l=>l.id===r.subjectId)?.name??r.subjectId))],alternatives:['Review a full-character appearance reference instead of separate face and wardrobe images.','Use individual character coverage or a cutaway where the approved story permits it.','Review the shot’s staging with the AI Story Director; required identities are never silently dropped.']};}
+/** Shot conditioning uses established scoped authorities, not every original inspiration image again. */
+export function shotGenerationReferences(direction:MasterStoryDraft,board:StoryProductionWorkspace,shot:PlanningShot){
+ const authorities=shotContinuityReferences(direction,board,shot);
+ const same=(a:Pick<StoryReference,'kind'|'id'>,b:Pick<StoryReference,'kind'|'id'>)=>a.kind===b.kind&&a.id===b.id;
+ const sources=direction.sources.filter(reference=>{
+  if(!['content','brand-asset'].includes(reference.kind))return false;
+  if(authorities.some(value=>same(value.reference,reference)))return true;
+  const role=direction.input?.context?.referenceRoles.find(value=>same(value,reference));
+  // Explicit character facets are already resolved (and overridden only by reviewed choices).
+  if(role?.role==='character'&&characterReferencePurpose(role.characterPurpose))return false;
+  if(role?.role==='style')return true;
+  const locations=direction.bible.locations.filter(value=>value.references.some(ref=>same(ref,reference)));
+  if(locations.length){if(!locations.some(value=>value.id===shot.locationId))return false;if(authorities.some(value=>value.subjectId===shot.locationId&&value.purpose==='environment'))return false;}
+  const products=direction.bible.continuity.products.filter(value=>value.references.some(ref=>same(ref,reference)));
+  if(products.length){const present=products.filter(value=>shot.propIds===undefined||shot.propIds.includes(value.id));if(!present.length)return false;if(present.every(value=>authorities.some(authority=>authority.subjectId===value.id&&authority.purpose==='product')))return false;}
+  // Unscoped image-story inspirations are superseded for identity by its selected face.
+  // Explicit style/environment/product roles and ambiguous ensemble images remain protected.
+  if(!role||role.role==='reference'||role.role==='character'){
+   const associated=direction.bible.characters.filter(value=>value.references.some(ref=>same(ref,reference)));
+   const inferred=associated.length?associated:direction.input?.context?.creationMode==='image'&&direction.bible.characters.length===1?direction.bible.characters:[];
+   if(inferred.length===1){const character=inferred[0];if(!shot.characters.includes(character.id))return false;if(authorities.some(value=>value.subjectId===character.id&&['facial_identity','full_character_appearance'].includes(value.purpose)))return false;}
+  }
+  return true;
+ });
+ const explicit=board.shots.find(value=>value.directionId===direction.id&&value.shotId===shot.id)?.references??[];
+ return [...authorities.map(value=>value.reference),...sources,...explicit].filter((reference,index,all)=>['content','brand-asset'].includes(reference.kind)&&all.findIndex(value=>same(value,reference))===index);
+}
+export function shotReferenceCapacity(direction:MasterStoryDraft,board:StoryProductionWorkspace,shot:PlanningShot){const refs=shotContinuityReferences(direction,board,shot),images=shotGenerationReferences(direction,board,shot);return {required:images.length,limit:STORY_REFERENCE_LIMIT,exceeded:images.length>STORY_REFERENCE_LIMIT,subjects:[...new Set(refs.map(r=>direction.bible.characters.find(c=>c.id===r.subjectId)?.name??direction.bible.locations.find(l=>l.id===r.subjectId)?.name??r.subjectId))],alternatives:['Review a full-character appearance reference instead of separate face and wardrobe images.','Use individual character coverage or a cutaway where the approved story permits it.','Review the shot’s staging with the AI Story Director; required identities are never silently dropped.']};}
 export function validateVisualAuthorities(board:StoryProductionWorkspace){
  if(!board?.visualAuthorities)return;
  if(!Array.isArray(board.visualAuthorities)||board.visualAuthorities.length>72||new Set(board.visualAuthorities.map(v=>v.id)).size!==board.visualAuthorities.length)throw Error('Invalid visual authorities');
@@ -112,9 +196,9 @@ export function foundationPreparation(direction:MasterStoryDraft,board:StoryProd
 
 export interface StoryFoundationBatch {
  id:string;directionId:string;directionHash:string;createdAt:string;approval:StoryApprovalReference;
- entries:Array<{authorityId:string;subjectId:string;purpose:ContinuityPurpose;shotIds:string[];shotId:string;requestId:string;quoteHash:string;maximumCostUsd:number;instruction:string;state:'queued'|'generating'|'completed'|'failed'|'reconciling'}>;
+ entries:Array<{authorityId:string;subjectId:string;purpose:ContinuityPurpose;identityMode?:'design-new';shotIds:string[];shotId:string;requestId:string;quoteHash:string;maximumCostUsd:number;instruction:string;failure?:string;state:'queued'|'generating'|'completed'|'failed'|'reconciling'}>;
 }
-export function foundationBatchSnapshot(batch:Omit<StoryFoundationBatch,'approval'>|StoryFoundationBatch){return {id:batch.id,directionId:batch.directionId,directionHash:batch.directionHash,createdAt:batch.createdAt,entries:batch.entries.map(({state:_state,...entry})=>entry)};}
+export function foundationBatchSnapshot(batch:Omit<StoryFoundationBatch,'approval'>|StoryFoundationBatch){return {id:batch.id,directionId:batch.directionId,directionHash:batch.directionHash,createdAt:batch.createdAt,entries:batch.entries.map(({state:_state,failure:_failure,...entry})=>entry)};}
 export function projectedReferenceCapacity(direction:MasterStoryDraft,board:StoryProductionWorkspace,shot:PlanningShot){
  const actual=shotReferenceCapacity(direction,board,shot),missing=continuityDependencies(direction,board,shot),additional=new Set(missing.map(d=>d.subjectId));
  const projectedRequired=actual.required+additional.size;

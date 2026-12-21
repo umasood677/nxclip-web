@@ -1,0 +1,14 @@
+p.se-inline-notice{--se-notice-color:#f3ad55;display:flex;align-items:center;gap:8px;min-width:0;margin:6px 0!important;padding:0!important;border:0;border-radius:0;background:transparent;box-shadow:none;color:var(--se-notice-color,#f3ad55)!important;font-family:inherit;font-style:normal!important;font-size:12px!important;font-weight:400!important;line-height:1.5!important;letter-spacing:0;overflow-wrap:anywhere}
+p.se-inline-notice>span{display:block;min-width:0;font-family:inherit;font-size:inherit!important;font-weight:inherit!important;line-height:inherit!important;color:inherit!important}
+.se-inline-notice>svg{width:15px;height:15px;flex:0 0 15px;color:#ffbd5a}
+.se-inline-notice.is-busy>svg{animation:se-notice-spin 1.1s linear infinite}
+.se-inline-notice.is-info{--se-notice-color:#89c9ef;color:#89c9ef}.se-inline-notice.is-info>svg{color:#69baf0}
+.se-inline-notice.is-success{--se-notice-color:#82d6c5;color:#82d6c5}.se-inline-notice.is-success>svg{color:#72cdb9}
+.se-inline-notice:empty{display:none}
+.sb-workspace .se-inline-notice{font-size:11px;margin:3px 0}
+.sd-workspace :is(.sd-direction-notice,.sd-production-notice,.sv-notice,.sb-readiness.is-error):not(.se-inline-notice),.vf-creator-notice:not(:empty),.se-home .se-story-notice,.se-library-page .se-story-notice{display:flex;align-items:center;gap:8px;min-width:0;margin:4px 0!important;padding:0!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;color:#f3ad55!important;font-size:12px!important;font-weight:400!important;line-height:1.5!important;letter-spacing:0!important}
+.sd-workspace :is(.sd-direction-notice,.sd-production-notice,.sv-notice,.sb-readiness.is-error):not(.se-inline-notice)::before,.vf-creator-notice:not(:empty)::before,.se-home .se-story-notice::before,.se-library-page .se-story-notice::before{content:'⚠︎';flex:0 0 auto;color:#ffbd5a;font-size:14px;line-height:1}
+.sd-workspace .sd-directions-status-bar>.sd-direction-notice{max-width:62%;margin-left:auto!important;justify-content:flex-end}
+.sd-directions-status-bar>.se-inline-notice{justify-content:flex-end;margin:0 0 0 auto;max-width:62%}
+@keyframes se-notice-spin{to{transform:rotate(360deg)}}
+@media(max-width:760px){.sd-directions-status-bar>.sd-direction-notice,.sd-directions-status-bar>.se-inline-notice{justify-content:flex-start;max-width:100%;margin-left:0!important}}

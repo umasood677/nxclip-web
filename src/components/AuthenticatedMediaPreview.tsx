@@ -37,9 +37,11 @@ export type AuthenticatedMediaPreviewProps = Omit<
   autoPlay?: boolean;
   /** Muted, visibility-aware tile loop; never enables native controls or audio. */
   previewLoopSeconds?: number;
+  /** Allows a gallery to keep its paused/loading play affordance visible. */
+  onPlaybackChange?: (playing: boolean) => void;
 };
 
-function useGatewayMediaUrl(
+export function useGatewayMediaUrl(
   src: string,
   enabled: boolean,
 ): {
@@ -96,6 +98,7 @@ function AuthenticatedVideoPreview({
   playable = false,
   autoPlay = false,
   previewLoopSeconds,
+  onPlaybackChange,
 }: AuthenticatedMediaPreviewProps) {
   const wrapperRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -105,6 +108,7 @@ function AuthenticatedVideoPreview({
   const [isPlaying, setIsPlaying] = useState(false);
   const autoPlayAttemptedRef = useRef(false);
   const { url, waiting } = useGatewayMediaUrl(src, !failed);
+  useEffect(() => { onPlaybackChange?.(isPlaying); }, [isPlaying, onPlaybackChange]);
   const resolvedUrl = url
     ? retryCount > 0
       ? buildGatewayProxyUrl(src, retryCount)
@@ -287,10 +291,10 @@ function AuthenticatedVideoPreview({
           )}
           muted
           playsInline
-          autoPlay={autoPlay && playable}
+          autoPlay={!!previewLoopSeconds || autoPlay && playable}
           loop={!!previewLoopSeconds}
           controls={!previewLoopSeconds && playable && (autoPlay || isPlaying)}
-          preload={priority || autoPlay ? "auto" : "metadata"}
+          preload={priority || autoPlay || previewLoopSeconds ? "auto" : "metadata"}
           aria-label={alt}
           onLoadedMetadata={event=>{const video=event.currentTarget;if(!autoPlay&&!previewLoopSeconds&&video.duration>0.15){try{video.currentTime=Math.min(0.12,video.duration*0.05);}catch{/* First-frame decode is best effort. */}}}}
           onLoadedData={handleLoaded}
@@ -343,6 +347,7 @@ export function AuthenticatedMediaPreview({
   playable,
   autoPlay,
   previewLoopSeconds,
+  onPlaybackChange,
   ...props
 }: AuthenticatedMediaPreviewProps) {
   const resolvedKind =
@@ -361,6 +366,7 @@ export function AuthenticatedMediaPreview({
         playable={playable}
         autoPlay={autoPlay}
         previewLoopSeconds={previewLoopSeconds}
+        onPlaybackChange={onPlaybackChange}
       />
     );
   }

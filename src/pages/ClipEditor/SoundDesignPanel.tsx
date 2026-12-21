@@ -1,3 +1,4 @@
+import {COMMENTARY_VOICE_PRESETS,COMMENTARY_VOICE_PERSONAS,supportsPremiumVoice} from '@/lib/storyCore/contracts/voice-catalog';
 import {AnalysisPrerequisiteNotice} from './AnalysisPrerequisiteNotice';
 import {replaceLibraryMusic} from './libraryMusicTimeline';
 import type {AnalysisPrerequisiteReason} from './analysisPrerequisite';
@@ -51,6 +52,7 @@ export type PersistedSoundDesign = {
     reimaginePresetId?: string;
   };
   audioStoryPlan?: {
+    mix?: {duckingRules?:Array<{trigger:string;targets:string[];gainDb:number;attackMs?:number;releaseMs?:number}>};
     foleyEvents?: Array<{ enabled?: boolean }>;
     commentary?: { segments?: unknown[] };
   };
@@ -96,12 +98,8 @@ const DEFAULT_COMPONENTS: SoundDesignComponents = {
   preserveImportantOriginalAudio: true,
 };
 
-/** Google Neural2 commentary voices — 1 man + 2 women. */
-const COMMENTARY_VOICES = [
-  { id: "en-US-Neural2-J", label: "Man — Broadcast" },
-  { id: "en-US-Neural2-F", label: "Woman — Clear" },
-  { id: "en-US-Neural2-C", label: "Woman — Warm" },
-] as const;
+/** Shared provider-backed voice choices, retaining saved Google IDs. */
+const COMMENTARY_VOICES = COMMENTARY_VOICE_PRESETS;
 type CommentaryVoiceId = (typeof COMMENTARY_VOICES)[number]["id"];
 
 function estimateCredits(opts: {
@@ -144,6 +142,7 @@ function toTimelineItems(edl: unknown[]): TimelineEdlItem[] {
         type: it.type as TimelineEdlItem["type"],
         startMs: it.startMs,
         endMs: typeof it.endMs === "number" ? it.endMs : undefined,
+        sourceInMs:it.sourceInMs,gainEnvelope:it.gainEnvelope,
         gainDb: typeof it.gainDb === "number" ? it.gainDb : 0,
         fadeInMs:typeof it.fadeInMs==='number'?it.fadeInMs:undefined,
         fadeOutMs:typeof it.fadeOutMs==='number'?it.fadeOutMs:undefined,
@@ -192,6 +191,7 @@ function StepPill({
 }
 
 type EdlLike = {
+  sourceInMs?:number;gainEnvelope?:TimelineEdlItem['gainEnvelope'];
   type?: string;
   startMs?: number;
   endMs?: number;
@@ -405,13 +405,8 @@ export function SoundDesignPanel({
     }
     const planVoice = (sd.audioStoryPlan as { commentary?: { voiceId?: string } } | undefined)
       ?.commentary?.voiceId;
-    if (
-      planVoice === "en-US-Neural2-J" ||
-      planVoice === "en-US-Neural2-F" ||
-      planVoice === "en-US-Neural2-C"
-    ) {
-      setCommentaryVoiceId(planVoice);
-    }
+    const savedVoice=COMMENTARY_VOICE_PERSONAS.find(voice=>[voice.id,voice.googleVoiceId,...voice.legacyIds].includes(planVoice??''));
+    if(savedVoice)setCommentaryVoiceId(savedVoice.googleVoiceId);
     const edl = toTimelineItems(Array.isArray(sd.audioEdl) ? sd.audioEdl : []);
     if (edl.length) {
       setTimeline(edl);
@@ -455,7 +450,8 @@ export function SoundDesignPanel({
     () =>
       timeline.filter((it) =>
         edlItemInKeepWindow(
-          { type: it.type, startMs: it.startMs, endMs: it.endMs, enabled: it.enabled },
+          { type: it.type, startMs: it.startMs, endMs: it.endMs,
+      sourceInMs:it.sourceInMs,gainEnvelope:it.gainEnvelope, enabled: it.enabled },
           keepDurationMs,
         ),
       ),
@@ -467,7 +463,8 @@ export function SoundDesignPanel({
       if (it.type !== "voice" && it.type !== "foley") return false;
       if (it.enabled === false) return false;
       return !edlItemInKeepWindow(
-        { type: it.type, startMs: it.startMs, endMs: it.endMs, enabled: it.enabled },
+        { type: it.type, startMs: it.startMs, endMs: it.endMs,
+      sourceInMs:it.sourceInMs,gainEnvelope:it.gainEnvelope, enabled: it.enabled },
         keepDurationMs,
       );
     }).length;
@@ -496,6 +493,7 @@ export function SoundDesignPanel({
       type: it.type,
       startMs: it.startMs,
       endMs: it.endMs,
+      sourceInMs:it.sourceInMs,gainEnvelope:it.gainEnvelope,
       gainDb: it.gainDb,
       fadeInMs:it.fadeInMs,
       fadeOutMs:it.fadeOutMs,
@@ -862,6 +860,7 @@ export function SoundDesignPanel({
           type: it.type,
           startMs: it.startMs,
           endMs: it.endMs,
+      sourceInMs:it.sourceInMs,gainEnvelope:it.gainEnvelope,
           gainDb: it.gainDb,
           fadeInMs:it.fadeInMs,
           fadeOutMs:it.fadeOutMs,
@@ -924,6 +923,7 @@ export function SoundDesignPanel({
                   type: it.type,
                   startMs: it.startMs,
                   endMs: it.endMs,
+      sourceInMs:it.sourceInMs,gainEnvelope:it.gainEnvelope,
                   gainDb: it.gainDb,
                   enabled: it.enabled,
                   assetId: it.assetId,
@@ -967,6 +967,7 @@ export function SoundDesignPanel({
                   type: it.type,
                   startMs: it.startMs,
                   endMs: it.endMs,
+      sourceInMs:it.sourceInMs,gainEnvelope:it.gainEnvelope,
                   gainDb: it.gainDb,
                   enabled: it.enabled,
                   assetId: it.assetId,
@@ -1301,7 +1302,7 @@ export function SoundDesignPanel({
                     <button
                       key={v.id}
                       type="button"
-                      disabled={disabled || Boolean(busy)}
+                      disabled={disabled || Boolean(busy) || premiumVoice&&!supportsPremiumVoice(v.id)}
                       onClick={() => setCommentaryVoiceId(v.id)}
                       className={cn(
                         "rounded-lg border px-2 py-1.5 text-left text-[11px] font-medium transition-colors",
@@ -1419,10 +1420,10 @@ export function SoundDesignPanel({
                       <input
                         type="checkbox"
                         checked={premiumVoice}
-                        disabled={disabled || Boolean(busy)}
-                        onChange={() => setPremiumVoice((v) => !v)}
+                        disabled={disabled || Boolean(busy) || !premiumVoice&&!supportsPremiumVoice(commentaryVoiceId)}
+                        onChange={() => {if(premiumVoice||supportsPremiumVoice(commentaryVoiceId))setPremiumVoice(v=>!v);}}
                       />
-                      Estimate premium voice usage (estimate only)
+                      {supportsPremiumVoice(commentaryVoiceId)?'Estimate premium voice usage (estimate only)':'Selected voice uses Standard synthesis'}
                     </label>
                   </div>
                 </div>
@@ -1544,6 +1545,7 @@ export function SoundDesignPanel({
                               type: it.type,
                               startMs: it.startMs,
                               endMs: it.endMs,
+      sourceInMs:it.sourceInMs,gainEnvelope:it.gainEnvelope,
                               enabled: it.enabled,
                             },
                             keepDurationMs,

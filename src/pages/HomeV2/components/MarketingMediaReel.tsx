@@ -42,7 +42,10 @@ export function MarketingMediaReel({
   camera = "kenburns",
   onIndexChange,
 }: Props) {
-  const [index, setIndex] = useState(0);
+  // Choose once per mounted reel; derive the category index after media loads
+  // so Gaming is never shown as a temporary default.
+  const [randomStart] = useState(() => Math.random());
+  const [index, setIndex] = useState<number | null>(null);
   const [paused, setPaused] = useState(false);
   const [flash, setFlash] = useState(0);
   const skipFlash = useRef(true);
@@ -68,30 +71,32 @@ export function MarketingMediaReel({
     return categoryReel.length ? categoryReel : items;
   }, [items, nicheTabs, categoryReel]);
 
-  const current = visible[index] || visible[0];
+  const initialIndex = nicheTabs && visible.length ? Math.floor(randomStart * visible.length) : 0;
+  const activeIndex = index ?? initialIndex;
+  const current = visible[activeIndex] || visible[0];
   const activeCut: Exclude<ReelCut, "mix" | "cinematic"> =
     current?.cut ||
     (cut === "mix"
-      ? MIX_CYCLE[index % MIX_CYCLE.length]
+      ? MIX_CYCLE[activeIndex % MIX_CYCLE.length]
       : cut === "cinematic"
-        ? CINEMA_CYCLE[index % CINEMA_CYCLE.length]
+        ? CINEMA_CYCLE[activeIndex % CINEMA_CYCLE.length]
         : cut);
 
   useEffect(() => {
-    setIndex(0);
+    setIndex(null);
   }, [items.length, nicheTabs]);
 
   useEffect(() => {
     if (visible.length < 2 || paused) return;
     const t = window.setInterval(() => {
-      setIndex((n) => (n + 1) % visible.length);
+      setIndex((n) => ((n ?? initialIndex) + 1) % visible.length);
     }, intervalMs);
     return () => window.clearInterval(t);
-  }, [visible.length, intervalMs, paused]);
+  }, [visible.length, intervalMs, paused, initialIndex]);
 
   useEffect(() => {
-    onIndexChange?.(index);
-  }, [index, onIndexChange]);
+    onIndexChange?.(activeIndex);
+  }, [activeIndex, onIndexChange]);
 
   useEffect(() => {
     if (skipFlash.current) {
@@ -102,14 +107,14 @@ export function MarketingMediaReel({
     setFlash(activeCut === "flash" ? 0.92 : 0.35);
     const t = window.setTimeout(() => setFlash(0), activeCut === "flash" ? 140 : 70);
     return () => window.clearTimeout(t);
-  }, [index, activeCut]);
+  }, [activeIndex, activeCut]);
 
   if (!items.length) {
     return <MarketingMediaFrame media={null} className={className} />;
   }
 
   const cameraClass = cameraClassName(
-    resolveItemCamera(current, index, camera),
+    resolveItemCamera(current, activeIndex, camera),
     current?.type === "image",
   );
 
@@ -135,7 +140,7 @@ export function MarketingMediaReel({
       onMouseLeave={() => setPaused(false)}
     >
       {visible.map((item, i) => {
-        const active = i === index;
+        const active = i === activeIndex;
         const itemCut = item.cut || activeCut;
         const motionProps = cutMotion(itemCut, active);
         const itemCamera = cameraClassName(
@@ -215,7 +220,7 @@ export function MarketingMediaReel({
                   }}
                   className={cn(
                     "h-1.5 rounded-full transition-all",
-                    i === index ? "w-5 bg-white" : "w-1.5 bg-white/40 hover:bg-white/70",
+                    i === activeIndex ? "w-5 bg-white" : "w-1.5 bg-white/40 hover:bg-white/70",
                   )}
                 />
               ))}

@@ -6,7 +6,7 @@ import type {StoryReference} from '@/lib/storyCore/contracts/model';
 
 export type CreationMode=StoryComposerContext['creationMode'];
 export type ReferenceRole=StoryComposerContext['referenceRoles'][number]['role'];
-export type StorySourceOption={id:string;title:string;mediaType:string;mediaPath?:string;brandKitId?:string;assetRole?:string;reference:StoryReference};
+export type StorySourceOption={id:string;title:string;mediaType:string;mediaPath?:string;brandKitId?:string;assetRole?:string;thumbnailPath?:string;aspectRatio?:string;originalFilename?:string;reference:StoryReference};
 export const referenceKey=(r:Pick<StoryReference,'kind'|'id'>)=>r.kind+':'+r.id;
 export function composerContext(input:StoryCreativeInput,mode:CreationMode):StoryComposerContext {
  return {...input.context,creationMode:mode,creativeControl:input.context?.creativeControl??'ai-assisted',originalIdea:input.context?.originalIdea??'',referenceRoles:input.context?.referenceRoles??[],additionalRestrictions:input.context?.additionalRestrictions??[]};

@@ -6,10 +6,11 @@ import type {StoryAnimationProgress,StoryProductionWorkspace,StoryProducedShot} 
 export type AnimationProgressDisplay=StoryAnimationProgress&{connectionInterrupted?:boolean};
 const terminal=(value:StoryAnimationProgress)=>['completed','failed','review-required'].includes(value.phase);
 export function animationProgressNeedsPolling(board:StoryProductionWorkspace,directionId:string,busy:boolean,snapshot?:{directionId:string;workspaceVersion:number;items:StoryAnimationProgress[]}):boolean{
- return busy||board.shots.some(row=>row.directionId===directionId&&row.animationRequest&&row.animationRequest.status!=='completed')||
+ return busy||board.shots.some(row=>row.directionId===directionId&&row.animationRequest&&row.animationRequest.status!=='completed'&&!row.animationRequest.notSubmitted)||
   !!snapshot&&snapshot.directionId===directionId&&snapshot.workspaceVersion>=board.version&&(snapshot.workspaceVersion>board.version||snapshot.items.some(item=>!terminal(item)));
 }
 export function animationProgressForDisplay(value:StoryAnimationProgress,row:StoryProducedShot|undefined,deliveryFailed=false):AnimationProgressDisplay|undefined{
+ if(row?.animationRequest?.notSubmitted)return undefined;
  if(row?.animationRequest&&row.animationRequest.id!==value.requestId)return undefined;
  if(row?.animation&&row.animationRequest?.status==='completed')return {...value,phase:'completed',percent:100};
  if(row?.animationRequest?.status==='review-required')return {...value,phase:'review-required',percent:null};

@@ -39,6 +39,7 @@ import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { SEO } from "../../components/SEO";
 import { AuthenticatedMediaPreview } from "../../components/AuthenticatedMediaPreview";
+import { contentOriginalMediaPath, contentPreviewRatio } from '../../lib/contentPreviewGeometry';
 import { CreatorAvatar } from "../../components/CreatorAvatar";
 import {
   feedApi,
@@ -46,7 +47,6 @@ import {
   identityApi,
   extractValidImageUrl,
   ContentDto,
-  GLOBAL_FALLBACK_IMAGES,
 } from "../../services/apiClient";
 import { toast } from "sonner";
 import { cn } from "../../lib/utils";
@@ -624,18 +624,18 @@ export default function PostDetail() {
   };
 
   // Resolved Fields
-  const initialImageUrl = extractValidImageUrl(postData) || GLOBAL_FALLBACK_IMAGES[0];
+  const initialImageUrl = contentOriginalMediaPath(postData) || extractValidImageUrl(postData);
   const [displayImage, setDisplayImage] = useState<string>("");
 
   useEffect(() => {
     if (postData) {
-      setDisplayImage(extractValidImageUrl(postData));
+      setDisplayImage(contentOriginalMediaPath(postData) || extractValidImageUrl(postData));
       setMediaAspectCss(null);
     }
   }, [postData]);
 
   const handleImageError = () => {
-    setDisplayImage(GLOBAL_FALLBACK_IMAGES[0]);
+    setDisplayImage('');
   };
 
   const getMetric = (field: string, fallback: number = 0) => {
@@ -738,6 +738,7 @@ export default function PostDetail() {
   const frameAspectCss =
     mediaAspectCss ||
     String(aspectRatio || (contentType === "CLIP" ? "9:16" : "1:1")).replace(":", " / ");
+  const previewRatio = contentPreviewRatio(frameAspectCss);
 
   const clipDuration = isClip
     ? formatClipDuration(Number(clipSpec?.inMs), Number(clipSpec?.outMs))
@@ -940,11 +941,11 @@ export default function PostDetail() {
             <div
               className={cn(
                 "group relative w-full overflow-hidden bg-zinc-950",
-                contentType === "CLIP" ? "mx-auto max-w-lg" : "max-w-full",
+                  "mx-auto",
               )}
               style={{
                 aspectRatio: frameAspectCss,
-                maxHeight: contentType === "CLIP" ? "min(78vh, 820px)" : "min(70vh, 640px)",
+                  width: `min(100%, calc(min(70dvh, 640px) * ${previewRatio}))`,
               }}
             >
               {loading ? (
@@ -958,12 +959,12 @@ export default function PostDetail() {
                     item={postData}
                     kind={contentType === "CLIP" ? "video" : "auto"}
                     src={imageUrl}
-                    fallbackSrc={GLOBAL_FALLBACK_IMAGES[0]}
+                    disableRemoteFallback
                     alt={title}
                     playable={contentType === "CLIP"}
                     autoPlay={contentType === "CLIP"}
                     priority={contentType === "CLIP"}
-                    className="!absolute !inset-0 !h-full !w-full !object-cover"
+                    className="!absolute !inset-0 !h-full !w-full !object-contain"
                     wrapperClassName="!absolute !inset-0 !h-full !w-full !aspect-auto !bg-transparent"
                     showPlayBadge={contentType === "CLIP"}
                     onLoad={(e) => {
@@ -1652,7 +1653,7 @@ export default function PostDetail() {
             const w = aw > 0 ? aw : 9;
             const h = ah > 0 ? ah : 16;
             const fsAspect = mediaAspectCss || `${w} / ${h}`;
-            const widthCss = `min(90vw, calc(90vh * ${w} / ${h}), ${contentType === "CLIP" ? "28rem" : "70rem"})`;
+            const widthCss = `min(90vw, calc(90dvh * ${contentPreviewRatio(fsAspect)}), 90rem)`;
             return (
               <div
                 className="relative overflow-hidden rounded-xl border border-white/10 shadow-2xl bg-zinc-950"
@@ -1668,11 +1669,12 @@ export default function PostDetail() {
                   item={postData}
                   kind={contentType === "CLIP" ? "video" : "auto"}
                   src={imageUrl}
+                  disableRemoteFallback
                   alt={title}
                   playable={contentType === "CLIP"}
                   autoPlay={contentType === "CLIP"}
                   priority
-                  className="!absolute !inset-0 !h-full !w-full !max-h-none !max-w-none !object-cover"
+                  className="!absolute !inset-0 !h-full !w-full !max-h-none !max-w-none !object-contain"
                   wrapperClassName="!absolute !inset-0 !h-full !w-full !max-w-none !max-h-none !aspect-auto !bg-transparent"
                   showPlayBadge={contentType === "CLIP"}
                 />

@@ -33,7 +33,7 @@ test('Product Story requires a product visual as well as its creative idea',()=>
 });
 test('Image to Story permits image-only input and offers explicit multimodal suggestion',()=>{
  const html=render('image',{...input,sources:[image.reference]},[image]);
- assert.match(html,/Find the story in your image/);assert.match(html,/Creative idea · optional/);assert.match(html,/AI Director/);
+ assert.match(html,/>Image to Story<\/h1>/);assert.match(html,/Creative idea/);assert.match(html,/Optional/);assert.match(html,/AI Director/);
  assert.doesNotMatch(html,/<button[^>]*sd-develop-action[^>]*disabled/);
  assert.doesNotMatch(html,/Approve the estimate to create your story/);
 });

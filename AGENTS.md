@@ -13,6 +13,8 @@ You are the lead engineer and product designer for nxclip.ai. Your goal is to ma
 - **Subtle Layering:** Use semi-transparent backgrounds (`bg-white/5`) and thin borders (`border-white/10`) to create depth in dark mode.
 - **Interactive Polish:** Ensure every interactive element has a refined hover and active state. Use `motion` for smooth, purposeful transitions.
 
+- **Status feedback:** Reuse the existing themed notice component for warnings, errors, information, success, and processing feedback. AI Story Engine uses `StoryEngineNotice` with the appropriate warning/info/success tone and icon; keep copy concise. Never replace it with large plain paragraphs, and use a processing cursor only while an action is actually running.
+
 ## Technical Standards
 - **TypeScript First:** Ensure all new code is fully typed. Avoid `any`.
 - **Firebase Security:** When modifying Firestore logic, always consider the security rules and data validation.

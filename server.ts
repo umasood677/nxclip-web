@@ -1,3 +1,4 @@
+import {isStoryDirectorExecution} from './src/server/storyDirectorExecution';
 import express from "express";
 import path from "path";
 import dotenv from "dotenv";
@@ -698,7 +699,7 @@ async function startServer() {
           !axiosError.response || 
           axiosError.message?.includes("ENOTFOUND");
 
-        if (isStaging && isNetworkError) {
+        if (isStaging && isNetworkError && !isStoryDirectorExecution(req.method,subPath)) {
           console.warn(`[Gateway Proxy] Staging gateway (staging-api.nxclip.ai) failed with ${axiosError.code || "network error"}. Falling back to production gateway.`);
           const fallbackProdUrl = "https://api-gateway-216098834386.us-central1.run.app";
           const fallbackUrl = finalDestinationUrl.replace("https://staging-api.nxclip.ai", fallbackProdUrl);

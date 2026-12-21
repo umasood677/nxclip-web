@@ -1,0 +1,25 @@
+.sa-brief .sa-voice-list{grid-template-columns:minmax(0,1fr);gap:8px}
+.sa-brief .sa-voice-list .vp-card{display:block;padding:14px 15px;border:1px solid rgba(164,150,200,.18);border-radius:12px;background:linear-gradient(115deg,rgba(91,69,131,.09),transparent 65%),#131523;min-width:0;font-family:inherit;container-type:inline-size}
+.vp-card>.vp-identity{display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;align-items:center}
+.vp-portrait{width:64px;height:72px;overflow:hidden;border:1px solid rgba(211,186,137,.23);border-radius:10px;background:#1b1c2e}
+.vp-portrait-image{display:block;width:100%;height:100%;object-fit:cover;object-position:center 30%}
+.vp-portrait>div{width:100%;height:100%}
+.vp-mic-avatar{display:grid;place-items:center;color:#b4a6cf;background:linear-gradient(145deg,#242238,#171b29)}
+.vp-introduction{min-width:0;display:grid;gap:5px}
+.vp-name-row{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+.sa-brief .vp-name-row>strong{font-size:17px;line-height:1.25;font-weight:600;color:#f0eaf6;overflow-wrap:anywhere}
+.vp-waveform{flex:none;color:#c9ac78;opacity:.7}
+.vp-subtitle{display:flex;align-items:center;flex-wrap:wrap;gap:4px 6px;color:#aaa1bb;font-size:11px;line-height:1.35}
+.vp-subtitle>svg{flex:none}
+.sa-brief .vp-subtitle .vp-role{font-size:10px;line-height:1.4;color:#d0b584;padding-left:7px;border-left:1px solid #d0b58440}
+.sa-brief .vp-introduction>.vp-characteristics{margin:1px 0 0;font-family:inherit;font-size:13px;font-style:italic;font-weight:400;line-height:1.5;color:#c7bbdb;overflow-wrap:anywhere}
+.vp-attributes{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 16px;margin:12px 0 0;padding:10px 0 0;border-top:1px solid #c4b2e015}
+.vp-attribute{display:flex;align-items:center;gap:9px;min-width:0}
+.vp-attribute>svg{flex:none;color:#a897c2;stroke-width:1.5}
+.vp-attribute>div{min-width:0}
+.vp-attribute dt{font-size:11px;font-weight:400;line-height:1.4;color:#9e94b0;margin:0 0 2px}
+.vp-attribute dd{font-size:13px;font-weight:400;line-height:1.4;color:#ded5e8;margin:0;overflow-wrap:anywhere}
+.vp-pace::first-letter{text-transform:uppercase}
+.vp-emotion{grid-column:1/-1;align-items:flex-start}
+.vp-emotion>svg{margin-top:3px}
+@container(max-width:290px){.vp-card>.vp-identity{grid-template-columns:56px minmax(0,1fr);gap:9px}.vp-portrait{width:56px;height:64px}.sa-brief .vp-name-row>strong{font-size:16px}.vp-waveform{width:22px}.vp-subtitle{gap:3px 5px}.sa-brief .vp-subtitle .vp-role{border:0;padding-left:0;flex-basis:100%}.vp-attributes{gap:10px}.vp-attribute{gap:7px}}

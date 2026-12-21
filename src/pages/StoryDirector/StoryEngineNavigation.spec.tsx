@@ -3,7 +3,18 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { MemoryRouter } from 'react-router-dom';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { StoryEngineBreadcrumb, storyEngineLocation, STORY_ENGINE_HOME } from './StoryEngineNavigation';
+import { StoryEngineBreadcrumb, storyEngineLocation, STORY_ENGINE_HOME, storyWorkflowQuery,storyWorkflowStep } from './StoryEngineNavigation';
+
+test('Review Story explicitly leaves Creative Input on every visit while preserving story and creation context',()=>{
+ for(const search of ['mode=image&compose=1','mode=image&step=creative-input','story=existing&step=creative-input&mode=image']){
+  const current=new URLSearchParams(search),original=current.toString();
+  for(let visit=0;visit<3;visit++){
+   const creative=storyWorkflowQuery(current,'Creative Input'),review=storyWorkflowQuery(creative,'Story');
+   assert.equal(storyWorkflowStep(review),'Story');assert.equal(review.get('story'),current.get('story'));assert.equal(review.get('mode'),'image');
+   assert.equal(current.toString(),original);
+  }
+ }
+});
 
 test('breadcrumb parent returns to the landing page without workspace parameters', () => {
   for (const search of ['mode=original', 'mode=product', 'mode=image', 'mode=footage', 'story=saved-story', 'workspace=story-director']) {

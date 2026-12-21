@@ -5,7 +5,7 @@ import type {AnimationMethod} from './AnimationMethodReview';
 
 /** Presentation only. An unresolved durable request always blocks a new paid attempt. */
 export function productionShotPresentation(row:StoryProducedShot|undefined,progress?:AnimationProgressDisplay){
- const unresolved=!!row?.animationRequest&&row.animationRequest.status!=='completed';
+ const unresolved=!!row?.animationRequest&&row.animationRequest.status!=='completed'&&!row.animationRequest.notSubmitted;
  if(unresolved)return {state:progress?.phase==='failed'?'failed':row?.animationRequest?.status==='review-required'||progress?.connectionInterrupted?'reconcile':'generating',label:progress?.phase==='failed'?'Generation interrupted':row?.animationRequest?.status==='review-required'||progress?.connectionInterrupted?'Check saved request':'Generating',canGenerate:false,canApprove:false} as const;
  if(row?.animationApproval&&row.animation)return {state:'approved',label:'Approved',canGenerate:!!row.visualApproval,canApprove:false} as const;
  if(row?.animation)return {state:'review',label:'Ready to review',canGenerate:!!row.visualApproval,canApprove:true} as const;

@@ -11,3 +11,5 @@
 .ai-activity-panel>header{position:sticky;top:-1px;z-index:2;background:#181521;padding-bottom:7px}.sb-preview-loading [data-slot=skeleton]{background:#2b2538}
 @media(max-width:760px){.sb-workspace .sb-toolbar .sb-selection{padding-right:46px;gap:0;flex-wrap:nowrap}.sb-workspace .sb-toolbar .sb-selection>strong{font-size:10px;margin-right:3px}.sb-workspace .sb-toolbar .sb-selection button{font-size:10px;padding:3px 4px;white-space:nowrap}.sb-workspace .sb-toolbar .sb-selection>strong{white-space:normal;min-width:0}}
 .sb-preview>.sb-expand{z-index:12}.sb-preview-loading,.sb-execution-overlay{pointer-events:none}
+
+.ai-activity-panel .ai-activity-detail{margin:3px 0 0!important;font-size:10px!important;line-height:1.5!important;color:#cfb58b;overflow-wrap:anywhere}.ai-activity-panel li[data-phase=authorizing] small,.ai-activity-panel li[data-phase=resuming] small{color:#dfc88e}

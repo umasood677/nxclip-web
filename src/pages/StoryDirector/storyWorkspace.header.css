@@ -19,12 +19,6 @@
 @media(min-width:761px){.story-engine-page [data-story-workspace] .sd-scenes{position:relative;align-self:stretch;min-height:0}.story-engine-page [data-story-workspace] .sd-scenes>.sd-scene-list{position:absolute;inset:42px 0 0;max-height:none;grid-auto-rows:max-content;align-content:start;overflow-y:auto;scrollbar-gutter:stable}}
 .story-engine-page [data-story-workspace] .sd-side-tabs>.sd-side-toggle{display:grid;place-items:center;flex:0 0 30px;width:30px;height:30px;min-height:30px;padding:0;line-height:1;border-radius:6px}.story-engine-page [data-story-workspace] .sd-side-toggle svg{display:block;flex:none}.story-engine-page [data-story-workspace] .sd-inspector:not(.sd-side-collapsed) .sd-side-toggle{margin-left:auto}.story-engine-page [data-story-workspace] .sd-side-collapsed .sd-side-tabs{display:grid;place-items:center;padding:3px;gap:0;border:0;min-height:38px}.story-engine-page [data-story-workspace] .sd-side-collapsed .sd-side-toggle{margin:0;width:30px;height:30px;background:#a99bd914;border:1px solid var(--sd-line,#343341)}.story-engine-page [data-story-workspace] .sd-side-toggle:focus-visible{outline:2px solid #b8a9e6;outline-offset:1px}
 
-/* Sequential light travels only along the one-pixel connecting rails. */
-.story-engine-page [data-story-workspace] .sd-stages .sd-workflow-step>button:after{content:none;display:none;animation:none}
-.story-engine-page [data-story-workspace] .sd-stages .sd-workflow-step:not(:last-child):before{content:'';position:absolute;left:50%;top:50%;width:calc(100% + 12px);height:1px;pointer-events:none;z-index:1;background:linear-gradient(90deg,transparent,#ead6aa,transparent) -70% 0 / 40% 100% no-repeat;animation:sd-workflow-light 12s ease-in-out infinite;animation-delay:calc(var(--sd-light-index,0)*1.6s)}
-@keyframes sd-workflow-light{0%{background-position:-70% 0}13%,100%{background-position:170% 0}}
-@media(prefers-reduced-motion:reduce){.story-engine-page [data-story-workspace] .sd-stages .sd-workflow-step:before{content:none;animation:none}}
-
 /* My Stories uses the shared top-bar title, one compact navigation row and filters. */
 .story-engine-library .sd-engine-navigation{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px;min-height:34px}
 .story-engine-library .sd-engine-breadcrumb{padding:0;min-height:0}
@@ -49,9 +43,23 @@
 .story-engine-page [data-story-workspace] .sd-stages .sd-workflow-step>[aria-current=step]{color:#eed5a8}
 .story-engine-page [data-story-workspace] .sd-stages .sd-step-check{position:absolute;right:-3px;bottom:-3px;padding:1px;width:11px;height:11px;border-radius:50%;background:#14272a;color:#83d7c6;box-sizing:content-box}
 @media(max-width:1000px){.story-engine-page [data-story-workspace] .sd-stages .sd-workflow-step>button{gap:5px;padding:5px 3px}.story-engine-page [data-story-workspace] .sd-stages .sd-step-label{font-size:10px}}
-@media(max-width:760px){.story-engine-page [data-story-workspace] .sd-stages{column-gap:10px;row-gap:5px}.story-engine-page [data-story-workspace] .sd-stages .sd-workflow-step:after{width:calc(100% + 10px)}.story-engine-page [data-story-workspace] .sd-stages .sd-workflow-step:before{width:calc(100% + 10px)}.story-engine-page [data-story-workspace] .sd-stages .sd-workflow-step:nth-child(3):after{display:none}.story-engine-page [data-story-workspace] .sd-stages .sd-workflow-step:nth-child(3):before{display:none}.story-engine-page [data-story-workspace] .sd-stages .sd-workflow-step>button{justify-content:flex-start;gap:5px;padding:5px 3px}.story-engine-page [data-story-workspace] .sd-stages .sd-step-symbol{flex-basis:20px;width:20px;height:20px}.story-engine-page [data-story-workspace] .sd-stages .sd-step-label{white-space:normal;line-height:1.3}}
+@media(max-width:760px){.story-engine-page [data-story-workspace] .sd-stages{column-gap:10px;row-gap:5px}.story-engine-page [data-story-workspace] .sd-stages .sd-workflow-step:after{width:calc(100% + 10px)}.story-engine-page [data-story-workspace] .sd-stages .sd-workflow-step:nth-child(3):after{display:none}.story-engine-page [data-story-workspace] .sd-stages .sd-workflow-step>button{justify-content:flex-start;gap:5px;padding:5px 3px}.story-engine-page [data-story-workspace] .sd-stages .sd-step-symbol{flex-basis:20px;width:20px;height:20px}.story-engine-page [data-story-workspace] .sd-stages .sd-step-label{white-space:normal;line-height:1.3}}
 
 .story-engine-page [data-story-workspace] .sd-stages .sd-step-content{display:inline-flex;align-items:center;justify-content:center;gap:8px;flex:0 1 auto;width:auto;height:auto;min-width:0;padding:5px 9px;border:1px solid transparent;border-radius:7px;background:var(--sd-surface,#171722);color:inherit}
 .story-engine-page [data-story-workspace] .sd-stages button:hover .sd-step-content{background:#252131;border-color:#73678066}
 .story-engine-page [data-story-workspace] .sd-stages [aria-current=step] .sd-step-content{background:#2b2534;border-color:#d3bd9170}
 @media(max-width:1000px){.story-engine-page [data-story-workspace] .sd-stages .sd-workflow-step>button{padding:2px 0}.story-engine-page [data-story-workspace] .sd-stages .sd-step-content{gap:5px;padding:5px 6px}}
+
+/* One synchronized highlight on the selected tab; connecting rails stay still. */
+.story-engine-page [data-story-workspace] .sd-stages [aria-current=step] .sd-step-content{border-color:transparent;background:linear-gradient(#2b2534,#2b2534) padding-box,linear-gradient(100deg,#b69a68 35%,#fff9ec 47%,#ffffff 50%,#fff9ec 53%,#b69a68 65%) border-box;background-size:200% 100%;background-repeat:no-repeat;animation:sd-workflow-text-light 2.6s linear infinite}
+.story-engine-page [data-story-workspace] .sd-stages [aria-current=step] .sd-step-symbol{animation:sd-workflow-icon-light 2.6s linear infinite}
+@supports (background-clip:text) or (-webkit-background-clip:text){
+ .story-engine-page [data-story-workspace] .sd-stages [aria-current=step] .sd-step-label{display:inline-block;background:linear-gradient(100deg,#d9b779 35%,#fff9ec 47%,#ffffff 50%,#fff9ec 53%,#d9b779 65%);background-size:200% 100%;background-repeat:no-repeat;background-clip:text;-webkit-background-clip:text;color:transparent;-webkit-text-fill-color:transparent;animation:sd-workflow-text-light 2.6s linear infinite}
+}
+@keyframes sd-workflow-text-light{from{background-position:100% 0}to{background-position:0% 0}}
+@keyframes sd-workflow-icon-light{0%,55%,100%{color:#eed5a8;border-color:#d5b47a}20%,35%{color:#ffffff;border-color:#fff9ec}}
+@media(prefers-reduced-motion:reduce){
+ .story-engine-page [data-story-workspace] .sd-stages [aria-current=step] .sd-step-content{animation:none;background:#2b2534;border-color:#d3bd9170}
+ .story-engine-page [data-story-workspace] .sd-stages [aria-current=step] .sd-step-symbol{animation:none}
+ .story-engine-page [data-story-workspace] .sd-stages [aria-current=step] .sd-step-label{animation:none;background:none;color:#eed5a8;-webkit-text-fill-color:currentColor}
+}
