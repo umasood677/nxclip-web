@@ -100,3 +100,11 @@
 .rv-sequence .rv-film button canvas{display:block}
 .rv-sequence .rv-scroll{padding-bottom:4px}
 .rv-sequence .rv-scenes button{font-size:11px}
+
+.rv-cut .rv-export-info{display:flex;flex:1 1 280px;min-width:0;flex-wrap:wrap;align-items:baseline;gap:3px 10px}
+.rv-cut .rv-export-info strong{color:#e2c68e;font-size:13px}
+.rv-cut .rv-export-info span{color:#cbc9de;font-size:12px;overflow-wrap:anywhere}
+.rv-cut .rv-export-info small{flex-basis:100%;font-size:11px;line-height:1.55;color:#afaec6}
+.rv-cut .rv-confirm .rv-export-start{color:#241c10;background:#dbc18a;padding:7px 12px;font-weight:600}
+.rv-cut .rv-confirm .rv-export-start:disabled{opacity:.55}
+.rv-cut .rv-history .rv-download{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:#73cbff}
