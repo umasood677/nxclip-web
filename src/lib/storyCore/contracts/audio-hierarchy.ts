@@ -7,6 +7,9 @@ import {audioGainAtTime} from './audio';
 
 export const STORY_ANIMATION_AUDIO_MODES=['follow-story','ai-creative','silent','background-score'] as const;
 export type StoryAnimationAudioMode=(typeof STORY_ANIMATION_AUDIO_MODES)[number];
+export const STORY_CREATIVE_AUDIO_MODES=['voices-music-effects','music-effects','voice-only'] as const;
+export type StoryCreativeAudioMode=(typeof STORY_CREATIVE_AUDIO_MODES)[number];
+export function isStoryCreativeAudioMode(value:unknown):value is StoryCreativeAudioMode{return STORY_CREATIVE_AUDIO_MODES.some(mode=>mode===value);}
 export type StoryBackgroundAudioApproach='continuous-score'|'native-background';
 export function silentAnimationAudio(mode?:string,approach?:string){return mode==='silent'||mode==='background-score'&&approach!=='native-background';}
 export function isStoryAnimationAudioMode(value:unknown):value is StoryAnimationAudioMode{return STORY_ANIMATION_AUDIO_MODES.some(mode=>mode===value);}
@@ -59,17 +62,48 @@ export function audioIsSilent(doc:MasterStoryDraft,frame:number,role:StoryAudioR
  return !!(scene?.audioPlan?.treatment==='intentional-silence'||override?.silence||role==='music'&&override?.music==='mute'||role==='ambience'&&override?.ambience==='mute'||role==='native'&&override?.native==='mute');
 }
 /** One gain calculation for monitor, timeline lanes and editable handoff. No per-shot audio restarts. */
-export function storyAudioLevel(doc:MasterStoryDraft,board:StoryProductionWorkspace,role:StoryAudioRole,frame:number){
+export function storyAudioLevel(doc:MasterStoryDraft,board:StoryProductionWorkspace,role:StoryAudioRole,frame:number,scopeLimit?:StoryAudioScope['kind']){
  const mix=board.audioMix?.find(value=>value.directionId===doc.id)??defaultStoryAudioMix(doc.id),item=doc.timeline.tracks[0].items.find(value=>value.startFrame<=frame&&value.startFrame+value.durationFrames>frame);
- let volume=role==='narration'||role==='dialogue'?mix.voice:mix[role],muted=role==='native'&&mix.nativeMode==='mute',ducking=mix.ducking;
+ let volume=role==='narration'||role==='dialogue'?mix.voice:mix[role],muted=role==='native'&&mix.nativeMode==='mute',ducking=mix.ducking,duckAttackMs=0,duckReleaseMs=0;
  const overrides=(board.scopedAudioMix??[]).filter(value=>value.directionId===doc.id&&(value.scope.kind==='story'?value.scope.id===doc.id:value.scope.kind==='scene'?value.scope.id===item?.binding.sceneId:value.scope.kind==='shots'?value.scope.shotIds.includes(item?.binding.shot.id??''):value.scope.id===item?.binding.shot.id)).sort((a,b)=>['story','scene','shots','shot'].indexOf(a.scope.kind)-['story','scene','shots','shot'].indexOf(b.scope.kind));
- for(const override of overrides){const level=override.roles[role];if(level?.volume!==undefined)volume=level.volume;if(level?.muted!==undefined)muted=level.muted;if(override.ducking!==undefined)ducking=override.ducking;}
- return {volume,muted,ducking};
+ for(const override of overrides){
+  if(scopeLimit==='story'&&override.scope.kind!=='story'||scopeLimit==='scene'&&!['story','scene'].includes(override.scope.kind))continue;
+  duckAttackMs=override.duckAttackMs??duckAttackMs;
+  duckReleaseMs=override.duckReleaseMs??duckReleaseMs;
+  const level=override.roles[role];if(level?.volume!==undefined)volume=level.volume;if(level?.muted!==undefined)muted=level.muted;if(override.ducking!==undefined)ducking=override.ducking;}
+ return {volume,muted,ducking,duckAttackMs,duckReleaseMs};
+}
+// Absolute frame evaluation keeps seeking, monitor playback and rendered envelopes in sync.
+function speechDuck(doc:MasterStoryDraft,board:StoryProductionWorkspace,frame:number,level:ReturnType<typeof storyAudioLevel>){
+ const rate=doc.timeline.output.frameRate,msPerFrame=1000*rate.denominator/rate.numerator;
+ const voices=board.voiceTracks??[];
+ let depth=0;
+ for(const voice of voices){
+  if(voice.directionId!==doc.id||voice.status!=='completed'||voice.reviewReason||voice.muted||!voice.audio||voice.endFrame<=voice.startFrame)continue;
+  const before=frame<voice.startFrame,after=frame>=voice.endFrame;
+  const windowMs=before?level.duckAttackMs:level.duckReleaseMs;
+  const distanceMs=before?(voice.startFrame-frame)*msPerFrame:after?(frame-voice.endFrame)*msPerFrame:0;
+  if((before||after)&&distanceMs>=windowMs)continue;
+  const role=voice.lineId.includes(':dialogue:')?'dialogue':'narration';
+  const anchor=before?voice.startFrame:after?voice.endFrame-1:frame;
+  const speech=storyAudioLevel(doc,board,role,anchor);
+  if(speech.muted||speech.volume<=0||audioIsSilent(doc,anchor,role,board))continue;
+  if(!before&&!after)return level.ducking;
+  // Reserve headroom for cuts and overrides within the 1,000-span timeline contract.
+  const steps=Math.max(1,Math.floor(440/voices.length));
+  const linear=1-distanceMs/windowMs;
+  const t=windowMs/msPerFrame>steps?Math.round(linear*steps)/steps:linear;
+  // Overlapping ramps use the deeper reduction, never multiply two ducking gains.
+  depth=Math.max(depth,t*t*(3-2*t));
+ }
+ if(depth===0)return 1;
+ if(depth===1)return level.ducking;
+ return 1-(1-level.ducking)*depth;
 }
 export function storyAudioGain(doc:MasterStoryDraft,board:StoryProductionWorkspace,role:StoryAudioRole,frame:number,track?:StoryAudioAssetTrack){
  const level=storyAudioLevel(doc,board,role,frame);if(audioIsSilent(doc,frame,role,board)||level.muted)return 0;
- const speech=board.voiceTracks?.some(value=>{const speechRole=value.lineId.includes(':dialogue:')?'dialogue':'narration',speechLevel=storyAudioLevel(doc,board,speechRole,frame);return value.directionId===doc.id&&value.status==='completed'&&!value.reviewReason&&!value.muted&&value.audio&&value.startFrame<=frame&&value.endFrame>frame&&!speechLevel.muted&&speechLevel.volume>0;});
- const duck=speech&&['music','ambience','native'].includes(role)?level.ducking:1;if(!track)return level.volume*duck;
+ const duck=level.ducking<1&&['music','ambience','native'].includes(role)?speechDuck(doc,board,frame,level):1;
+ if(!track)return level.volume*duck;
  const fps=doc.timeline.output.frameRate.numerator/doc.timeline.output.frameRate.denominator;
  let inheritedWeight=1;
  if(track.scope.kind==='story')for(const other of board.audioTracks??[]){if(other===track||other.directionId!==doc.id||other.role!==role||other.scope.kind==='story'||other.muted||other.startFrame>frame||other.endFrame<=frame)continue;const overrideGain=audioGainAtTime({id:other.id,startMs:other.startFrame/fps*1000,endMs:other.endFrame/fps*1000,volume:1,fadeInMs:other.fadeInFrames/fps*1000,fadeOutMs:other.fadeOutFrames/fps*1000},frame/fps*1000);inheritedWeight=Math.min(inheritedWeight,1-overrideGain);}
@@ -101,6 +135,9 @@ export function validateStorySoundPlan(plan:StorySoundPlan,doc:Pick<MasterStoryD
 }
 export function validateWorkspaceAudio(board:StoryProductionWorkspace){
  validateStoryAudioEnhancements(board);
+ for(const shot of board.shots??[]){
+  if(shot.animationCreativeAudio!==undefined&&(!isStoryCreativeAudioMode(shot.animationCreativeAudio)||shot.animationAudioMode!=='ai-creative')||shot.animationRequest?.creativeAudio!==undefined&&(!isStoryCreativeAudioMode(shot.animationRequest.creativeAudio)||shot.animationRequest.audioMode!=='ai-creative'))throw Error('Invalid AI Creative Audio selection');
+ }
  for(const track of board.voiceTracks??[])if(track.candidate){const candidate=track.candidate;if(candidate.audio?.kind!=='content'||!/^[a-f0-9]{64}$/.test(candidate.audio.contentHash)||!/^[a-f0-9]{64}$/.test(candidate.textHash)||!candidate.requestId||!candidate.voiceId||!['standard','premium'].includes(candidate.quality)||!Number.isFinite(candidate.durationMs)||candidate.durationMs<=0||!Number.isSafeInteger(candidate.startFrame)||candidate.startFrame<0||!['timing-overflow','replacement-review','duration-unverified'].includes(candidate.reason))throw Error('Invalid retained voice candidate');}
  const known=(id:string)=>board.directions?.some(value=>value.id===id);
  if(board.shotAudio&&(!Array.isArray(board.shotAudio)||board.shotAudio.length>36||board.shotAudio.some(value=>!known(value.directionId)||!board.shots.some(shot=>shot.directionId===value.directionId&&shot.shotId===value.shotId)||(value.silence!==undefined&&typeof value.silence!=='boolean')||[value.music,value.ambience].some(mode=>mode!==undefined&&!['inherit','mute'].includes(mode))||value.native!==undefined&&!['preserve','mute'].includes(value.native))))throw Error('Invalid shot audio overrides');

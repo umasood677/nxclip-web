@@ -18,7 +18,7 @@ export function StoryAudioPlayback({direction,workspace,frame,playing,muted=fals
 
 export function StoryAudioLanes({direction,workspace,hideSpeech=false}:{direction:MasterStoryDraft;workspace:StoryProductionWorkspace;hideSpeech?:boolean}){
  const roles=(['narration','dialogue','music','ambience','effects'] as const).filter(role=>!hideSpeech||!['narration','dialogue'].includes(role)),total=direction.timeline.output.durationFrames;
- const tracks=(workspace.audioTracks??[]).filter(track=>track.directionId===direction.id);
+ const tracks=(workspace.audioTracks??[]).filter(track=>track.directionId===direction.id&&(!hideSpeech||track.role==='effects'));
  const voices=(workspace.voiceTracks??[]).filter(track=>track.directionId===direction.id&&track.status==='completed'&&!track.reviewReason&&track.audio);
  if(!tracks.length&&(!voices.length||hideSpeech))return null;
  return <div className="ah-audio-lanes" aria-label="Playable audio timeline">{roles.map(role=>{const lines=role==='narration'||role==='dialogue'?voices.filter(track=>role==='dialogue'?track.lineId.includes(':dialogue:'):!track.lineId.includes(':dialogue:')).map(track=>({id:track.lineId,start:track.startFrame,end:track.endFrame,label:track.speakerId})):tracks.filter(track=>track.role===role).map(track=>({id:track.id,start:track.startFrame,end:track.endFrame,label:track.scope.kind}));if(!lines.length)return null;return <div className="ah-audio-lane" key={role}><strong>{role==='effects'?'Effects / Foley':role.charAt(0).toUpperCase()+role.slice(1)}</strong><div>{lines.map(line=><span key={line.id} data-role={role} style={{left:`${line.start/total*100}%`,width:`${(line.end-line.start)/total*100}%`}} title={`${role}: ${line.label}`}>{line.label}</span>)}</div></div>;})}</div>;

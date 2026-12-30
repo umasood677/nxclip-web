@@ -2,7 +2,7 @@ import type {TimelineIR,TimelineItem,TimelineAsset} from './storyCore/contracts/
 import {createTransitionCanvas} from './transitionCanvas';
 import {applyEasing} from './storyCore/contracts/motion-evaluate';
 
-export type PreviewState={phase:'preparing'|'ready'|'playing'|'paused'|'failed';prepared:number;total:number;frame:number;error?:string};
+export type PreviewState={buffering?:boolean;phase:'preparing'|'ready'|'playing'|'paused'|'failed';prepared:number;total:number;frame:number;error?:string};
 type Media=HTMLVideoElement|HTMLAudioElement|HTMLImageElement;
 type Entry={item:TimelineItem;asset:TimelineAsset;media:Media;first?:HTMLCanvasElement;last?:HTMLCanvasElement};
 /** Document revisions/text are not media revisions. Keep decoder identity tied
@@ -72,6 +72,41 @@ export class PreparedTimeline {
  private starved=false;
  private starvedAt=0;
  private muted=false;
+ private monitorGain=1;
+ private diagnostics=false;
+ private metrics={prepareMs:0,starts:0,firstTickMs:0,elapsedMs:0,stalls:0,bufferMs:0,frames:0,maxTickMs:0,pairedSamples:0,maxClockGapMs:0};
+ private playStart=0;
+ private lastTick=0;
+ private stalledAt=0;
+ private baseline=0;
+ private dropped(){
+  let total=0,seen=false;
+  for(const {media} of this.entries)if(media instanceof HTMLVideoElement&&media.getVideoPlaybackQuality){
+   seen=true;total+=media.getVideoPlaybackQuality().droppedVideoFrames;
+  }
+  return seen?total:null;
+ }
+ playbackStats(){
+  const dropped=this.dropped();
+  return {...this.metrics,preparations:this.generation,dropped:dropped===null?null:dropped-this.baseline};
+ }
+ private samplePlayback(current:Entry|undefined){
+  const now=performance.now(),m=this.metrics;
+  if(!this.lastTick)m.firstTickMs=Math.round(now-this.playStart);
+  else m.maxTickMs=Math.max(m.maxTickMs,Math.round(now-this.lastTick));
+  this.lastTick=now;m.frames++;m.elapsedMs=Math.round(now-this.playStart);
+  if(this.starved&&!this.stalledAt){m.stalls++;this.stalledAt=now;}
+  if(!this.starved&&this.stalledAt){m.bufferMs+=Math.round(now-this.stalledAt);this.stalledAt=0;}
+  if(!current||!(current.media instanceof HTMLVideoElement)||current.media.paused||current.media.seeking)return;
+  const visual=current.media.currentTime-this.sourceTime(current);
+  for(const entry of this.entries){
+   const media=entry.media;
+   if(!(media instanceof HTMLAudioElement)||media.paused||media.muted||media.seeking||media.volume===0)continue;
+   m.pairedSamples++;
+   m.maxClockGapMs=Math.max(m.maxClockGapMs,Math.round(Math.abs(visual-(media.currentTime-this.sourceTime(entry)))*1000));
+  }
+ }
+ setMonitorGain(value:number){this.monitorGain=clamp(value,0,1);void this.sync(false);}
  private lastReport=0;
  private stopFrame?:number;
  private state:PreviewState={phase:'preparing',prepared:0,total:0,frame:0};
@@ -86,7 +121,11 @@ export class PreparedTimeline {
   if(this.surface.parentElement&&target.moveBefore)target.moveBefore(this.surface,null);
   else {const resume=this.playing;this.pause();host.append(this.surface);if(resume)void this.play();}
  }
- private emit(patch:Partial<PreviewState>){this.state={...this.state,...patch,frame:this.frame};this.report(this.state);}
+ sourceInfo(id:string){
+  const video=this.entries.find(entry=>entry.item.id===id)?.media;
+  if(video instanceof HTMLVideoElement&&Number.isFinite(video.duration))return {url:video.src,duration:video.duration};
+ }
+ private emit(patch:Partial<PreviewState>){this.state={...this.state,...patch,buffering:this.starved,frame:this.frame};this.report(this.state);}
  private async blob(asset:TimelineAsset){
   const key=JSON.stringify(asset.source);let entry=this.cache.get(key);
   if(!entry){
@@ -110,6 +149,8 @@ export class PreparedTimeline {
   }
   const pictureCount=timeline.tracks.filter(track=>track.kind!=='audio').flatMap(track=>track.items.filter(item=>item.assetId&&item.visible!==false)).length;
   const retainPictures=!!this.timeline&&pictureCount>0&&this.entries.filter(entry=>entry.asset.mediaType!=='audio').length===pictureCount&&this.state.phase!=='failed'&&previewPictureIdentity(timeline)===previewPictureIdentity(this.timeline);
+  const prepareStart=performance.now();
+  this.diagnostics=typeof location!=='undefined'&&location.hostname==='localhost'&&new URLSearchParams(location.search).has('reviewStats');
   const generation=++this.generation;this.pause();this.preparing=true;this.controller.abort();this.controller=new AbortController();const signal=this.controller.signal;
   if(retainPictures){for(const media of this.mediaHost.querySelectorAll('audio'))this.releaseMedia(media);this.entries=this.entries.filter(value=>value.asset.mediaType!=='audio');for(const entry of this.entries){entry.item=timeline.tracks.flatMap(track=>track.items).find(item=>item.id===entry.item.id)!;entry.asset=timeline.assets.find(asset=>asset.id===entry.item.assetId)!;}}
   else {if(this.entries.length)this.draw(true);this.clearEntries();}
@@ -156,11 +197,19 @@ export class PreparedTimeline {
    this.preparing=false;
    if(retainPictures){for(const entry of this.entries.filter(value=>value.asset.mediaType==='audio')){const media=entry.media as HTMLAudioElement;media.currentTime=this.sourceTime(entry);await mediaReady(media,signal);}await this.sync(false);this.draw();}
    else await this.seek(this.frame);
-   if(!signal.aborted&&generation===this.generation&&this.state.phase!=='failed')this.emit({phase:'ready'});
+   if(!signal.aborted&&generation===this.generation&&this.state.phase!=='failed'){this.metrics.prepareMs=Math.round(performance.now()-prepareStart);this.emit({phase:'ready'});}
   }catch(error){if(!signal.aborted&&generation===this.generation){this.controller.abort();this.clearEntries();this.fail(error);}}
  }
  private fps(){const rate=this.timeline!.output.frameRate;return rate.numerator/rate.denominator;}
  private sourceFps(asset:TimelineAsset){const rate=asset.frameRate??this.timeline!.output.frameRate;return rate.numerator/rate.denominator;}
+ // Reuse the decoded trim frame. Drawing a thumbnail must never seek the live decoder.
+ drawThumbnail(itemId:string,target:HTMLCanvasElement){
+  const entry=this.entries.find(value=>value.item.id===itemId);
+  const source=entry?.first??(entry?.media instanceof HTMLImageElement?entry.media:undefined);
+  if(!source)return;
+  target.width=200;target.height=Math.round(200*source.height/source.width);
+  target.getContext('2d')?.drawImage(source,0,0,target.width,target.height);
+ }
  setMuted(value:boolean){this.muted=value;this.sync(false);}
  private fail(error:unknown){this.pause();this.emit({phase:'failed',error:error instanceof Error?error.message:'Preview preparation failed.'});}
  async seek(frame:number){
@@ -173,6 +222,10 @@ export class PreparedTimeline {
   if(!this.timeline||!['ready','paused'].includes(this.state.phase))return;
   if(this.frame>=this.timeline.output.durationFrames)await this.seek(0);
   if(this.state.phase==='failed')return;
+  if(this.diagnostics){
+   this.metrics={prepareMs:this.metrics.prepareMs,starts:this.metrics.starts+1,firstTickMs:0,elapsedMs:0,stalls:0,bufferMs:0,frames:0,maxTickMs:0,pairedSamples:0,maxClockGapMs:0};
+   this.baseline=this.dropped()??0;this.playStart=performance.now();this.lastTick=this.stalledAt=0;
+  }
   this.stopFrame=stopFrame;this.playing=true;
   try{await this.sync(true);if(!this.playing)return;this.anchor=performance.now()-this.frame/this.fps()*1000;this.emit({phase:'playing'});this.animation=requestAnimationFrame(this.tick);}catch(error){if(this.playing)this.fail(error);}
  }
@@ -192,7 +245,7 @@ export class PreparedTimeline {
    const inside=this.frame>=entry.item.startFrame&&this.frame<entry.item.startFrame+entry.item.durationFrames;
    const visible=pictures.includes(entry),active=inside&&(visible||entry.asset.mediaType==='audio');
    if(media instanceof HTMLVideoElement){const visibility=active?'visible':'hidden';if(media.style.visibility!==visibility)media.style.visibility=visibility;media.style.objectFit=entry.item.objectFit??'cover';}
-   let volume=previewAudioGain(entry.item,this.frame);
+   let volume=this.monitorGain*previewAudioGain(entry.item,this.frame);
    if(join&&!join.preserveDuration&&entry.asset.mediaType==='video'){const progress=clamp((this.frame-join.atFrame)/join.durationFrames,0,1);if(entry.item.id===join.fromItemId)volume*=1-progress;else if(entry.item.id===join.toItemId)volume*=progress;}
    const muted=this.muted||!inside;
    if(media.muted!==muted)media.muted=muted;if(Math.abs(media.volume-volume)>.001)media.volume=volume;
@@ -215,6 +268,7 @@ export class PreparedTimeline {
   // than letting narration run ahead. Media clocks never accumulate cut latency.
   const current=this.entries.find(entry=>entry.asset.mediaType==='video'&&this.frame>=entry.item.startFrame&&this.frame<entry.item.startFrame+entry.item.durationFrames);
   this.starved=!!current&&current.media instanceof HTMLVideoElement&&current.media.readyState<3;
+  if(this.diagnostics)this.samplePlayback(current);
   if(this.starved){this.starvedAt||=performance.now();if(performance.now()-this.starvedAt>45000)throw Error('The saved video decoder stopped responding. Retry preview preparation.');this.anchor=performance.now()-this.frame/this.fps()*1000;}
   else {this.starvedAt=0;this.frame=(performance.now()-this.anchor)*this.fps()/1000;}
   this.frame=Math.min(this.frame,this.stopFrame??this.timeline.output.durationFrames);

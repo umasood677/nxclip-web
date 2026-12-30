@@ -8,7 +8,7 @@ import {productionPreviewTimeline} from './productionPreviewTimeline';
 export function useProductionPreview(direction:MasterStoryDraft,board:StoryProductionWorkspace,inline:RefObject<HTMLDivElement|null>,expandedHost:RefObject<HTMLDivElement|null>,expanded:boolean,muted:boolean,onClock:(frame:number,playing:boolean)=>void){
  const session=useRef<PreparedTimeline|null>(null),latest=useRef(onClock);latest.current=onClock;
  const [state,setState]=useState<PreviewState>({phase:'preparing',prepared:0,total:0,frame:0}),[retry,setRetry]=useState(0);
- const {serialized,error}=useMemo(()=>{try{return {serialized:JSON.stringify(productionPreviewTimeline(direction,board)),error:''};}catch(reason){return {serialized:'',error:reason instanceof Error?reason.message:'Preview timeline is unavailable.'};}},[direction,board]);
+ const {timeline,serialized,error}=useMemo(()=>{try{const timeline=productionPreviewTimeline(direction,board);return {timeline,serialized:JSON.stringify(timeline),error:''};}catch(reason){return {timeline:undefined,serialized:'',error:reason instanceof Error?reason.message:'Preview timeline is unavailable.'};}},[direction,board]);
  useEffect(()=>{
   const player=new PreparedTimeline(asset=>buildGatewayProxyUrl(`/content/${encodeURIComponent(asset.source.id)}/media${asset.mediaType==='video'?'?variant=render':''}`),value=>{setState(value);latest.current(value.frame,value.phase==='playing');});session.current=player;
   const visibility=()=>{if(document.hidden)player.pause();};document.addEventListener('visibilitychange',visibility);
@@ -18,5 +18,5 @@ export function useProductionPreview(direction:MasterStoryDraft,board:StoryProdu
  useLayoutEffect(()=>{const player=session.current,host=expanded?expandedHost.current:inline.current;if(player&&host)player.mount(host);},[expanded,state.phase,inline,expandedHost]);
  useEffect(()=>{session.current?.setMuted(muted);},[muted,state.phase]);
  const attachExpanded=useCallback((host:HTMLDivElement|null)=>{expandedHost.current=host;if(host)session.current?.mount(host);},[expandedHost]);
- return {state,session,attachExpanded,retry:()=>setRetry(value=>value+1),ready:['ready','paused','playing'].includes(state.phase)};
+ return {timeline,state,session,attachExpanded,retry:()=>setRetry(value=>value+1),ready:['ready','paused','playing'].includes(state.phase)};
 }

@@ -95,6 +95,7 @@ const GuidedBrandKit = lazy(() => import("./pages/BrandKits/guided/GuidedBrandKi
 const BrandKits = lazy(() => import("./pages/BrandKits/BrandKits"));
 const Analytics = lazy(() => import("./pages/Analytics/Analytics"));
 const CreatorCoach = lazy(() => import("./pages/CreatorCoach/CreatorCoach"));
+const AudioReview = lazy(() => import("./pages/AdminPanel/AudioReview"));
 const AdminPanel = lazy(() => import("./pages/AdminPanel/AdminPanel"));
 const DevSuite = lazy(() => import("./pages/DevSuite/DevSuite"));
 const MigrationGuide = lazy(() => import("./pages/AdminPanel/MigrationGuide"));
@@ -329,7 +330,7 @@ export default function App() {
             photoURL: me.avatarUrl || me.AvatarUrl || me.photoURL || null,
             coverUrl: me.coverUrl || me.CoverUrl || profile?.coverUrl || null,
             plan: (me.plan || "free").toLowerCase() as any,
-            role: (me.roles?.[0] || me.role || "creator") as any,
+            role: (Array.isArray(me.roles) && me.roles.includes("admin") ? "admin" : me.roles?.[0] || me.role || "creator") as any,
             onboardingCompleted: completed,
             onboardingPlan,
             creatorCategory: creator.creatorCategory,
@@ -493,6 +494,7 @@ export default function App() {
                     <Route path="/billing/cancel" element={<BillingCancelPage />} />
                     <Route path="/settings" element={<Settings />} />
                     <Route path="/notifications" element={<Notifications />} />
+                    <Route path="/admin/audio-library" element={<AudioReview />} />
                     <Route 
                       path="/admin" 
                       element={<AdminGuard profile={profile} loading={loading}><AdminPanel /></AdminGuard>} 

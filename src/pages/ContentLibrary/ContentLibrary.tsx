@@ -1,3 +1,4 @@
+import {SharedAudioCatalog} from './components/SharedAudioCatalog';
 import { useEffect, useRef, useState } from 'react';
 import { AlertTriangle, ArrowLeft, ArrowUpDown, CheckSquare, Clapperboard, Download, ExternalLink, FileEdit, Film, Folder, FolderOpen, FolderUp, Image as ImageIcon, Info, Layers, LayoutGrid, List, LoaderCircle, Megaphone, MoreHorizontal, PackageCheck, Pause, Play, RefreshCw, Search, Smile, Trash2, Upload, Volume2, X, type LucideIcon } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -32,7 +33,11 @@ const STUDIO_ICONS: Record<LibraryStudio, LucideIcon> = { uploads:FolderUp,image
 const CATEGORY_ICONS = { visuals:ImageIcon,animations:Clapperboard,audio:Volume2,exports:PackageCheck };
 type DeleteReview = { item: LibraryItem; result?: LibraryDependencies; error?: string };
 
-export default function ContentLibrary() {
+export default function ContentLibrary(){
+ const [params,setParams]=useSearchParams(),catalog=params.get('catalog')==='audio';
+ return <><nav className="library-audio-source" aria-label="Content Library source"><button aria-pressed={!catalog} onClick={()=>{const next=new URLSearchParams(params);next.delete('catalog');setParams(next);}}>My content</button><button aria-pressed={catalog} onClick={()=>{const next=new URLSearchParams(params);next.set('catalog','audio');setParams(next);}}>Audio Library</button></nav>{catalog?<SharedAudioCatalog/>:<OwnedContentLibrary/>}</>;
+}
+function OwnedContentLibrary() {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const query = queryFromParams(params), queryKey = JSON.stringify(query);

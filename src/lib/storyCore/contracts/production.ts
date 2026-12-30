@@ -57,11 +57,12 @@ export interface StoryProducedShot {
   references?:StoryReference[];
   visual?:StoryReference; visualApproval?:StoryApprovalReference;
   animation?:StoryReference; animationApproval?:StoryApprovalReference;
+  animationCreativeAudio?:import('./audio-hierarchy').StoryCreativeAudioMode;
   animationAudioMode?:import('./audio-hierarchy').StoryAnimationAudioMode;
   animationBackgroundAudio?:import('./audio-hierarchy').StoryBackgroundAudioApproach;
   method:'camera'|'i2v'|'footage'|'composition';
   imageRequest?:{id:string;status:'pending'|'completed'|'review-required';quoteHash:string;instruction?:string;promptVersion?:string;sourceHash?:string;directionHash?:string;authorityHash?:string};
-  animationRequest?:{audioMode?:import('./audio-hierarchy').StoryAnimationAudioMode;backgroundAudio?:import('./audio-hierarchy').StoryBackgroundAudioApproach;id:string;status:'pending'|'completed'|'review-required';contentId?:string;/** Server-verified absence of content and durable execution after admission failed. */notSubmitted?:boolean};
+  animationRequest?:{creativeAudio?:import('./audio-hierarchy').StoryCreativeAudioMode;audioMode?:import('./audio-hierarchy').StoryAnimationAudioMode;backgroundAudio?:import('./audio-hierarchy').StoryBackgroundAudioApproach;id:string;status:'pending'|'completed'|'review-required';contentId?:string;/** Server-verified absence of content and durable execution after admission failed. */notSubmitted?:boolean};
 }
 /** Read-only execution telemetry. Unknown provider completion must remain indeterminate. */
 export interface StoryAnimationProgress {

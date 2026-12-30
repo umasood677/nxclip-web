@@ -48,3 +48,23 @@ test('narration document revisions and audio changes preserve picture decoder id
 test('mute and gain changes keep decoder placement identity while actual trim changes rebuild it',()=>{const doc=createStoryExample('single'),board={shots:doc.shots.map(shot=>({directionId:doc.id,shotId:shot.id,method:'i2v',visual:{kind:'content',id:'still',version:1,contentHash:'a'.repeat(64),policy:'pinned'}})),voiceTracks:[]} as StoryProductionWorkspace,timeline=productionPreviewTimeline(doc,board),changed=structuredClone(timeline);changed.tracks[0].items[0].audio!.muted=true;assert.equal(previewPlacementIdentity(changed),previewPlacementIdentity(timeline));assert.notEqual(previewMediaIdentity(changed),previewMediaIdentity(timeline));changed.tracks[0].items[0].sourceInFrame=1;assert.notEqual(previewPlacementIdentity(changed),previewPlacementIdentity(timeline));});
 
 test('unapproved current speech previews, changed voices are excluded, and previewing never approves them',()=>{const direction=createStoryExample('single'),board={shots:direction.shots.map(shot=>({directionId:direction.id,shotId:shot.id,visual:{kind:'content',id:'still',version:1,contentHash:'a'.repeat(64),policy:'pinned'}})),voiceTracks:[{directionId:direction.id,lineId:`shot:${direction.shots[0].id}:narration`,speakerId:'narrator',voiceId:'calm-female',status:'completed',startFrame:0,endFrame:30,durationMs:1000,audio:{kind:'content',id:'saved-voice',version:1,contentHash:'b'.repeat(64),policy:'pinned'}}]} as StoryProductionWorkspace;const before=JSON.stringify(board);assert.ok(productionPreviewTimeline(direction,board).assets.some(asset=>asset.source.id==='saved-voice'));assert.equal(JSON.stringify(board),before);board.voiceTracks![0].reviewReason='voice-changed';assert.ok(!productionPreviewTimeline(direction,board).assets.some(asset=>asset.source.id==='saved-voice'));assert.equal(board.voiceTracks![0].approval,undefined);});
+
+test('review playback follows the current cut, direction and saved background placements',()=>{
+ const direction=createStoryExample('single');
+ const source=(id:string)=>({kind:'content' as const,id,version:1,contentHash:'a'.repeat(64),policy:'pinned' as const});
+ const shotId=direction.shots[0].id;
+ const board={shots:[
+  {directionId:'alternate',shotId,animation:source('other-cut')},
+  {directionId:direction.id,shotId,animation:source('original-cut')}
+ ],audioTracks:['music','ambience'].map(role=>({
+  id:role,directionId:direction.id,scope:{kind:'story',id:direction.id},role,audio:source(role),
+  startFrame:10,endFrame:70,sourceInFrame:15,sourceDurationFrames:100,volume:.5,muted:false,fadeInFrames:4,fadeOutFrames:6
+ }))} as unknown as StoryProductionWorkspace;
+ const old=productionPreviewTimeline(direction,board);
+ board.shots[1].animation=source('revised-cut');
+ board.audioTracks![0].sourceInFrame=20;
+ const latest=productionPreviewTimeline(direction,board);
+ assert.deepEqual(latest.assets.map(asset=>asset.source.id),['revised-cut','music','ambience']);
+ assert.notEqual(previewPictureIdentity(old),previewPictureIdentity(latest));
+ assert.deepEqual(latest.tracks.filter(track=>track.kind==='audio').map(track=>track.items[0].sourceInFrame),[20,15]);
+});

@@ -64,3 +64,15 @@ test('pending replacements and retained candidates require review instead of rep
 
 test('manual editing is attached to each narration and broad sound refinement stays in its own heading',()=>{const {direction,board}=fixture(),shot=direction.shots[0],scene=direction.scenes[0],html=renderToStaticMarkup(<StoryAudioBrief initialScope="scene" direction={direction} workspace={board} sceneId={scene.id} shotId={shot.id} onEditNarration={async()=>{}} onRefineScope={()=>{}} onRefine={()=>{}}/>);assert.match(html,/sa-narration-copy/);assert.match(html,/sa-narration-edit-icon/);assert.ok(html.includes(`data-edit-narration="shot:${shot.id}:narration"`));assert.doesNotMatch(html,/class="sa-narration-edit-actions"/);assert.match(html,/sa-sound-heading-actions/);assert.match(html,/aria-label="Refine scene sound"/);assert.match(html,/aria-label="Refine this narration"/);});
 test('empty scene retains a local Add narration action after removing the global edit row',()=>{const {direction,board}=fixture();for(const shot of direction.shots){delete shot.narration;shot.dialogue=[];}const scene=direction.scenes[0],html=renderToStaticMarkup(<StoryAudioBrief initialScope="scene" direction={direction} workspace={board} sceneId={scene.id} shotId={direction.shots[0].id} onEditNarration={async()=>{}}/>);assert.match(html,/sa-add-narration/);assert.match(html,/aria-label="Add narration for scene"/);assert.doesNotMatch(html,/class="sa-narration-edit-actions"/);});
+
+test('voice progress follows the active line and clears after execution',()=>{
+ const {direction,board}=fixture(),shot=direction.shots[0];
+ for(const initialScope of ['scene','shot'] as const){
+  const render=(generatingLineId?:string)=>renderToStaticMarkup(<StoryAudioBrief initialScope={initialScope} direction={direction} workspace={board} sceneId={shot.sceneId} shotId={shot.id} generatingLineId={generatingLineId}/>);
+  const active=render('shot:'+shot.id+':narration');
+  assert.match(active,/sa-generating-voice/);
+  assert.match(active,/Generating voice…/);
+  assert.doesNotMatch(render('another-line'),/sa-generating-voice/);
+  assert.doesNotMatch(render(),/sa-generating-voice/);
+ }
+});

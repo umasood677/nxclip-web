@@ -1,3 +1,4 @@
+import {BackgroundAudioLane} from './BackgroundAudioLane';
 import {narrationMoveBounds,validateNarrationMove} from '@/lib/storyCore/contracts/narration-placement';
 import {storyFingerprint} from '@/lib/storyCore/contracts/planning';
 import {storyboardStripFrame,storyboardStripPosition} from './storyboardStripGeometry';
@@ -53,7 +54,11 @@ function SpeechSegment({segment,direction,workspace,selected,onInspect,onCommand
  </div>;
 }
 /** The lane is inside the existing scroll canvas, beneath cards and immediately above its scrollbar. */
-export function NarrationTimelineLane({direction,workspace,selectedLineId,onInspect,onCommand,onBeginMove}:{direction:MasterStoryDraft;workspace:StoryProductionWorkspace;selectedLineId?:string;onInspect:(segment:NarrationTimelineSegment)=>void;onCommand?:AudioCommand;onBeginMove?:()=>void}){
- const segments=useMemo(()=>narrationTimelineSegments(direction,workspace),[direction,workspace]);if(!segments.length)return null;
- return <div className="ntl-lanes" aria-label="Speech timeline">{(['narration','dialogue'] as const).map(role=>{const rows=speechLaneRows(segments.filter(line=>line.kind===role));return rows.length?<section className="ntl-role" key={role} aria-label={role==='narration'?'Narration timeline':'Dialogue timeline'}><header><AudioLines size={12}/>{role==='narration'?'Narration':'Dialogue'}<span>Drag to position · click for details</span></header>{rows.map((row,index)=><div className="ntl-row" key={index}>{row.map(segment=><SpeechSegment key={segment.lineId} segment={segment} direction={direction} workspace={workspace} selected={selectedLineId===segment.lineId} onInspect={onInspect} onCommand={onCommand} onBeginMove={onBeginMove}/>)}</div>)}</section>:null;})}</div>;
+export function NarrationTimelineLane({direction,workspace,selectedLineId,onInspect,onCommand,onBeginMove}:{direction:MasterStoryDraft;workspace:StoryProductionWorkspace;selectedLineId?:string;onInspect:(segment:Pick<NarrationTimelineSegment,'lineId'|'shotId'|'scope'>)=>void;onCommand?:AudioCommand;onBeginMove?:()=>void}){
+ const segments=useMemo(()=>narrationTimelineSegments(direction,workspace),[direction,workspace]);
+ const background=workspace.audioTracks?.filter(track=>track.directionId===direction.id&&['ambience','music'].includes(track.role))??[];
+ if(!segments.length&&!background.length)return null;
+ return <div className="ntl-lanes" aria-label="Audio timeline">{(['narration','ambience','music','dialogue'] as const).map(role=>{
+  if(role==='ambience'||role==='music')return <BackgroundAudioLane key={role} role={role} tracks={background.filter(track=>track.role===role)} direction={direction} onCommand={onCommand} onInspect={onInspect} selectedLineId={selectedLineId}/>;
+  const rows=speechLaneRows(segments.filter(line=>line.kind===role));return rows.length?<section className="ntl-role" key={role} aria-label={role==='narration'?'Narration timeline':'Dialogue timeline'}><header><AudioLines size={12}/>{role==='narration'?'Narration':'Dialogue'}<span>Drag to position · click for details</span></header>{rows.map((row,index)=><div className="ntl-row" key={index}>{row.map(segment=><SpeechSegment key={segment.lineId} segment={segment} direction={direction} workspace={workspace} selected={selectedLineId===segment.lineId} onInspect={onInspect} onCommand={onCommand} onBeginMove={onBeginMove}/>)}</div>)}</section>:null;})}</div>;
 }

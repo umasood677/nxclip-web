@@ -268,7 +268,8 @@ export default function AdminPanel() {
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-3">
-            <Button
+            <Button variant="outline" onClick={()=>navigate("/admin/audio-library")}>Audio review</Button>
+              <Button
               variant="brand-gradient"
               onClick={() => navigate("/admin/dev-suite")}
               className="gap-2 shrink-0 h-12 px-5 text-xs font-bold tracking-wider uppercase rounded-xl shadow-soft"

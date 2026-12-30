@@ -1,15 +1,24 @@
 import {buildGatewayProxyUrl} from '@/lib/authenticatedMediaUrl';
 import type {SourceWaveform} from '../ClipEditor/audioWaveform';
 
+// Keep fine-grained peaks for short excerpts of long recordings without a second decode.
+const finePeaks=new WeakMap<SourceWaveform,number[]>();
+export function sourcePeaks(wave:SourceWaveform){return finePeaks.get(wave)??wave.peaks;}
+
 /** Measure saved bytes locally. Decoding never starts playback or voice generation. */
 export function peaksFromDecodedSpeech(audio:Pick<AudioBuffer,'duration'|'length'|'numberOfChannels'|'getChannelData'>):SourceWaveform{
  if(!Number.isFinite(audio.duration)||audio.duration<=0||audio.duration>600||!audio.length||audio.numberOfChannels<1||audio.numberOfChannels>8)throw Error('Invalid saved speech');
- const peaks=Array.from({length:256},()=>0);
+ const bins=Math.min(32768,Math.max(256,Math.ceil(audio.duration/2)*256));
+ const detail=Array.from({length:bins},()=>0);
  for(let channel=0;channel<audio.numberOfChannels;channel++){
   const data=audio.getChannelData(channel);
-  for(let bucket=0;bucket<256;bucket++){let peak=peaks[bucket];for(let i=Math.floor(bucket*audio.length/256);i<Math.ceil((bucket+1)*audio.length/256);i++)peak=Math.max(peak,Math.min(1,Math.abs(data[i]??0)));peaks[bucket]=peak;}
+  for(let bucket=0;bucket<bins;bucket++){let peak=detail[bucket];for(let i=Math.floor(bucket*audio.length/bins);i<Math.ceil((bucket+1)*audio.length/bins);i++)peak=Math.max(peak,Math.min(1,Math.abs(data[i]??0)));detail[bucket]=peak;}
  }
- return {durationMs:audio.duration*1000,hasAudio:true,peaks};
+ const step=bins/256;
+ const peaks=Array.from({length:256},(_,i)=>Math.max(...detail.slice(i*step,(i+1)*step)));
+ const wave={durationMs:audio.duration*1000,hasAudio:true,peaks};
+ finePeaks.set(wave,detail);
+ return wave;
 }
 async function measureSavedSpeech(id:string):Promise<SourceWaveform>{
  try{

@@ -99,3 +99,16 @@
 .pw-preview-buffering{position:absolute;z-index:5;left:12px;top:12px;padding:5px 8px;border-radius:5px;background:#11121bd9;color:#d7c494;font-size:11px;pointer-events:none}
 
 .pw-workspace .pw-transition-panel .tp-effect-tile:has(button[aria-pressed=true]){border-color:#d5bd8699;background:#d5bd8608}.pw-workspace .pw-transition-panel .tp-effect-tile button[aria-pressed=true] .tp-effect-label{color:#d5bd86}
+
+.pw-workspace .pw-shot-actions .pw-gold.pw-approving:disabled{
+ background:#d5bd86!important;color:#211a14!important;border-color:#e3cc96!important;
+ opacity:1!important;transition:none!important;cursor:default;
+}
+.pw-shot-actions .pw-approving span{color:inherit!important}
+
+/* The preview retry and animation play action are independent buttons. */
+.pw-shot-picture>.pw-shot-art-button{background:transparent}
+.pw-shot-picture>.sb-artwork .sb-preview-loading{pointer-events:none}
+.pw-shot-picture>.sb-artwork .sb-preview-error{gap:3px;padding:4px;pointer-events:none}
+.pw-shot-picture>.sb-artwork .sb-preview-error button{pointer-events:auto;position:relative;z-index:1}
+.pw-shot-picture>.sb-artwork .sb-preview-error small{display:none}

@@ -30,3 +30,10 @@ test('planned audio cost preparation cannot authorize a zero estimate and consum
  const lock={current:false};assert.equal(claimGenerationAuthorization(lock,value),undefined);assert.equal(lock.current,false);
  value.audio!.status='ready';value.cost=.012;assert.equal(claimGenerationAuthorization(lock,value),value);assert.equal(claimGenerationAuthorization(lock,value),undefined);
 });
+
+
+test('creative audio exposes three explicit content choices only for AI Creative Audio',()=>{
+ for(const creativeAudio of ['voices-music-effects','music-effects','voice-only'] as const){const html=renderToStaticMarkup(<AnimationAudioReview value="ai-creative" creativeAudio={creativeAudio} disabled={false} aiAvailable onChange={()=>{}} onCreativeAudioChange={()=>{}}/>);assert.match(html,/AI Creative Audio content/);assert.match(html,/Voices, music &amp; effects/);assert.match(html,/no speech/);assert.match(html,/no music or effects/);assert.match(html,new RegExp(`<input(?=[^>]*value="${creativeAudio}")(?=[^>]*checked="")[^>]*>`));assert.doesNotMatch(html,/Veo|Vertex|Google/i);}
+ const silent=renderToStaticMarkup(<AnimationAudioReview value="silent" disabled={false} aiAvailable onChange={()=>{}}/>);assert.doesNotMatch(silent,/AI Creative Audio content/);
+ const busy=renderToStaticMarkup(<AnimationAudioReview value="ai-creative" disabled aiAvailable onChange={()=>{}} onCreativeAudioChange={()=>{}}/>);assert.match(busy,/<fieldset[^>]*disabled/);
+});

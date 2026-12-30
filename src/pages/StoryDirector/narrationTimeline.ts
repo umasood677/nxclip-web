@@ -20,8 +20,8 @@ export function narrationTimelineSegments(direction:MasterStoryDraft,workspace:S
 }
 export type NarrationTimelineSegment=ReturnType<typeof narrationTimelineSegments>[number];
 /** Collision rows affect only the audio lane, never the existing shot geometry. */
-export function speechLaneRows(segments:NarrationTimelineSegment[]){
- const rows:NarrationTimelineSegment[][]=[];
+export function speechLaneRows<T extends {left:number;width:number}>(segments:T[]){
+ const rows:T[][]=[];
  for(const segment of segments){const row=rows.find(row=>row[row.length-1].left+row[row.length-1].width<=segment.left+.00001);if(row)row.push(segment);else rows.push([segment]);}
  return rows;
 }

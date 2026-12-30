@@ -26,6 +26,11 @@ test('motion recommendations do not override a method preference or mutate a sho
 test('real React shot cards expose consistent actions and defer method choice to cost review',()=>{
  const noop=()=>{};const props={direction,shot,index:0,startFrame:item.startFrame,durationFrames:item.durationFrames,active:false,checked:false,busy:false,generationBlocked:false,method:'camera' as const,onSelect:noop,onCheck:noop,onGenerate:noop,onApprove:noop,onPreview:noop,onSource:noop,onRefine:noop,onRecover:noop,onFootage:noop};
  const waiting=renderToStaticMarkup(<ProductionShotCard {...props} row={row()}/>);assert.doesNotMatch(waiting,/Animation method for|Next animation method/);assert.match(waiting,/>Animate</);assert.match(waiting,/Refine/);
+ const withArtwork=renderToStaticMarkup(<ProductionShotCard {...props} row={row({visual:{id:'image'} as StoryProducedShot['visual'],animation:{id:'clip'} as StoryProducedShot['animation']})}/>);
+ assert.match(withArtwork,/data-delivery="loading"/);
+ assert.ok(withArtwork.indexOf('sb-delivered-art')<withArtwork.indexOf('pw-shot-art-button'),'retry must be outside the animation play button');
+ const saving=renderToStaticMarkup(<ProductionShotCard {...props} decision="approve" busy row={row({animation:{id:'clip'} as StoryProducedShot['animation']})}/>);
+ assert.match(saving,/Approving…/);assert.match(saving,/aria-busy="true"/);assert.doesNotMatch(saving,/Saving production changes/);
  const review=renderToStaticMarkup(<ProductionShotCard {...props} row={row({animation:{id:'clip'} as StoryProducedShot['animation']})}/>);assert.match(review,/>Approve</);assert.doesNotMatch(review,/Approve animation/);assert.match(review,/Preview animation:/);assert.match(review,/Regenerate/);assert.match(review,/Play saved animation/);
 });
 test('motion-only Apply protects visual authorities, narrative and exact frame boundaries',()=>{

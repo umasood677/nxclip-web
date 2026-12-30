@@ -1,3 +1,5 @@
+import {AudioLines,ChevronDown,Clock3,Gauge,Mic,Pause,SlidersHorizontal,Sparkles} from 'lucide-react';
+import {StoryTimingSlider} from './StoryTimingSlider';
 import {StoryEngineNotice} from './StoryEngineNotice';
 import {useEffect,useState} from 'react';
 import {Button} from '@/components/ui/button';
@@ -14,6 +16,7 @@ export function VoicePerformanceControls({direction,workspace,scope,disabled,onC
  const lines=storySpokenLines(direction).filter(line=>scopeMatchesVoiceLine(scope,line,direction)),[speaker,setSpeaker]=useState(''),line=lines.find(value=>value.speakerId===speaker)??lines[0];
  const resolved=line?resolvedStoryVoicePerformance(direction,workspace,line):undefined,local=workspace.voicePerformance?.find(value=>value.directionId===direction.id&&value.scope.kind===scope.kind&&value.scope.id===scope.id&&value.speakerId===line?.speakerId)?.values;
  const signature=JSON.stringify(local??{}),scopeKey=direction.id+scope.kind+scope.id+(line?.speakerId??'');
+ const [filtersOpen,setFiltersOpen]=useState(false);
  const [draft,setDraft]=useState<Partial<NarrationPerformance>>(local??{}),[locale,setLocale]=useState(''),[gender,setGender]=useState<''|'female'|'male'>('');
  useEffect(()=>setDraft(JSON.parse(signature)),[signature,scopeKey]);
  const dirty=JSON.stringify(draft)!==signature;
@@ -27,26 +30,98 @@ export function VoicePerformanceControls({direction,workspace,scope,disabled,onC
  let estimate:ReturnType<typeof compileNarrationPerformance>|undefined,issue='';try{estimate=compileNarrationPerformance(line.text,value,{provider,context:storyVoicePerformanceContext(direction,line),windowMs:storyVoiceSpeakingBudget(direction,workspace,line,value,{provider,voiceId,quality}),savedSpeech:storyVoiceTimingSample(direction,workspace,line,voiceId,quality)});}catch(error){issue=error instanceof Error?error.message:'Review performance settings.';}
  const paceTarget=(value.paceMode==='user'?value.targetWpm:estimate?.targetWpm)??140,speed=(paceTarget/140).toFixed(2);
  const voiceChange=(id:string,nextQuality=quality)=>onCommand?.({operation:'identity',speakerId:line.speakerId,voiceId:id,quality:nextQuality,languageCode:resolveCommentaryVoicePersona(id).languageCode});
- return <details className="vpc-controls" aria-label="Narration performance"><summary>Voice performance<small>{local?'Custom':'Inherited'}</small></summary><div className="vpc-body">
+ const pitch=value.pitch??estimate?.pitch??0;
+ const expression=value.expressiveness??estimate?.style??0.2;
+ const premium=supportsPremiumVoice(voiceId);
+ const over=!!estimate&&estimate.estimatedSpeechMs>windowMs;
+ return <details className="vpc-controls" aria-label="Narration performance"><summary>Voice performance<small>{local?'Custom':'Inherited'}</small></summary><div className="vpc-body vp-studio">
  {new Set(lines.map(value=>value.speakerId)).size>1&&<label>Speaker<select value={line.speakerId} disabled={disabled} onChange={event=>setSpeaker(event.target.value)}>{[...new Set(lines.map(value=>value.speakerId))].map(id=><option key={id} value={id}>{direction.bible.characters.find(value=>value.id===id)?.name??'Narrator'}</option>)}</select></label>}
- <div className="vpc-filter-bar"><select aria-label="Filter voice locale" value={locale} onChange={event=>setLocale(event.target.value)}><option value="">All English accents</option>{[['en-US','American'],['en-GB','British'],['en-AU','Australian'],['en-IN','Indian']].map(([id,label])=><option key={id} value={id}>{label}</option>)}</select><select aria-label="Filter voice gender" value={gender} onChange={event=>setGender(event.target.value as typeof gender)}><option value="">All voices</option><option value="female">Female</option><option value="male">Male</option></select></div>
- <label>Persistent voice<select aria-label="Persistent voice" value={voiceId} disabled={disabled||!onCommand} onChange={event=>voiceChange(event.target.value)}><VoiceSelectOptions value={voiceId} quality={quality} locale={locale} gender={gender||undefined}/></select></label>
- <label>Voice quality<select value={quality} disabled={disabled||!onCommand} onChange={event=>voiceChange(voiceId,event.target.value as typeof quality)}><option value="standard">Standard</option><option value="premium" disabled={!supportsPremiumVoice(voiceId)}>Premium{!supportsPremiumVoice(voiceId)?' · unavailable for this speaker':''}</option></select></label>
- <div className="vpc-grid"><label title="Delivery guidance supported by the selected voice">Emotion<select value={value.emotion} disabled={disabled} onChange={event=>update({emotion:event.target.value as NarrationPerformance['emotion']})}>{NARRATION_EMOTIONS.map(id=><option key={id} value={id} disabled={id==='custom'}>{id==='auto'?'Auto — Follow Story':id==='custom'?'Custom · unsupported':id[0].toUpperCase()+id.slice(1)}</option>)}</select></label><label>Intensity<select value={value.intensity} disabled={disabled} onChange={event=>update({intensity:event.target.value as NarrationPerformance['intensity']})}>{['subtle','balanced','strong'].map(id=><option key={id} value={id}>{id[0].toUpperCase()+id.slice(1)}</option>)}</select></label>
+
+ <div className="vp-persona">
+  <div className="vp-head">
+   <span><Mic size={15} aria-hidden="true"/>Persistent voice</span>
+   <button type="button" aria-expanded={filtersOpen} onClick={()=>setFiltersOpen(open=>!open)}>
+    <SlidersHorizontal size={13}/>Filters{locale||gender?' · '+[locale,gender].filter(Boolean).length:''}
+   </button>
+  </div>
+  {filtersOpen&&<div className="vpc-filter-bar"><select aria-label="Filter voice locale" value={locale} onChange={event=>setLocale(event.target.value)}><option value="">All English accents</option>{[['en-US','American'],['en-GB','British'],['en-AU','Australian'],['en-IN','Indian']].map(([id,label])=><option key={id} value={id}>{label}</option>)}</select><select aria-label="Filter voice gender" value={gender} onChange={event=>setGender(event.target.value as typeof gender)}><option value="">All voices</option><option value="female">Female</option><option value="male">Male</option></select></div>}
+  <div className="vp-picker"><select aria-label="Persistent voice" value={voiceId} disabled={disabled||!onCommand} onChange={event=>voiceChange(event.target.value)}><VoiceSelectOptions value={voiceId} quality={quality} locale={locale} gender={gender||undefined}/></select><ChevronDown size={15} aria-hidden="true"/></div>
+  <div className="vp-quality"><span>Voice quality</span>
+   <div className="vp-switch" role="group" aria-label="Voice quality">
+    {(['standard','premium'] as const).map(id=><button type="button" key={id} aria-pressed={quality===id}
+     disabled={disabled||!onCommand||(id==='premium'&&!premium)} title={id==='premium'&&!premium?'Premium is unavailable for this voice':undefined}
+     onClick={()=>{if(id!==quality)voiceChange(voiceId,id);}}>{id==='standard'?'Standard':'Premium'}</button>)}
+   </div>
+  </div>
  </div>
- <div className="vpc-pace-control"><div className="vpc-pace-heading"><label htmlFor={`pace-${scope.kind}-${scope.id}`}>Speech speed</label><button type="button" className="sa-line-refine-link" aria-pressed={value.paceMode==='recommended'} disabled={disabled} onClick={()=>update({paceMode:'recommended',targetWpm:undefined})}>{value.paceMode==='recommended'?'Following story':'Follow story'}</button></div><input id={`pace-${scope.kind}-${scope.id}`} aria-label="Speech speed" aria-valuetext={`${speed} times normal speed`} type="range" min={Math.max(60,Math.ceil(140*caps.rateRange[0]))} max={Math.min(200,Math.floor(140*caps.rateRange[1]))} step="1" value={paceTarget} disabled={disabled} onChange={event=>update({paceMode:'user',targetWpm:Number(event.target.value)})}/><div className="vpc-speed-scale"><span>Slower</span><output>{speed}×</output><span>Faster</span></div></div>
- <div className="vpc-duration" aria-live="polite"><span>Estimated speech <b>{estimate?(estimate.estimatedSpeechMs/1000).toFixed(2)+'s':'—'}</b></span><span>Speaking window <b>{(windowMs/1000).toFixed(2)}s</b></span></div>
- <div className="vpc-window-caption"><small>{lineScope.kind==='story'?'Story':lineScope.kind==='shot'?'Shot':'Scene'}: {(scopeMs/1000).toFixed(2)}s · Voice slot: {(windowMs/1000).toFixed(2)}s{estimate?.calibration==='saved-recording'?' · Based on saved voice':''}</small>{onReviewTiming&&<button type="button" className="sa-line-refine-link" disabled={disabled||dirty} title={dirty?'Save performance before reviewing timing':'Review narration placement without generating audio'} onClick={()=>onReviewTiming(line.lineId)}>Review timing</button>}</div>
- {estimate&&estimate.estimatedSpeechMs>windowMs&&<StoryEngineNotice className="vpc-warning" tone="warning">Speech needs more time. Review timing or adjust speed.</StoryEngineNotice>}
- {owner?.audioPlan?.pauses.trim()&&!/^(none|no pauses|n\/a)$/i.test(owner.audioPlan.pauses.trim())&&<details className="vpc-pause-note"><summary>Planned pauses</summary><p>{owner.audioPlan.pauses}</p></details>}
+ <div className="vp-delivery">
+  <label><span><Sparkles size={14}/>Emotion</span><select aria-label="Emotion" value={value.emotion} disabled={disabled} onChange={event=>update({emotion:event.target.value as NarrationPerformance['emotion']})}>{NARRATION_EMOTIONS.map(id=><option key={id} value={id} disabled={id==='custom'}>{id==='auto'?'Follow story':id==='custom'?'Custom · unsupported':id[0].toUpperCase()+id.slice(1)}</option>)}</select></label>
+  <div><span><AudioLines size={14}/>Intensity</span>
+   <div className="vp-switch" role="group" aria-label="Intensity">
+    {(['subtle','balanced','strong'] as const).map(id=><button type="button" key={id} disabled={disabled} aria-pressed={value.intensity===id}
+     onClick={()=>update({intensity:id})}>{id[0].toUpperCase()+id.slice(1)}</button>)}
+   </div>
+  </div>
+ </div>
+ <div className="vpc-pace-control">
+  <div className="vpc-pace-heading"><label htmlFor={`pace-${scope.kind}-${scope.id}`}><Gauge size={14}/>Speech speed <output>{speed}×</output></label><button type="button" className="sa-line-refine-link" aria-pressed={value.paceMode==='recommended'} disabled={disabled} onClick={()=>update({paceMode:'recommended',targetWpm:undefined})}>{value.paceMode==='recommended'?'Following story':'Follow story'}</button></div>
+  <StoryTimingSlider id={`pace-${scope.kind}-${scope.id}`} aria-label="Speech speed" aria-valuetext={`${speed} times normal speed`} min={Math.max(60,Math.ceil(140*caps.rateRange[0]))} max={Math.min(200,Math.floor(140*caps.rateRange[1]))} step="1" value={paceTarget} disabled={disabled} onChange={event=>update({paceMode:'user',targetWpm:Number(event.target.value)})}/>
+  <div className="vpc-speed-scale"><span>Slower</span><span>Faster</span></div>
+ </div>
+ <div className="vp-timing" data-over={over}>
+  <div className="vp-head" aria-live="polite">
+   <span><Clock3 size={13}/>Estimated speech <b>{estimate?(estimate.estimatedSpeechMs/1000).toFixed(2)+'s':'—'}</b></span>
+   <span>Speaking window <b>{(windowMs/1000).toFixed(2)}s</b></span>
+  </div>
+  <div className="vp-meter" aria-hidden="true"><div style={{width:estimate&&windowMs>0?Math.min(100,100*estimate.estimatedSpeechMs/windowMs)+'%':'0%'}}/></div>
+  {(Math.abs(scopeMs-windowMs)>1||onReviewTiming)&&<div className="vpc-window-caption">
+   {Math.abs(scopeMs-windowMs)>1&&<small>{lineScope.kind==='story'?'Story':lineScope.kind==='shot'?'Shot':'Scene'} duration: {(scopeMs/1000).toFixed(2)}s</small>}
+   {onReviewTiming&&<button type="button" className="sa-line-refine-link" disabled={disabled||dirty} title={dirty?'Save performance before reviewing timing':'Review narration placement without generating audio'} onClick={()=>onReviewTiming(line.lineId)}>Review timing</button>}
+  </div>}
+ </div>
+ {over&&<StoryEngineNotice className="vpc-warning" tone="warning">Speech needs more time. Review timing or adjust speed.</StoryEngineNotice>}
  {issue&&<StoryEngineNotice className="vpc-warning" tone="warning">{issue}</StoryEngineNotice>}
- <small className="vpc-guidance">Save changes, then regenerate to apply. Saved audio stays unchanged.</small>
- <details><summary>Advanced</summary><div className="vpc-grid"><label>Delivery style <small>Approximate</small><select value={value.deliveryStyle??''} disabled={disabled} onChange={event=>update({deliveryStyle:event.target.value as NarrationPerformance['deliveryStyle']})}><option value="">Follow story</option>{NARRATION_DELIVERY_STYLES.map(id=><option key={id} value={id}>{id}</option>)}</select></label>
- <label>Pause style<select value={value.pauseStyle} disabled={disabled||caps.pauses==='unsupported'} onChange={event=>update({pauseStyle:event.target.value as NarrationPerformance['pauseStyle']})}>{['natural','measured','dramatic'].map(id=><option key={id} value={id}>{id}</option>)}</select></label>
- <label>Emphasis<select value={value.emphasis} disabled={disabled||caps.emphasis==='unsupported'} onChange={event=>update({emphasis:event.target.value as NarrationPerformance['emphasis']})}>{['none','moderate','strong'].map(id=><option key={id} value={id}>{id}</option>)}</select></label>
- <label>Pitch <small>{caps.pitch}</small><input aria-label="Narration pitch" type="number" min="-6" max="6" step=".5" value={value.pitch??0} disabled={disabled||caps.pitch==='unsupported'} onChange={event=>update({pitch:Number(event.target.value)})}/></label>
- <label>Expressiveness <small>{caps.expressiveness}</small><input type="range" aria-label="Narration expressiveness" min="0" max="1" step=".05" value={value.expressiveness??.2} disabled={disabled||caps.expressiveness==='unsupported'} onChange={event=>update({expressiveness:Number(event.target.value)})}/></label></div>
- <label>Custom performance direction<textarea disabled aria-label="Custom performance direction" placeholder="Not supported by this voice model. Instructions are never spoken." value={value.customDirection??''} readOnly/></label></details>
+ {dirty&&<small className="vpc-guidance">Save, then regenerate to apply changes.</small>}
+ <details className="vpc-advanced">
+  <summary><SlidersHorizontal size={14} aria-hidden="true"/>Advanced<ChevronDown size={14} aria-hidden="true"/></summary>
+  <div className="vp-fine">
+   {owner?.audioPlan?.pauses.trim()&&!/^(none|no pauses|n\/a)$/i.test(owner.audioPlan.pauses.trim())&&
+    <details className="vpc-pause-note"><summary><Clock3 size={13} aria-hidden="true"/>Planned pauses<ChevronDown size={13} aria-hidden="true"/></summary><p>{owner.audioPlan.pauses}</p></details>}
+   <label className="vp-fine-row"><span><Mic size={14} aria-hidden="true"/>Delivery style</span>
+    <select aria-label="Delivery style" title="Guides the voice’s delivery. Results can vary." value={value.deliveryStyle??''} disabled={disabled}
+     onChange={event=>update({deliveryStyle:(event.target.value||undefined) as NarrationPerformance['deliveryStyle']})}>
+     <option value="">Follow story</option>
+     {NARRATION_DELIVERY_STYLES.map(id=><option key={id} value={id}>{id[0].toUpperCase()+id.slice(1)}</option>)}
+    </select>
+   </label>
+   {caps.pauses!=='unsupported'&&<div className="vp-fine-row">
+    <span><Pause size={14} aria-hidden="true"/>Pause style</span>
+    <div className="vp-switch" role="group" aria-label="Pause style">
+     {(['natural','measured','dramatic'] as const).map(id=><button type="button" key={id} disabled={disabled} aria-pressed={value.pauseStyle===id}
+      onClick={()=>update({pauseStyle:id})}>{id[0].toUpperCase()+id.slice(1)}</button>)}
+    </div>
+   </div>}
+   {caps.emphasis!=='unsupported'&&<div className="vp-fine-row">
+    <span><AudioLines size={14} aria-hidden="true"/>Emphasis</span>
+    <div className="vp-switch" role="group" aria-label="Emphasis">
+     {(['none','moderate','strong'] as const).map(id=><button type="button" key={id} disabled={disabled} aria-pressed={value.emphasis===id}
+      onClick={()=>update({emphasis:id})}>{id[0].toUpperCase()+id.slice(1)}</button>)}
+    </div>
+   </div>}
+   {caps.pitch!=='unsupported'&&<div className="vp-fine-slider">
+    <div className="vp-head"><span><AudioLines size={14} aria-hidden="true"/>Pitch</span>
+     <b>{value.pitch===undefined?'Auto':(value.pitch>0?'+':'')+value.pitch+' st'}</b>
+    </div>
+    <StoryTimingSlider aria-label="Narration pitch" aria-valuetext={(value.pitch===undefined?'Automatic, ':'')+pitch+' semitones'} min={-6} max={6} step={0.5} value={pitch} disabled={disabled} onChange={event=>update({pitch:event.currentTarget.valueAsNumber})}/>
+    <div className="vpc-speed-scale"><span>Lower</span><span>Higher</span></div>
+   </div>}
+   {caps.expressiveness!=='unsupported'&&<div className="vp-fine-slider">
+    <div className="vp-head"><span><Sparkles size={14} aria-hidden="true"/>Expressiveness</span><b>{Math.round(expression*100)}%</b></div>
+    <StoryTimingSlider aria-label="Narration expressiveness" aria-valuetext={Math.round(expression*100)+'%'} min={0} max={1} step={0.05} value={expression} disabled={disabled} onChange={event=>update({expressiveness:event.currentTarget.valueAsNumber})}/>
+    <div className="vpc-speed-scale"><span>Subtle</span><span>Expressive</span></div>
+   </div>}
+  </div>
+ </details>
  <footer><Button size="sm" variant="ghost" disabled={disabled||!onCommand||!local} onClick={()=>onCommand?.({operation:'performance',scope,speakerId:line.speakerId,reset:true})}>Reset to inherited</Button><Button size="sm" className="sb-primary-action" disabled={disabled||!onCommand||!!issue||JSON.stringify(draft)===signature} onClick={()=>onCommand?.({operation:'performance',scope,speakerId:line.speakerId,performance:draft})}>Save performance</Button></footer>
  </div></details>;
 }
